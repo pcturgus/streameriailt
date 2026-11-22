@@ -9,7 +9,7 @@ import { EXPIRE_DAYS } from "@/lib/config";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
-  displayName: string; avatarUrl: string | null; url: string; platform: Platform;
+  login: string; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
   verified: boolean; followers: number; stats?: { avgViewers: number }[];
 };
 type Stream = {
@@ -24,6 +24,10 @@ type Clip = {
   id: string; title: string; views: number; likes: number; durationSec: number;
   thumbnailUrl: string | null; embedUrl: string | null; channel: Channel;
 };
+
+type Group = { key: string; primary: Stream; all: Stream[]; viewers: number };
+const LIVE_PAGE = 12; // kiek transliacijų viename puslapyje
+const CLIP_PAGE = 8; // kiek klipų viename puslapyje
 
 const BRAND: Record<Platform, string> = {
   TWITCH: "M11.571 4.714h1.715v5.143H11.571zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z",
@@ -133,6 +137,9 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [already, setAlready] = useState(false);
   const [formErr, setFormErr] = useState("");
+  const [livePage, setLivePage] = useState(1);
+  const [clipPage, setClipPage] = useState(1);
+  useEffect(() => { setLivePage(1); }, [plat, cat, q]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setModal(null); setClip(null); } };
@@ -154,6 +161,29 @@ export default function Page() {
   const counts = (["TWITCH", "KICK", "YOUTUBE"] as Platform[]).map((p) => ({
     p, n: streams.filter((s) => s.channel.platform === p).length,
   }));
+
+  // Tas pats kūrėjas keliose platformose (pagal vienodą vartotojo vardą) rodomas viena kortele
+  const groups = useMemo<Group[]>(() => {
+    const map = new Map<string, Stream[]>();
+    for (const x of filtered) {
+      const k = identity(x.channel.login || x.channel.displayName);
+      const arr = map.get(k);
+      if (arr) arr.push(x);
+      else map.set(k, [x]);
+    }
+    return [...map.entries()]
+      .map(([key, all]) => {
+        const sorted = [...all].sort((a, b) => b.viewers - a.viewers);
+        return { key, primary: sorted[0], all: sorted, viewers: sorted.reduce((a, x) => a + x.viewers, 0) };
+      })
+      .sort((a, b) => b.viewers - a.viewers);
+  }, [filtered]);
+  const liveTotalPages = Math.max(1, Math.ceil(groups.length / LIVE_PAGE));
+  const lp = Math.min(livePage, liveTotalPages);
+  const pagedGroups = groups.slice((lp - 1) * LIVE_PAGE, lp * LIVE_PAGE);
+  const clipsAll = clipsApi.data?.clips ?? [];
+  const clipPages = Math.max(1, Math.ceil(clipsAll.length / CLIP_PAGE));
+  const cp = Math.min(clipPage, clipPages);
 
   useEffect(() => {
     document.body.style.overflow = modal !== null || clip !== null ? "hidden" : "";
@@ -268,7 +298,7 @@ export default function Page() {
             </div>
             <div className="lg:col-span-5 grid grid-cols-2 gap-4">
               {[
-                ["indigo", Radio, live.data ? fmt(live.data.totals.live) : "–", "Aktyvūs Streameriai"],
+                ["indigo", Radio, live.data ? fmt(new Set(streams.map((x) => identity(x.channel.login))).size) : "–", "Aktyvūs Streameriai"],
                 ["emerald", Eye, live.data ? fmt(live.data.totals.viewers) : "–", "Tiesioginiai Žiūrovai"],
               ].map(([c, Icon, v, l]) => {
                 const I = Icon as typeof Radio;
@@ -332,38 +362,62 @@ export default function Page() {
           ) : filtered.length === 0 ? (
             <Empty title="Šiuo metu gyvų transliacijų nerasta" text="Pakeiskite filtrus arba užsukite vėliau." />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered.map((s) => {
-                const p = s.channel.platform;
-                return (
-                  <div key={s.id} className="group bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/40 flex flex-col">
-                    <a href={s.channel.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-video">
-                      <Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="absolute inset-0" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
-                      <span className={`absolute top-3 left-3 bg-slate-950/80 border border-slate-700/60 ${PLAT[p].text} text-[11px] font-medium px-2 py-1 rounded-md flex items-center gap-1.5`}><Brand p={p} className="w-3 h-3" />{PLAT[p].label}</span>
-                      <span className="absolute top-3 right-3 bg-slate-950/90 border border-slate-800 text-slate-200 text-[11px] font-medium px-2.5 py-1 rounded-md flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />{fmt(s.viewers)}</span>
-                      <span className="absolute inset-0 bg-indigo-950/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"><span className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play className="w-5 h-5 ml-0.5" fill="currentColor" /></span></span>
-                    </a>
-                    <div className="p-4 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-3 mb-2.5">
-                          <Avatar name={s.channel.displayName} src={s.channel.avatarUrl} />
+            <>
+              <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+                {pagedGroups.map((g) => {
+                  const s = g.primary;
+                  return (
+                    <div key={g.key} className="group bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 flex flex-col">
+                      <a href={s.channel.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-video">
+                        <Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="absolute inset-0" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+                        <span className="absolute top-2 left-2 bg-slate-950/80 border border-slate-700/60 text-[10px] font-medium px-1.5 py-0.5 rounded-md flex items-center gap-1.5">
+                          {g.all.map((x) => (
+                            <span key={x.id} className={`flex items-center gap-1 ${PLAT[x.channel.platform].text}`}>
+                              <Brand p={x.channel.platform} className="w-3 h-3" />
+                              {g.all.length === 1 && PLAT[x.channel.platform].label}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="absolute top-2 right-2 bg-slate-950/90 border border-slate-800 text-slate-200 text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />{fmt(g.viewers)}
+                        </span>
+                        <span className="absolute inset-0 bg-indigo-950/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                          <span className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play className="w-4 h-4 ml-0.5" fill="currentColor" /></span>
+                        </span>
+                      </a>
+                      <div className="p-3 flex-1 flex flex-col gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-8 h-8 rounded-full text-[11px]" />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5"><h4 className="font-semibold text-white text-sm truncate">{s.channel.displayName}</h4>{s.channel.verified && <BadgeCheck className="w-3.5 h-3.5 text-indigo-400" />}</div>
-                            <p className="text-xs text-slate-400 truncate">{s.game}</p>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <h4 className="font-semibold text-white text-[13px] truncate">{s.channel.displayName}</h4>
+                              <VerifiedBadge ch={s.channel} />
+                              {s.channel.verified && <BadgeCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                            </div>
+                            <p className="text-[11px] text-slate-400 truncate">{s.game}</p>
                           </div>
+                          <a href={s.channel.url} target="_blank" rel="noopener noreferrer" aria-label="Atidaryti transliaciją" className="text-slate-500 hover:text-indigo-400 transition-colors shrink-0"><ExternalLink className="w-3.5 h-3.5" /></a>
                         </div>
-                        <h3 className="text-xs text-slate-300 font-medium line-clamp-2 leading-relaxed mb-3">{s.title}</h3>
-                      </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
-                        <div className="flex flex-wrap gap-1.5">{s.tags.map((t) => <span key={t} className="text-[10px] font-medium text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded">#{t}</span>)}</div>
-                        <a href={s.channel.url} target="_blank" rel="noopener noreferrer" aria-label="Atidaryti transliaciją" className="text-slate-500 hover:text-indigo-400 transition-colors"><ExternalLink className="w-3.5 h-3.5" /></a>
+                        <h3 className="text-[11px] text-slate-300 font-medium line-clamp-2 leading-snug">{s.title}</h3>
+                        {g.all.length > 1 && (
+                          <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
+                            {g.all.map((x) => (
+                              <a key={x.id} href={x.channel.url} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1 text-[10px] font-medium border border-slate-700/60 rounded px-1.5 py-0.5 hover:bg-slate-800 transition-colors ${PLAT[x.channel.platform].text}`}>
+                                <Brand p={x.channel.platform} className="w-3 h-3" />{fmt(x.viewers)}
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              {liveTotalPages > 1 && (
+                <Pager page={lp} total={liveTotalPages} count={groups.length} size={LIVE_PAGE} onChange={(n) => { setLivePage(n); document.getElementById("transliacijos")?.scrollIntoView({ behavior: "smooth" }); }} />
+              )}
+            </>
           )}
         </section>
 
@@ -415,7 +469,7 @@ export default function Page() {
                         <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span></div><span className="text-xs text-slate-500">{PLAT[p].label}</span></div>
+                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><VerifiedBadge ch={t.channel} /><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span></div><span className="text-xs text-slate-500">{PLAT[p].label}</span></div>
                         </div>
                         <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Sekėjai:</span><b className="font-semibold">{t.channel.followers ? fmt(t.channel.followers) : "–"}</b></>)}</div>
                         <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
@@ -464,24 +518,29 @@ export default function Page() {
           {!clipsApi.data ? <div className="text-xs text-slate-500">{clipsApi.err ? "Nepavyko gauti klipų" : "Kraunama..."}</div>
             : clipsApi.data.clips.length === 0 ? <Empty title="Šiuo metu klipų nėra" text="Kol kas rodomi Twitch klipai, o Kick klipai bus pridėti vėliau, kai atsiras tokia galimybė." />
             : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {clipsApi.data.clips.map((c) => (
-                  <div key={c.id} onClick={() => setClip(c)} className="group bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1">
-                    <div className="relative aspect-video">
-                      <Thumb src={c.thumbnailUrl} seed={c.channel.displayName + "clip"} className="absolute inset-0" />
-                      <div className="absolute inset-0 flex items-center justify-center"><span className="w-10 h-10 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play className="w-5 h-5 ml-0.5" fill="currentColor" /></span></div>
-                      <span className="absolute bottom-2.5 right-2.5 bg-slate-950/90 text-slate-200 text-[10px] font-semibold px-2 py-0.5 rounded border border-slate-800">{dur(c.durationSec)}</span>
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-semibold text-white text-xs line-clamp-1 group-hover:text-indigo-400 transition-colors">{c.title}</h3>
-                      <div className="flex items-center justify-between text-xs text-slate-400 mt-3 pt-3 border-t border-slate-800/80">
-                        <span className="font-medium text-slate-300">@{c.channel.displayName}</span>
-                        <div className="flex items-center gap-3 text-[11px]">{likeBtn(c)}<span className="flex items-center gap-1"><Eye className="w-3 h-3 text-slate-500" />{fmt(c.views)}</span></div>
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                  {clipsAll.slice((cp - 1) * CLIP_PAGE, cp * CLIP_PAGE).map((c) => (
+                    <div key={c.id} onClick={() => setClip(c)} className="group bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1">
+                      <div className="relative aspect-video">
+                        <Thumb src={c.thumbnailUrl} seed={c.channel.displayName + "clip"} className="absolute inset-0" />
+                        <div className="absolute inset-0 flex items-center justify-center"><span className="w-8 h-8 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play className="w-4 h-4 ml-0.5" fill="currentColor" /></span></div>
+                        <span className="absolute bottom-1.5 right-1.5 bg-slate-950/90 text-slate-200 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-800">{dur(c.durationSec)}</span>
+                      </div>
+                      <div className="p-2.5">
+                        <h3 className="font-semibold text-white text-[11px] line-clamp-1 group-hover:text-indigo-400 transition-colors">{c.title}</h3>
+                        <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800/80">
+                          <span className="font-medium text-slate-300 truncate">@{c.channel.displayName}</span>
+                          <div className="flex items-center gap-2 shrink-0">{likeBtn(c)}<span className="flex items-center gap-1"><Eye className="w-3 h-3 text-slate-500" />{fmt(c.views)}</span></div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                {clipPages > 1 && (
+                  <Pager page={cp} total={clipPages} count={clipsAll.length} size={CLIP_PAGE} onChange={(n) => { setClipPage(n); document.getElementById("klipai")?.scrollIntoView({ behavior: "smooth" }); }} />
+                )}
+              </>
             )}
         </section>
       <section id="discord" className="px-4 sm:px-6 lg:px-8 pb-16">
@@ -646,5 +705,21 @@ function DiscordIcon({ className = "w-4 h-4" }: { className?: string }) {
     <svg className={`${className} shrink-0`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
     </svg>
+  );
+}
+
+// Tas pats kūrėjas skirtingose platformose atpažįstamas pagal vienodą vartotojo vardą (be skyrybos ir didžiųjų raidžių)
+function identity(login: string): string {
+  return login.toLowerCase().replace(/[^a-z0-9ąčęėįšųūž]/g, "");
+}
+
+// Platformos patvirtinimo ženkliukas (Twitch Partner, Kick patvirtintas)
+function VerifiedBadge({ ch }: { ch: Channel }) {
+  if (!ch.platformVerified) return null;
+  const label = ch.platform === "TWITCH" ? "Twitch Partner – patvirtintas kanalas" : ch.platform === "KICK" ? "Kick patvirtintas kanalas" : "Patvirtintas kanalas";
+  return (
+    <span title={label} aria-label={label} className="vbadge inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 text-white shrink-0 shadow-[0_0_8px_rgba(139,92,246,0.6)]">
+      <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+    </span>
   );
 }

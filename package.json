@@ -28,7 +28,8 @@
     "remove": "tsx scripts/remove-channel.ts",
     "postinstall": "prisma generate",
     "make-admin": "tsx scripts/make-admin.ts",
-    "discover:youtube": "tsx scripts/discover-youtube.ts"
+    "discover:youtube": "tsx scripts/discover-youtube.ts",
+    "cleanup:youtube": "tsx scripts/cleanup-youtube.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

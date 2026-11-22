@@ -27,8 +27,9 @@ type TwStream = {
   thumbnail_url: string;
   tags?: string[];
 };
-type TwUser = { id: string; profile_image_url: string };
+type TwUser = { id: string; profile_image_url: string; broadcaster_type?: string };
 
+const partners = new Set<string>(); // Twitch Partner kanalai (turi patvirtinimo varnelę)
 let token = "";
 let tokenExp = 0;
 
@@ -99,7 +100,11 @@ async function fetchAvatars(ids: string[]): Promise<Map<string, string>> {
   for (let i = 0; i < ids.length; i += 100) {
     const q = ids.slice(i, i + 100).map((id) => `id=${id}`).join("&");
     const res = await helix<{ data: TwUser[] }>(`/users?${q}`);
-    for (const u of res.data) map.set(u.id, u.profile_image_url);
+    for (const u of res.data) {
+      map.set(u.id, u.profile_image_url);
+      if (u.broadcaster_type === "partner") partners.add(u.id);
+      else partners.delete(u.id);
+    }
   }
   return map;
 }
@@ -155,10 +160,10 @@ async function sync() {
 
     const ch = await prisma.channel.upsert({
       where: { platform_platformId: { platform: "TWITCH", platformId: s.user_id } },
-      update: { login: s.user_login, displayName: s.user_name, avatarUrl, url },
+      update: { login: s.user_login, displayName: s.user_name, avatarUrl, url, platformVerified: partners.has(s.user_id) },
       create: {
         platform: "TWITCH", platformId: s.user_id, login: s.user_login,
-        displayName: s.user_name, avatarUrl, url, language: "lt", status: "APPROVED",
+        displayName: s.user_name, avatarUrl, url, language: "lt", status: "APPROVED", platformVerified: partners.has(s.user_id),
       },
     });
 

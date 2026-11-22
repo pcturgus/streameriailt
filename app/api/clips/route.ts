@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-const TOTAL = 12; // kiek klipų rodome
+const TOTAL = 48; // kiek klipų rodome
 const PER_CHANNEL = 2; // daugiausia klipų iš vieno kanalo
 
 // GET /api/clips -> populiariausi savaitės klipai (ne daugiau kaip 2 iš vieno kanalo)

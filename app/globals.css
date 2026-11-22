@@ -48,3 +48,10 @@ html { -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .dc-float, .dc-shine, .dc-ping, .dc-glow { animation: none; }
 }
+
+/* Patvirtinto kanalo ženkliukas: švelnus „pulsavimas“ ir šviesos praslinkimas (tik transform – lengva telefonams) */
+.vbadge { position: relative; overflow: hidden; animation: vb-pop 4s ease-in-out infinite; }
+.vbadge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.6) 50%, transparent 70%); transform: translateX(-120%); animation: vb-shine 4s ease-in-out infinite; }
+@keyframes vb-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes vb-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .vbadge, .vbadge::after { animation: none; } }

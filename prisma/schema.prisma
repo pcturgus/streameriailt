@@ -42,6 +42,7 @@ model Channel {
   avatarUrl   String?
   url         String
   verified    Boolean       @default(false)
+  platformVerified Boolean    @default(false) // Twitch Partner / Kick patvirtintas
   language    String        @default("lt")
   status      ChannelStatus @default(PENDING)
   followers   Int           @default(0)

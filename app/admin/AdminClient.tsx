@@ -6,7 +6,7 @@ type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 type Status = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
 type Ch = {
   id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string;
-  status: Status; verified: boolean; followers: number; createdAt: string; activatedAt: string;
+  status: Status; verified: boolean; platformVerified: boolean; followers: number; createdAt: string; activatedAt: string;
   lastLive: string | null; isLive: boolean; daysLeft: number | null; ownerName: string | null; adminNote: string | null;
 };
 type Counts = { active: number; removed: number; blocked: number; live: number; users: number; new24h: number };
@@ -482,6 +482,7 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
               {row("Pašalinimas po", c.daysLeft === null ? "–" : `${Math.max(0, c.daysLeft)} d.`)}
               {row("Savininkas", c.ownerName ?? "neprisijungęs")}
               {row("Kalba", c.language)}
+              {row("Platformos patvirtinimas", c.platformVerified ? "Taip" : "Ne")}
               {row("Platformos ID", c.platformId)}
             </div>
 
@@ -496,6 +497,7 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
               {c.status === "APPROVED" && <button onClick={() => act("remove")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Pašalinti</button>}
               {c.status !== "REJECTED" && <button onClick={() => act("block")} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>Blokuoti</button>}
               <button onClick={() => act(c.verified ? "unverify" : "verify")} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>{c.verified ? "Nuimti ✓" : "Patvirtinti ✓"}</button>
+              <button onClick={() => act(c.platformVerified ? "punverify" : "pverify")} title="Twitch Partner nustatomas automatiškai; Kick patvirtinimą pažymite ranka" className={`${btn} border-violet-500/40 text-violet-300 hover:bg-violet-500/10`}>{c.platformVerified ? "Nuimti platformos ✓" : "Platformos ✓"}</button>
               <a href={c.url} target="_blank" rel="noopener noreferrer" className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`}>Atidaryti platformoje</a>
               <button onClick={del} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti visam laikui</button>
             </div>

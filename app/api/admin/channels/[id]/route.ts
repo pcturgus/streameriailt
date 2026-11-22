@@ -60,6 +60,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
     restore: { data: { status: "APPROVED", activatedAt: new Date() }, label: "Aktyvuotas" },
     verify: { data: { verified: true }, label: "Patvirtintas" },
     unverify: { data: { verified: false }, label: "Nuimtas patvirtinimas" },
+    pverify: { data: { platformVerified: true }, label: "Pažymėtas kaip platformos patvirtintas" },
+    punverify: { data: { platformVerified: false }, label: "Nuimtas platformos patvirtinimas" },
   };
   const a = body?.action ? actions[body.action] : undefined;
   if (!a) return NextResponse.json({ error: "Nežinomas veiksmas" }, { status: 400 });

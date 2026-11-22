@@ -33,6 +33,7 @@ export function toAdminItem(c: ChWithExtras) {
     url: c.url,
     status: c.status,
     verified: c.verified,
+    platformVerified: c.platformVerified,
     followers: c.followers,
     createdAt: c.createdAt,
     activatedAt: c.activatedAt,

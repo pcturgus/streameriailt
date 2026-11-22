@@ -30,7 +30,7 @@ async function main() {
   for (const q of QUERIES) {
     const r = await yt("search", {
       part: "snippet", type: "video", eventType: "live", maxResults: "50",
-      relevanceLanguage: "lt", regionCode: "LT", q,
+      relevanceLanguage: "lt", regionCode: "LT", videoCategoryId: "20", q,
     });
     for (const it of r.items ?? []) {
       const id = it.snippet?.channelId;
