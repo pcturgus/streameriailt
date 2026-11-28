@@ -12,10 +12,10 @@ const esc = (v: unknown) => {
 export async function GET() {
   if (!(await requireAdmin())) return new Response("Forbidden", { status: 403 });
   const rows = await prisma.channel.findMany({ orderBy: { createdAt: "desc" }, take: 5000 });
-  const head = ["id", "platforma", "login", "pavadinimas", "statusas", "patvirtintas", "sekejai", "pridetas", "aktyvuotas", "nuoroda", "pastaba"];
+  const head = ["id", "platforma", "login", "pavadinimas", "statusas", "patvirtintas", "pridetas", "aktyvuotas", "nuoroda", "pastaba"];
   const lines = [head.join(",")].concat(
     rows.map((c) =>
-      [c.id, c.platform, c.login, c.displayName, c.status, c.verified, c.followers, c.createdAt, c.activatedAt, c.url, c.adminNote].map(esc).join(",")
+      [c.id, c.platform, c.login, c.displayName, c.status, c.verified, c.createdAt, c.activatedAt, c.url, c.adminNote].map(esc).join(",")
     )
   );
   return new Response("\uFEFF" + lines.join("\n"), {

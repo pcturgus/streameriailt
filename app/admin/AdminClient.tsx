@@ -263,7 +263,7 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
         <select value={plat} onChange={filt(setPlat)} className={inp}><option value="">Visos platformos</option><option value="TWITCH">Twitch</option><option value="KICK">Kick</option><option value="YOUTUBE">YouTube</option></select>
         <select value={status} onChange={filt(setStatus)} className={inp}><option value="">Visi statusai</option><option value="APPROVED">Aktyvūs</option><option value="EXPIRED">Pašalinti</option><option value="REJECTED">Užblokuoti</option><option value="PENDING">Laukiantys</option></select>
         <select value={filter} onChange={filt(setFilter)} className={inp}><option value="">Visi kanalai</option><option value="live">Tik gyvai dabar</option><option value="expiring">Netrukus bus pašalinti</option><option value="verified">Patvirtinti ✓</option><option value="owned">Su prisijungusiu savininku</option></select>
-        <select value={sort} onChange={filt(setSort)} className={inp}><option value="new">Naujausi</option><option value="old">Seniausi</option><option value="activated">Neseniai aktyvuoti</option><option value="followers">Daugiausia sekėjų</option><option value="name">Pagal vardą</option></select>
+        <select value={sort} onChange={filt(setSort)} className={inp}><option value="new">Naujausi</option><option value="old">Seniausi</option><option value="activated">Neseniai aktyvuoti</option><option value="name">Pagal vardą</option></select>
         <a href="/api/admin/channels/export" className={`${inp} flex items-center hover:border-slate-600`}>Eksportuoti CSV</a>
       </div>
 
@@ -298,7 +298,7 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
                   </div>
                   <div className="mt-1"><StatusBadge c={c} /></div>
                   <div className="text-[11px] text-slate-500 mt-1.5">
-                    {c.followers ? `${fmt(c.followers)} sekėjų · ` : ""}gyvai: {c.lastLive ? day(c.lastLive) : "dar nebuvo"} · pridėtas {day(c.createdAt)}
+                    gyvai: {c.lastLive ? day(c.lastLive) : "dar nebuvo"} · pridėtas {day(c.createdAt)}
                     {c.ownerName ? ` · savininkas: ${c.ownerName}` : ""}{c.adminNote ? ` · 📝 ${c.adminNote}` : ""}
                   </div>
                 </div>
@@ -474,7 +474,6 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
               {row("Reitingo vieta", d.rank ? `#${d.rank} iš ${d.rankTotal} (${d.score?.toFixed(1)} tšk.)` : "nėra reitinge")}
               {row("Vid. žiūrovai (30 d.)", d.avgViewers ? fmt(d.avgViewers) : "–")}
               {row("Valandos / pikas (30 d.)", `${d.hours30} val. / ${fmt(d.peak30)}`)}
-              {row("Sekėjai", c.followers ? fmt(c.followers) : "–")}
               {row("Klipai", d.clips)}
               {row("Paskutinį kartą gyvai", c.lastLive ? `${day(c.lastLive)} (${ago(c.lastLive)})` : "dar nebuvo")}
               {row("Pridėtas", day(c.createdAt))}

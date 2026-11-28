@@ -64,7 +64,7 @@ async function main() {
           data: {
             platform: "YOUTUBE", platformId: c.id, login: handle.replace(/^@/, "") || c.id,
             displayName: c.snippet.title, avatarUrl: c.snippet.thumbnails?.default?.url ?? null, url,
-            followers: Number(c.statistics?.subscriberCount ?? 0), language: "lt",
+            language: "lt",
             status: "APPROVED", activatedAt: new Date(),
           },
         });

@@ -22,8 +22,6 @@ function hoursSince(prev: { isLive: boolean; updatedAt: Date } | null, nowMs: nu
   return FIRST_SEEN_CREDIT_H;
 }
 
-const GAMING_CATEGORY = "20"; // YouTube kategorija „Gaming“ – kitų kategorijų transliacijų nerodome
-
 async function sync() {
   const t0 = Date.now();
   const q0 = quotaUsed;
@@ -54,7 +52,7 @@ async function sync() {
     const r = await yt("videos", { part: "snippet,liveStreamingDetails", id: ids.slice(i, i + 50).join(",") });
     for (const v of r.items ?? []) {
       const d = v.liveStreamingDetails;
-      if (d?.actualStartTime && !d.actualEndTime && v.snippet.categoryId === GAMING_CATEGORY) {
+      if (d?.actualStartTime && !d.actualEndTime) {
         const viewers = Number(d.concurrentViewers ?? 0);
         const prev = live.get(v.snippet.channelId);
         if (!prev || viewers > prev.viewers) live.set(v.snippet.channelId, { v, viewers });
@@ -79,7 +77,7 @@ async function sync() {
   for (const c of channels) {
     const i = info.get(c.platformId);
     const ch = i
-      ? await prisma.channel.update({ where: { id: c.id }, data: { followers: i.followers, avatarUrl: i.avatar } })
+      ? await prisma.channel.update({ where: { id: c.id }, data: { avatarUrl: i.avatar } })
       : c;
 
     const hit = live.get(c.platformId);

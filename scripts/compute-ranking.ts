@@ -18,7 +18,13 @@ const MIN_DAY_HOURS = 0.5; // diena laikoma aktyvia nuo 30 min.
 const DAY_HOURS_CAP = 12; // daugiau nei 12 val. per dieną neskaičiuojame
 const LEGACY_DAY_HOURS = 1; // senoms dienoms, kai valandos dar nebuvo skaičiuojamos
 const TARGET_HOURS_PER_DAY = 3; // vidutiniškai tiek val. per dieną = pilni nuoseklumo taškai
-const W = { audience: 0.7, consistency: 0.3 };
+// Taškų formulė (0–100), vienoda visoms platformoms – naudoja tik tai, ką gauname iš visų trijų:
+//   45 %  vidutinis žiūrovų skaičius (pasvertas transliacijos valandomis, šaknies skalė)
+//   25 %  žiūrėtos valandos = žiūrovai × transliacijos valandos (logaritminė skalė) – bendra apimtis
+//   25 %  nuoseklumas: aktyvios dienos ir transliuotos valandos
+//    5 %  didžiausias pikas, apribotas iki 3 × vidurkio (kad raid'ai / botų šuoliai neapverstų reitingo)
+const W = { audience: 0.45, reach: 0.25, consistency: 0.25, peak: 0.05 };
+const PEAK_CAP = 3;
 
 // Augimas ir „Kylančios“: paskutinės 7 dienos lyginamos su ankstesnėmis 7
 const TREND_DAYS = 7;
@@ -33,7 +39,7 @@ const HISTORY_KEEP_DAYS = 60;
 
 type Entry = { date: Date; avg: number; h: number };
 type Row = {
-  channelId: string; avg: number; hours: number; consistency: number;
+  channelId: string; avg: number; hours: number; watch: number; peak: number; consistency: number;
   growthPct: number | null; recentAvg: number | null; prevAvg: number | null; recentHours: number;
 };
 
@@ -90,6 +96,8 @@ async function compute() {
 
     rows.push({
       channelId, avg: total.avg, hours: total.hours, consistency,
+      watch: entries.reduce((a, e) => a + e.avg * e.h, 0),
+      peak: list.reduce((m, st) => Math.max(m, st.peakViewers), 0),
       growthPct: trendOk ? ((recent!.avg - prev!.avg) / prev!.avg) * 100 : null,
       recentAvg: trendOk ? recent!.avg : null,
       prevAvg: trendOk ? prev!.avg : null,
@@ -103,14 +111,22 @@ async function compute() {
   }
 
   // ----- pagrindinis reitingas -----
+  // Kiekvienas rodiklis lyginamas su didžiausia reikšme (0–1); dideli skirtumai suspaudžiami šaknimi / logaritmu, kad vienas milžinas neužgožtų sąrašo
+  const cappedPeak = (r: Row) => Math.min(r.peak, PEAK_CAP * r.avg);
   const maxAvg = Math.sqrt(Math.max(...rows.map((r) => r.avg)));
+  const maxWatch = Math.log1p(Math.max(...rows.map((r) => r.watch)));
+  const maxPeak = Math.sqrt(Math.max(...rows.map(cappedPeak)));
   const ranked = rows
     .map((r) => {
-      const partAudience = 100 * W.audience * (maxAvg ? Math.sqrt(r.avg) / maxAvg : 0);
+      const partAudience =
+        100 *
+        (W.audience * (maxAvg ? Math.sqrt(r.avg) / maxAvg : 0) +
+          W.reach * (maxWatch ? Math.log1p(r.watch) / maxWatch : 0) +
+          W.peak * (maxPeak ? Math.sqrt(cappedPeak(r)) / maxPeak : 0));
       const partConsistency = 100 * W.consistency * r.consistency;
       return { ...r, partAudience, partConsistency, score: partAudience + partConsistency };
     })
-    .sort((a, b) => b.score - a.score || b.hours - a.hours);
+    .sort((a, b) => b.score - a.score || b.watch - a.watch); // lygybės atveju aukščiau tas, kas surinko daugiau žiūrėtų valandų
 
   // ----- vietos pokytis prieš savaitę -----
   const baseDate = await prisma.rankingHistory.findFirst({
