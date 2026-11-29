@@ -20,7 +20,10 @@ type Detail = {
   liveTitle: string | null; rank: number | null; rankTotal: number; score: number | null;
   avgViewers: number | null; hours30: number; peak30: number; clips: number;
 };
-type Clip = { id: string; title: string; views: number; hidden: boolean; thumbnailUrl: string | null; channel: { displayName: string; platform: Plat } };
+type Clip = {
+  id: string; title: string; views: number; hidden: boolean; thumbnailUrl: string | null; embedUrl: string | null;
+  durationSec: number; createdAt: string; platform: Plat; platformId: string; channelName: string; channelUrl: string; channelLogin: string;
+};
 type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAdmin: boolean; createdAt: string; providers: string[]; channels: { id: string; displayName: string; platform: Plat; status: Status }[] };
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
@@ -321,43 +324,122 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
 }
 
 /* ================= KLIPAI ================= */
+const clipDur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const clipLink = (c: Clip) => (c.platform === "TWITCH" ? `https://clips.twitch.tv/${c.platformId}` : c.channelUrl);
+// Tiesioginė MP4 nuoroda išvedama iš miniatiūros adreso. Tai neoficialus būdas, todėl veikia ne visiems klipams.
+const clipMp4 = (c: Clip) => {
+  const re = /-preview-\d+x\d+\.(?:jpe?g|png)$/i;
+  return c.platform === "TWITCH" && c.thumbnailUrl && re.test(c.thumbnailUrl) ? c.thumbnailUrl.replace(re, ".mp4") : null;
+};
+const clipCaption = (c: Clip) =>
+  `🎮 ${c.title}\n📺 ${c.channelName} (${PL[c.platform]}): ${c.channelUrl}\n\n🇱🇹 Lietuvos streameriai: ${window.location.host}\n\n#lietuva #streameriai #${c.platform.toLowerCase()} #gaming #clips`;
+
+async function copyText(text: string, notify: Notify, okMsg: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(true, okMsg);
+  } catch {
+    notify(false, "Nepavyko nukopijuoti (naršyklė neleido)");
+  }
+}
+
 function ClipsTab({ refreshKey, notify }: Shared) {
   const [q, setQ] = useState("");
   const [hidden, setHidden] = useState(false);
+  const [sort, setSort] = useState<"views" | "new">("views");
   const [clips, setClips] = useState<Clip[] | null>(null);
+  const [play, setPlay] = useState<Clip | null>(null);
+
   const load = useCallback(async () => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ sort });
     if (q) p.set("q", q);
     if (hidden) p.set("hidden", "1");
     const r = await call<{ clips: Clip[] }>(`/api/admin/clips?${p}`);
     if (r.ok) setClips(r.data.clips);
-  }, [q, hidden]);
+  }, [q, hidden, sort]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
+  useEffect(() => {
+    if (!play) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPlay(null); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [play]);
 
   async function toggleClip(c: Clip) {
     const r = await call(`/api/admin/clips/${c.id}`, "PATCH", { hidden: !c.hidden });
-    notify(r.ok, r.ok ? (c.hidden ? "Klipas vėl rodomas" : "Klipas paslėptas") : "Nepavyko");
+    notify(r.ok, r.ok ? (c.hidden ? "Klipas vėl rodomas svetainėje" : "Klipas paslėptas svetainėje") : "Nepavyko");
     load();
   }
+
+  const small = `${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal pavadinimą ar kanalą..." className={`${inp} flex-1 min-w-48`} />
+        <select value={sort} onChange={(e) => setSort(e.target.value as "views" | "new")} className={inp}>
+          <option value="views">Populiariausi</option><option value="new">Naujausi</option>
+        </select>
         <label className={`${inp} flex items-center gap-2 cursor-pointer`}><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="accent-indigo-500" />Tik paslėpti</label>
       </div>
+      <p className="text-[11px] text-slate-500">
+        {clips ? `${clips.length} klipų` : "Kraunama..."} · rodomi tik pastarųjų 7 dienų klipai (tiek, kiek yra svetainėje). Senesni ištrinami automatiškai.
+      </p>
+
       <div className={`${card} divide-y divide-slate-800/80`}>
-        {!clips ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : clips.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Klipų nėra</div> : clips.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 p-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.thumbnailUrl ? <img src={c.thumbnailUrl} alt="" referrerPolicy="no-referrer" className="w-24 h-14 rounded-md object-cover shrink-0" /> : <div className="w-24 h-14 rounded-md bg-slate-800 shrink-0" />}
-            <div className="min-w-0 flex-1">
-              <div className={`text-xs font-semibold truncate ${c.hidden ? "text-slate-500 line-through" : "text-white"}`}>{c.title}</div>
-              <div className="text-[11px] text-slate-500">{c.channel.displayName} · {PL[c.channel.platform]} · {fmt(c.views)} peržiūrų</div>
+        {!clips ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : clips.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Klipų nėra</div> : clips.map((c) => {
+          const mp4 = clipMp4(c);
+          return (
+            <div key={c.id} className="flex flex-col sm:flex-row gap-3 p-3">
+              <button onClick={() => setPlay(c)} aria-label="Peržiūrėti klipą" className="group relative w-full sm:w-44 aspect-video sm:aspect-auto sm:h-24 shrink-0 rounded-lg overflow-hidden bg-slate-800">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {c.thumbnailUrl && <img src={c.thumbnailUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                <span className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 text-white text-xl transition-colors">▶</span>
+                <span className="absolute bottom-1 right-1 bg-slate-950/90 text-[10px] text-slate-200 px-1.5 py-0.5 rounded">{clipDur(c.durationSec)}</span>
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className={`text-sm font-semibold line-clamp-2 ${c.hidden ? "text-slate-500 line-through" : "text-white"}`}>{c.title}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {c.channelName} · {PL[c.platform]} · {fmt(c.views)} peržiūrų · sukurtas {ago(c.createdAt)}{c.hidden ? " · paslėptas svetainėje" : ""}
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  <button onClick={() => setPlay(c)} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>▶ Žiūrėti</button>
+                  <a href={clipLink(c)} target="_blank" rel="noopener noreferrer" className={small}>Atidaryti {PL[c.platform]}</a>
+                  {mp4 && <a href={mp4} target="_blank" rel="noopener noreferrer" title="Neoficiali tiesioginė nuoroda – veikia ne visiems klipams. Atsidariusiame vaizdo įraše spauskite dešinį pelės klavišą → Išsaugoti vaizdo įrašą" className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>⬇ MP4</a>}
+                  <button onClick={() => copyText(clipLink(c), notify, "Nuoroda nukopijuota")} className={small}>Kopijuoti nuorodą</button>
+                  <button onClick={() => copyText(clipCaption(c), notify, "Aprašas nukopijuotas")} className={small}>Kopijuoti aprašą</button>
+                  <button onClick={() => toggleClip(c)} className={`${btn} ${c.hidden ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"}`}>{c.hidden ? "Rodyti svetainėje" : "Slėpti svetainėje"}</button>
+                </div>
+              </div>
             </div>
-            <button onClick={() => toggleClip(c)} className={`${btn} shrink-0 ${c.hidden ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"}`}>{c.hidden ? "Rodyti" : "Slėpti"}</button>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {play && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4" onClick={() => setPlay(null)}>
+          <div className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="relative aspect-video bg-black">
+              {play.embedUrl ? (
+                <iframe src={`${play.embedUrl}${play.embedUrl.includes("?") ? "&" : "?"}parent=${window.location.hostname}`} allowFullScreen title={play.title} className="absolute inset-0 w-full h-full" />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">Šio klipo įterpimas neprieinamas – atidarykite platformoje</div>
+              )}
+            </div>
+            <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white truncate">{play.title}</div>
+                <div className="text-[11px] text-slate-500">{play.channelName} · {PL[play.platform]} · {fmt(play.views)} peržiūrų</div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <a href={clipLink(play)} target="_blank" rel="noopener noreferrer" className={small}>Atidaryti {PL[play.platform]}</a>
+                {clipMp4(play) && <a href={clipMp4(play)!} target="_blank" rel="noopener noreferrer" className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>⬇ MP4</a>}
+                <button onClick={() => copyText(clipCaption(play), notify, "Aprašas nukopijuotas")} className={small}>Kopijuoti aprašą</button>
+                <button onClick={() => setPlay(null)} className={small}>Uždaryti</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

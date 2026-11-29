@@ -83,12 +83,12 @@ async function sync() {
     }
   }
 
-  // Pašaliname demonstracinius ir senesnius nei 14 dienų klipus
+  // Pašaliname demonstracinius ir senesnius nei 7 dienų klipus (tiek, kiek rodoma svetainėje)
   const old = await prisma.clip.deleteMany({
     where: {
       OR: [
         { platformId: { startsWith: "seed-" } },
-        { createdAt: { lt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } },
+        { createdAt: { lt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
       ],
     },
   });
