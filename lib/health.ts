@@ -2,9 +2,9 @@ import type { PrismaClient } from "@prisma/client";
 
 // Kiek minučių turėtų praeiti tarp paleidimų ir po kiek laiko darbą laikome „užstrigusiu“
 export const JOBS: Record<string, { label: string; every: number; staleAfter: number }> = {
-  twitch: { label: "Twitch sinchronizacija", every: 5, staleAfter: 30 },
-  kick: { label: "Kick sinchronizacija", every: 5, staleAfter: 30 },
-  youtube: { label: "YouTube sinchronizacija", every: 10, staleAfter: 45 },
+  twitch: { label: "Twitch sinchronizacija", every: 20, staleAfter: 65 },
+  kick: { label: "Kick sinchronizacija", every: 20, staleAfter: 65 },
+  youtube: { label: "YouTube sinchronizacija", every: 20, staleAfter: 65 },
   "discover-youtube": { label: "YouTube paieška", every: 120, staleAfter: 400 },
   clips: { label: "Klipai", every: 60, staleAfter: 200 },
   ranking: { label: "Reitingas", every: 60, staleAfter: 200 },

@@ -100,8 +100,10 @@ function useApi<T>(url: string, every = 60_000) {
   const [err, setErr] = useState(false);
   useEffect(() => {
     let alive = true;
+    let last = 0;
     const load = async () => {
       if (document.hidden) return; // nekraunome, kai skirtukas nematomas
+      last = Date.now();
       try {
         const r = await fetch(url);
         if (!r.ok) throw new Error(String(r.status));
@@ -117,7 +119,7 @@ function useApi<T>(url: string, every = 60_000) {
     };
     load();
     const t = setInterval(load, every);
-    const onVis = () => { if (!document.hidden) load(); };
+    const onVis = () => { if (!document.hidden && Date.now() - last >= every) load(); };
     document.addEventListener("visibilitychange", onVis);
     return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [url, every]);
@@ -141,7 +143,7 @@ export default function Page() {
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
   const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
-  const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null; unseenReplies?: number; hasVip?: boolean }>("/api/auth/me", 300_000);
+  const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null; unseenReplies?: number; hasVip?: boolean }>("/api/auth/me", 1_800_000);
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
   const [cat, setCat] = useState("visi");

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { parseVipProfile } from "@/lib/vipProfile";
+import { refreshPublic } from "@/lib/publicData";
 
 export const dynamic = "force-dynamic";
 
@@ -37,5 +38,6 @@ export async function PATCH(req: Request) {
   const parsed = parseVipProfile(b.profile);
   if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
   await prisma.vipSponsor.update({ where: { id: b.id }, data: parsed.data });
+  refreshPublic(true);
   return NextResponse.json({ ok: true });
 }

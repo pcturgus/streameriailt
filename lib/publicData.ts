@@ -1,0 +1,120 @@
+import { revalidateTag, unstable_cache } from "next/cache";
+import { prisma } from "@/lib/db";
+import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
+import { activeBadges, allBadges, creatorKey } from "@/lib/badgeLookup";
+
+// Vieši duomenys laikomi Vercel keše, kad lankytojai nežadintų Neon bazės.
+// Kešą atnaujina workeriai (POST /api/refresh) ir admin veiksmai; TTL – tik atsarginis variantas.
+// SVARBU: iš kešo datos grįžta kaip tekstas (ISO), o ne Date.
+const TAG_PUBLIC = "public";
+const TAG_CHANNELS = "channels";
+const TTL = 1800;
+const CHANNEL_TTL = 6 * 3600;
+
+// Po workerio: tik bendri sąrašai. Po admin ar VIP veiksmo: ir kanalų puslapiai.
+export function refreshPublic(channelsToo = false) {
+  revalidateTag(TAG_PUBLIC);
+  if (channelsToo) revalidateTag(TAG_CHANNELS);
+}
+
+export const getLive = unstable_cache(
+  async () => {
+    const streams = await prisma.liveStream.findMany({
+      where: { isLive: true, channel: { status: "APPROVED" } },
+      include: { channel: { select: PUBLIC_CHANNEL } },
+      orderBy: { viewers: "desc" },
+    });
+    const badges = await activeBadges(streams.map((s) => creatorKey(s.channel)));
+    return streams.map((s) => ({ ...s, badges: badges.get(creatorKey(s.channel)) ?? [] }));
+  },
+  ["public-live-v1"],
+  { tags: [TAG_PUBLIC], revalidate: TTL }
+);
+
+export const getBoard = unstable_cache(
+  async (period: string) => {
+    const rows = await prisma.ranking.findMany({
+      where: { period, channel: { status: "APPROVED" } },
+      include: { channel: { select: PUBLIC_CHANNEL } },
+      orderBy: { rank: "asc" },
+    });
+    // Paskutinių 7 dienų žiūrovų vidurkiai (mažam grafikui)
+    const now = new Date();
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6));
+    const ids = rows.map((r) => r.channelId);
+    const stats = ids.length
+      ? await prisma.channelStat.findMany({
+          where: { channelId: { in: ids }, date: { gte: from } },
+          select: { channelId: true, date: true, avgViewers: true },
+        })
+      : [];
+    const spark = new Map<string, number[]>(ids.map((id): [string, number[]] => [id, Array(7).fill(0)]));
+    for (const st of stats) {
+      const idx = Math.round((st.date.getTime() - from.getTime()) / 86_400_000);
+      if (idx >= 0 && idx < 7) spark.get(st.channelId)![idx] = st.avgViewers;
+    }
+    return rows.map((r) => ({ ...r, spark: spark.get(r.channelId) ?? [] }));
+  },
+  ["public-board-v1"],
+  { tags: [TAG_PUBLIC], revalidate: TTL }
+);
+
+const CLIP_DAYS = 7;
+const CLIP_MAX = 400; // kiek klipų siunčiame naršyklei (filtruojama ten)
+export const getClips = unstable_cache(
+  () =>
+    prisma.clip.findMany({
+      where: { createdAt: { gte: new Date(Date.now() - CLIP_DAYS * 86_400_000) }, hidden: false, channel: { status: "APPROVED" } },
+      include: { channel: { select: PUBLIC_CHANNEL } },
+      orderBy: { views: "desc" },
+      take: CLIP_MAX,
+    }),
+  ["public-clips-v1"],
+  { tags: [TAG_PUBLIC], revalidate: TTL }
+);
+
+// Ir suplanuoti rėmėjai: pradžia / pabaiga tikrinama jau po kešo
+const getVipRows = unstable_cache(
+  () =>
+    prisma.vipSponsor.findMany({
+      where: { endsAt: { gt: new Date() } },
+      orderBy: { startsAt: "asc" },
+      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, startsAt: true, endsAt: true },
+    }),
+  ["public-vip-v1"],
+  { tags: [TAG_PUBLIC], revalidate: TTL }
+);
+export async function getActiveVip() {
+  const now = Date.now();
+  return (await getVipRows())
+    .filter((v) => new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
+    .slice(0, 20)
+    .map(({ startsAt: _s, endsAt: _e, ...v }) => v);
+}
+
+// Viskas, ko reikia kanalo puslapiui (išskyrus „gyvai“ būseną – ji imama iš getLive)
+export const getChannelPage = unstable_cache(
+  async (id: string) => {
+    const ch = await prisma.channel.findUnique({
+      where: { id },
+      select: { id: true, status: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, verified: true, followers: true },
+    });
+    if (!ch || ch.status !== "APPROVED") return null;
+    const now = new Date();
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
+    const [vip, badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
+      prisma.vipSponsor.findFirst({
+        where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
+        select: { about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true, endsAt: true },
+      }).catch(() => null),
+      allBadges(creatorKey(ch)),
+      prisma.channelStat.findMany({ where: { channelId: id, date: { gte: from } }, orderBy: { date: "asc" } }),
+      prisma.ranking.findUnique({ where: { channelId_period: { channelId: id, period: "30d" } } }),
+      prisma.ranking.count({ where: { period: "30d" } }),
+      prisma.clip.findMany({ where: { channelId: id, hidden: false }, orderBy: { views: "desc" }, take: 6 }),
+    ]);
+    return { ch, vip, badgeInfos, stats, rank, rankTotal, clips };
+  },
+  ["public-channel-v1"],
+  { tags: [TAG_CHANNELS], revalidate: CHANNEL_TTL }
+);

@@ -2,7 +2,8 @@ name: Sync live (Twitch + Kick)
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # Pagrindinis laikmatis yra cron-job.org; čia tik atsarginis, kad be reikalo nežadintų Neon
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -32,6 +33,9 @@ jobs:
       - name: Kick
         if: ${{ !cancelled() }}
         run: npm run sync:kick
+      - name: Atnaujinti svetainės kešą
+        if: ${{ !cancelled() }}
+        run: npm run refresh
       - name: Pranešti į Discord apie klaidą
         if: ${{ failure() }}
         env:

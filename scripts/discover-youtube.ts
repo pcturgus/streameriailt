@@ -10,7 +10,7 @@ async function main() {
   const force = process.argv.includes("--force");
   const now = new Date();
   // Paieška brangi, todėl vykdoma tik kas 2 val. (kitais kartais praleidžiama)
-  if (!force && !(now.getUTCMinutes() < 10 && now.getUTCHours() % 2 === 0)) {
+  if (!force && !(now.getUTCMinutes() < 20 && now.getUTCHours() % 2 === 0)) {
     console.log("YouTube paieška šį kartą praleidžiama (vykdoma kas 2 val.)");
     await prisma.$disconnect();
     return;

@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
-import { prisma } from "@/lib/db";
-import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
-
-export const dynamic = "force-dynamic";
+import { getBoard } from "@/lib/publicData";
 
 const PAGE_SIZE = 10;
 
@@ -16,40 +13,12 @@ export async function GET(req: Request) {
   const platform = pf in Platform ? (pf as Platform) : undefined;
 
   // Kūrėjas, transliuojantis keliose platformose, rodomas visose jų skiltyse (pagrindinė platforma arba papildoma)
-  const where = {
-    period,
-    channel: { status: "APPROVED" as const },
-    ...(platform ? { OR: [{ channel: { platform } }, { altPlatforms: { contains: platform } }] } : {}),
-  };
-  const total = await prisma.ranking.count({ where });
+  const rows = (await getBoard(period)).filter((r) => !platform || r.channel.platform === platform || r.altPlatforms.includes(platform));
+  const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, parseInt(sp.get("page") ?? "1", 10) || 1), totalPages);
+  const items = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const rows = await prisma.ranking.findMany({
-    where,
-    include: { channel: { select: PUBLIC_CHANNEL } },
-    orderBy: { rank: "asc" },
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-  });
-
-  // Paskutinių 7 dienų žiūrovų vidurkiai kiekvienam kanalui (mažam grafikui)
-  const now = new Date();
-  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6));
-  const ids = rows.map((r) => r.channelId);
-  const stats = ids.length
-    ? await prisma.channelStat.findMany({
-        where: { channelId: { in: ids }, date: { gte: from } },
-        select: { channelId: true, date: true, avgViewers: true },
-      })
-    : [];
-  const spark = new Map<string, number[]>(ids.map((id) => [id, Array(7).fill(0)]));
-  for (const st of stats) {
-    const idx = Math.round((st.date.getTime() - from.getTime()) / 86_400_000);
-    if (idx >= 0 && idx < 7) spark.get(st.channelId)![idx] = st.avgViewers;
-  }
-
-  const items = rows.map((r) => ({ ...r, spark: spark.get(r.channelId) ?? [] }));
   return NextResponse.json(
     { period, items, total, page, pageSize: PAGE_SIZE, totalPages },
     { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db";
-import { allBadges, creatorKey } from "@/lib/badgeLookup";
+import { getChannelPage, getLive } from "@/lib/publicData";
 import { BadgeGrid } from "@/components/BadgeSticker";
 import { Crown } from "lucide-react";
 import ScheduleView from "@/components/ScheduleView";
@@ -21,12 +20,12 @@ const dur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "
 type Props = { params: Promise<{ id: string }> };
 
 // Vienas užklausos rezultatas ir metaduomenims, ir puslapiui
-const getChannel = cache((id: string) => prisma.channel.findUnique({ where: { id }, include: { live: true } }));
+const getChannel = cache((id: string) => getChannelPage(id));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const ch = await getChannel(id);
-  if (!ch || ch.status !== "APPROVED") return { title: "Kanalas nerastas – Streameriai.Lt" };
+  const ch = (await getChannel(id))?.ch;
+  if (!ch) return { title: "Kanalas nerastas – Streameriai.Lt" };
   return {
     title: `${ch.displayName} – Streameriai.Lt`,
     description: `${ch.displayName} (${PL[ch.platform].label}): transliacijų statistika, reitingas ir klipai Streameriai.Lt.`,
@@ -35,25 +34,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ChannelPage({ params }: Props) {
   const { id } = await params;
-  const ch = await getChannel(id);
-  if (!ch || ch.status !== "APPROVED") notFound();
+  const data = await getChannel(id);
+  if (!data) notFound();
 
+  const { ch, badgeInfos, stats, rank, rankTotal, clips } = data;
   const now = new Date();
+  const vip = data.vip && new Date(data.vip.endsAt) > now ? data.vip : null;
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
-  const [vip, badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
-    prisma.vipSponsor.findFirst({
-      where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
-      select: { about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true },
-    }).catch(() => null),
-    allBadges(creatorKey(ch)),
-    prisma.channelStat.findMany({ where: { channelId: id, date: { gte: from } }, orderBy: { date: "asc" } }),
-    prisma.ranking.findUnique({ where: { channelId_period: { channelId: id, period: "30d" } } }),
-    prisma.ranking.count({ where: { period: "30d" } }),
-    prisma.clip.findMany({ where: { channelId: id, hidden: false }, orderBy: { views: "desc" }, take: 6 }),
-  ]);
 
   // 30 dienų grafikas
-  const byDay = new Map(stats.map((s) => [s.date.toISOString().slice(0, 10), s.avgViewers]));
+  const byDay = new Map(stats.map((s) => [new Date(s.date).toISOString().slice(0, 10), s.avgViewers]));
   const bars = Array.from({ length: 30 }, (_, i) => {
     const d = new Date(from.getTime() + i * 86_400_000);
     const key = d.toISOString().slice(0, 10);
@@ -62,7 +52,7 @@ export default async function ChannelPage({ params }: Props) {
   const max = Math.max(1, ...bars.map((b) => b.v));
   const hours = stats.reduce((a, s) => a + s.hoursStreamed, 0);
   const peak = stats.reduce((a, s) => Math.max(a, s.peakViewers), 0);
-  const live = ch.live?.isLive ? ch.live : null;
+  const live = (await getLive()).find((s) => s.channelId === id) ?? null;
   const pl = PL[ch.platform];
 
   const card = "p-4 rounded-xl bg-slate-900/60 border border-slate-800";

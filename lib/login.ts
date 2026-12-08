@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import { setSession } from "@/lib/session";
 import { notifyDiscord } from "@/lib/discord";
+import { refreshPublic } from "@/lib/publicData";
 
 type Opts = {
   provider: string; // twitch | kick | google
@@ -69,6 +70,7 @@ export async function finishLogin(o: Opts) {
         ownerId: user.id, followers: c.followers ?? 0,
       },
     });
+    if (!existing || reactivate) refreshPublic(true);
     if (!existing) {
       const nm = displayName, link = c.url, plat = c.platform;
       after(() => notifyDiscord(`🆕 Naujas kanalas (prisijungimas): **${nm}** · ${plat}\n<${link}>`));

@@ -1,6 +1,7 @@
 // Bendra dienos statistikos logika Twitch / Kick / YouTube sinchronizacijoms
 
-const GAP_CAP_MS = 20 * 60_000; // įprastas tarpas tarp patikrinimų
+const GAP_CAP_MS = 40 * 60_000; // įprastas tarpas tarp patikrinimų (workeris leidžiamas kas 20 min.)
+const NEW_STREAM_MS = 30 * 60_000; // transliacija prasidėjo tarp patikrinimų – įskaitome tikrą laiką nuo pradžios
 const SESSION_GAP_CAP_MS = 3 * 3_600_000; // ta pati transliacija, bet workeris kurį laiką nedirbo – laiką vis tiek įskaitome
 const FIRST_SEEN_CREDIT_H = 5 / 60; // pirmo pastebėjimo kreditas
 
@@ -15,6 +16,10 @@ export function hoursSince(
     if (d >= 0 && d <= GAP_CAP_MS) return d / 3_600_000;
     const sameSession = !!prev.startedAt && !!newStartedAt && prev.startedAt.getTime() === newStartedAt.getTime();
     if (sameSession && d > GAP_CAP_MS && d <= SESSION_GAP_CAP_MS) return d / 3_600_000;
+  }
+  if (newStartedAt) {
+    const age = nowMs - newStartedAt.getTime();
+    if (age >= 0 && age <= NEW_STREAM_MS) return Math.max(age / 3_600_000, FIRST_SEEN_CREDIT_H);
   }
   return FIRST_SEEN_CREDIT_H;
 }
