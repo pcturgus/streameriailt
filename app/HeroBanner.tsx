@@ -474,7 +474,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                           style={{ ["--dur" as string]: `${dur}s`, ["--del" as string]: `-${((i * dur) / picked.length).toFixed(2)}s` }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={a.url} alt="" referrerPolicy="no-referrer" loading="lazy" className="hb-img h-7 w-7 rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${PCOLOR[a.platform]}, 0 0 10px ${PCOLOR[a.platform]}66`, ["--bob" as string]: `${i % 2 ? 3 : -3}px` }} />
+                          <img src={a.url} alt="" referrerPolicy="no-referrer" className="hb-img block h-7 w-7 max-w-none rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${PCOLOR[a.platform]}, 0 0 10px ${PCOLOR[a.platform]}66`, ["--bob" as string]: `${i % 2 ? 3 : -3}px` }} />
                         </span>
                       );
                     })}
