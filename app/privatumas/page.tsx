@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   description: "Kaip Streameriai.Lt renka, naudoja ir saugo jūsų duomenis.",
 };
 
-// SVARBU: prieš paleidžiant svetainę pakeiskite visus laukus, pažymėtus [SKLIAUSTELIAIS].
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="text-lg font-semibold text-white mt-10 mb-3">{children}</h2>;
 }
@@ -22,13 +21,13 @@ export default function Privatumas() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
         <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Grįžti į Streameriai.Lt</a>
         <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Privatumo politika</h1>
-        <p className="text-xs text-slate-500 mb-8">Paskutinį kartą atnaujinta: [DATA]</p>
+        <p className="text-xs text-slate-500 mb-8">Paskutinį kartą atnaujinta: 2026 m. gruodžio 8 d.</p>
 
         <H>1. Kas mes esame</H>
         <P>
           Streameriai.Lt (toliau – „svetainė“) yra Lietuvos turinio kūrėjų katalogas, kuriame rodomos gyvos Twitch, Kick ir
-          YouTube transliacijos, kanalų reitingas ir klipai. Duomenų valdytojas: [JŪSŲ VARDAS, PAVARDĖ ARBA ĮMONĖS PAVADINIMAS IR KODAS],
-          el. paštas: [EL. PAŠTAS].
+          YouTube transliacijos, kanalų reitingas ir klipai. Duomenų valdytojas yra Streameriai.Lt administratorius. Susisiekti galite per{" "}
+          <a href="/kontaktai" className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">kontaktų formą</a>.
         </P>
 
         <H>2. Kokius duomenis renkame</H>
@@ -74,30 +73,32 @@ export default function Privatumas() {
 
         <H>6. Kam perduodame duomenis</H>
         <P>
-          Duomenys tvarkomi tik mūsų paslaugų teikėjų: duomenų bazės ir hostingo tiekėjų ([NURODYKITE PASIRINKTUS TIEKĖJUS]). Prisijungimui ir viešiems
-          duomenims naudojame Twitch, Google (YouTube) ir Kick API; jų pačių privatumo taisyklės galioja jų paslaugoms.
+          Duomenis tvarko tik mūsų paslaugų teikėjai: Vercel (svetainės talpinimas), Neon (duomenų bazė) ir GitHub (kodo saugykla bei automatinės
+          užduotys, kurios atnaujina transliacijas, klipus ir reitingą). Apie naujas paraiškas ir kontaktų formos žinutes (pirmuosius simbolius) pranešame
+          privačiame Discord kanale, prie kurio prieigą turi tik administratorius. Prisijungimui ir viešiems duomenims naudojame Twitch, Google (YouTube)
+          ir Kick API; jų pačių privatumo taisyklės galioja jų paslaugoms. Atidarius svetainę, jūsų naršyklė gali tiesiogiai kreiptis į Google Fonts
+          (šriftui) ir į Twitch bei Kick serverius (miniatiūroms ir avatarams), todėl jie mato jūsų IP adresą. Duomenų neparduodame ir reklamai neperduodame.
         </P>
 
         <H>7. Kiek laiko saugome</H>
         <P>
           Paskyros ir kanalo duomenis saugome tol, kol turite paskyrą svetainėje. Paprašius, juos ištrinsime. Transliacijų ir statistikos duomenys
-          saugomi reitingui skaičiuoti, o klipai – ne ilgiau kaip 14 dienų.
+          saugomi reitingui skaičiuoti, o klipai – ne ilgiau kaip 7 dienas. Kontaktų formos žinutes saugome, kol išsprendžiame jūsų klausimą, ir ištriname paprašius.
         </P>
 
         <H>8. Jūsų teisės</H>
         <P>
           Turite teisę susipažinti su savo duomenimis, juos ištaisyti, ištrinti, apriboti tvarkymą, perkelti duomenis ir nesutikti su tvarkymu.
-          Norėdami pasinaudoti teisėmis, rašykite [EL. PAŠTAS]. Jei manote, kad jūsų teisės pažeistos, turite teisę pateikti skundą Valstybinei
+          Norėdami pasinaudoti teisėmis, parašykite per{" "}
+          <a href="/kontaktai" className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">kontaktų formą</a>. Jei manote, kad jūsų teisės pažeistos, turite teisę pateikti skundą Valstybinei
           duomenų apsaugos inspekcijai (vdai.lrv.lt).
         </P>
 
         <H>9. Kontaktai</H>
-        <P>[JŪSŲ VARDAS / ĮMONĖ], [EL. PAŠTAS]</P>
-
-        <p className="text-xs text-slate-600 mt-12 border-t border-slate-800 pt-4">
-          Šis tekstas yra šablonas, paruoštas pagal faktiškai renkamus duomenis. Prieš paleidžiant svetainę viešai, pakeiskite laukus
-          [SKLIAUSTELIAIS] ir, jei įmanoma, leiskite jį peržiūrėti teisininkui.
-        </p>
+        <P>
+          Streameriai.Lt administratorius. Rašykite per{" "}
+          <a href="/kontaktai" className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">kontaktų formą</a>.
+        </P>
       </div>
     </main>
   );
