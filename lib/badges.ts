@@ -164,7 +164,9 @@ export function durationText(info: BadgeInfo, now = Date.now()): string {
   if (!info.expiresAt) return BADGES[info.code]?.live ? "Kol atitinka sąlygą (tikrinama kas valandą)" : "Kol adminas nenuims";
   const t = new Date(info.expiresAt).getTime();
   const left = Math.ceil((t - now) / DAY);
-  const date = new Date(t).toLocaleDateString("lt-LT");
+  // Savaitės ir mėnesio ženkliukai baigiasi UTC vidurnaktį: rodome paskutinę galiojimo dieną, o ne pirmą dieną po jos
+  const onBoundary = t % DAY === 0;
+  const date = new Date(onBoundary ? t - 1 : t).toLocaleDateString("lt-LT", onBoundary ? { timeZone: "UTC" } : undefined);
   return left > 0 ? `Iki ${date} (liko ${left} d.)` : "Galiojimas baigėsi";
 }
 
