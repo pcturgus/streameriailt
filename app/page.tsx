@@ -495,7 +495,8 @@ export default function Page() {
         </section>
 
         {/* LEADERBOARD */}
-        <section id="reitingas" className="py-16 bg-slate-900/30 border-y border-slate-800/60">
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
+        <section id="reitingas" className="py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
               <div>
@@ -604,7 +605,8 @@ export default function Page() {
             )}
           </div>
         </section>
-      <section id="discord" className="px-4 sm:px-6 lg:px-8 pb-16">
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
+      <section id="discord" className="px-4 sm:px-6 lg:px-8 py-16">
           <div className="max-w-7xl mx-auto relative overflow-hidden rounded-2xl border border-[#5865F2]/40 bg-gradient-to-br from-[#5865F2]/20 via-slate-900/70 to-slate-900/70 p-6 sm:p-8 lg:p-10">
             {/* fono efektai: švelnus švytėjimas, lėtas šviesos praslinkimas, didelė blyški ikona */}
             <div aria-hidden="true" className="dc-glow absolute -top-24 -left-20 w-80 h-80 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(88,101,242,0.4),transparent_65%)]" />
@@ -637,7 +639,8 @@ export default function Page() {
         </section>
       </main>
 
-      <footer className="relative z-10 bg-slate-950 border-t border-slate-800/80 py-12">
+      <footer className="relative z-10 bg-slate-950 py-12">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-500">
           <div className="flex items-center gap-2"><span className="font-bold text-slate-300 text-sm">Streameriai.Lt</span><span className="text-slate-600">|</span><span>© 2026 Streameriai.Lt</span></div>
           <div className="flex flex-wrap justify-center gap-6"><a href="/privatumas" className="hover:text-slate-300">Privatumo politika</a><a href="/kontaktai" className="hover:text-slate-300">Kontaktai</a><a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-300">Discord</a></div>
