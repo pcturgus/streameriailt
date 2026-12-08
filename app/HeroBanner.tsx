@@ -574,7 +574,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       : "from-amber-950/45 via-[#1a1318]/90 to-red-950/70"
                     }`}
                   >
-                    <div aria-hidden="true" className="hb-scan pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-amber-200/[0.05] to-transparent" />
                     <div className="relative z-10 mb-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         {vipLive ? (
@@ -649,7 +648,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                   </div>
                 ) : (
                   <div className="relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br from-amber-950/35 via-[#131524]/90 to-[#0C0F1C]/95 p-2.5 sm:p-3">
-                    <div aria-hidden="true" className="hb-scan pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-amber-200/[0.04] to-transparent" />
                     <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.2)]">
