@@ -129,14 +129,12 @@ html { -webkit-text-size-adjust: 100%; }
 .clip-views { transition: border-color 0.2s, background-color 0.2s; }
 @media (prefers-reduced-motion: reduce) { .clip-eye { animation: none; } }
 
-/* Hero: gyvų streamerių avatarai praplaukia „Šiuo metu transliuoja“ kortelėje */
-.hb-lane { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
-.hb-av { position: absolute; left: 100%; top: 2px; width: 28px; height: 28px; animation: hb-drift var(--dur, 18s) linear infinite; animation-delay: var(--del, 0s); will-change: transform; }
-.hb-img { animation: hb-bob 3.6s ease-in-out infinite; animation-delay: var(--del, 0s); }
-@keyframes hb-drift { from { transform: translateX(0); } to { transform: translateX(-1400%); } }
-@keyframes hb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--bob, 3px)); } }
-@media (prefers-reduced-motion: reduce) {
-  .hb-av { animation: none; position: static; display: inline-block; margin-right: 4px; }
-  .hb-lane { display: flex; align-items: center; }
-  .hb-img { animation: none; }
-}
+/* Hero: gyvų streamerių avatarai plaukioja „Šiuo metu transliuoja“ kortelėje */
+.hb-slot { position: absolute; width: 34px; height: 34px; animation: hb-float var(--fd, 5s) ease-in-out infinite alternate; animation-delay: var(--fdl, 0s); }
+.hb-slot:focus-visible { outline: 2px solid #818cf8; outline-offset: 3px; border-radius: 9999px; }
+.hb-pop { position: relative; animation: hb-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.hb-dot { animation: hb-dot 1.8s ease-in-out infinite; }
+@keyframes hb-float { from { transform: translate(0, 0); } to { transform: translate(var(--fx, 3px), var(--fy, -4px)); } }
+@keyframes hb-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes hb-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .hb-slot, .hb-pop, .hb-dot { animation: none; } }

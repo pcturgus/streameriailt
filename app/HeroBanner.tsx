@@ -7,7 +7,7 @@ import {
 import type { VipSponsor } from "@/lib/vip";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
-export type LiveAvatar = { key: string; url: string; name: string; platform: Plat };
+export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
 export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number };
 
 const BRAND: Record<Plat, string> = {
@@ -106,6 +106,8 @@ function GlassCard({ children, className = "", delay = 0, visible, glow = "rgba(
   );
 }
 
+const AV_SLOTS = 4;
+
 type Props = {
   liveCount: number | null; // unikalių tiesiogiai transliuojančių kūrėjų
   viewers: number | null; // visi tiesioginiai žiūrovai
@@ -120,6 +122,8 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const [visible, setVisible] = useState(false);
   const [vipIndex, setVipIndex] = useState(0);
   const [picked, setPicked] = useState<LiveAvatar[]>([]);
+  const avRef = useRef<LiveAvatar[]>([]);
+  const turn = useRef(0);
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bento = useRef<HTMLDivElement>(null);
@@ -130,14 +134,29 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
     return () => clearTimeout(t);
   }, []);
 
-  // Avatarai: tik šiuo metu transliuojantys. Atsitiktinė imtis perskaičiuojama tik pasikeitus sąrašui.
+  // Avatarai: tik šiuo metu transliuojantys. Rodomi 4, kas ~5 s vienas pasikeičia kitu gyvu kūrėju.
   const avKey = avatars.map((a) => a.key).join("|");
+  avRef.current = avatars;
   useEffect(() => {
     const a = [...avatars];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    setPicked(a.slice(0, 8));
+    setPicked(a.slice(0, AV_SLOTS));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [avKey]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const all = avRef.current;
+      if (all.length <= AV_SLOTS) return;
+      setPicked((cur) => {
+        const free = all.filter((x) => !cur.some((c) => c.key === x.key));
+        if (!free.length || !cur.length) return cur;
+        const next = [...cur];
+        next[turn.current++ % next.length] = free[Math.floor(Math.random() * free.length)];
+        return next;
+      });
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   // VIP rotacija kas 10 s (nepriklausomai nuo LIVE / OFFLINE)
   const vipCount = vipSponsors.length;
@@ -464,20 +483,38 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                 </div>
                 <p className="text-sm font-medium text-slate-400">Šiuo metu transliuoja</p>
                 {picked.length > 0 && (
-                  <div aria-hidden="true" className="hb-lane pointer-events-none absolute right-0 top-0 left-11 h-8 overflow-hidden">
-                    {picked.map((a, i) => {
-                      const dur = 18 + (i % 3) * 3;
-                      return (
-                        <span
-                          key={a.key}
-                          className="hb-av"
-                          style={{ ["--dur" as string]: `${dur}s`, ["--del" as string]: `-${((i * dur) / picked.length).toFixed(2)}s` }}
-                        >
+                  <div className="absolute right-0 top-0 left-12 h-[72px]">
+                    {picked.map((a, i) => (
+                      <a
+                        key={a.key}
+                        href={a.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${a.name}, ${PLABEL[a.platform]}, žiūrovų: ${a.viewers}`}
+                        className="hb-slot group/av"
+                        style={{
+                          left: `calc((100% - 34px) * ${i / Math.max(1, AV_SLOTS - 1)})`,
+                          top: i % 2 ? 34 : 2,
+                          ["--fd" as string]: `${5 + i * 0.9}s`,
+                          ["--fdl" as string]: `-${i * 1.3}s`,
+                          ["--fx" as string]: `${i % 2 ? -3 : 3}px`,
+                          ["--fy" as string]: `${i % 2 ? 4 : -4}px`,
+                        }}
+                      >
+                        <span className="hb-pop block h-full w-full">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={a.url} alt="" referrerPolicy="no-referrer" className="hb-img block h-7 w-7 max-w-none rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${PCOLOR[a.platform]}, 0 0 10px ${PCOLOR[a.platform]}66`, ["--bob" as string]: `${i % 2 ? 3 : -3}px` }} />
+                          <img src={a.url} alt="" referrerPolicy="no-referrer" className="block h-full w-full max-w-none rounded-full object-cover ring-1 ring-white/20 transition-transform duration-200 group-hover/av:scale-110" />
+                          <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-[#0D101B]" style={{ backgroundColor: PCOLOR[a.platform], color: a.platform === "KICK" ? "#000" : "#fff" }}>
+                            <Brand p={a.platform} className="h-2.5 w-2.5" />
+                          </span>
+                          <span className="hb-dot absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#0D101B]" />
                         </span>
-                      );
-                    })}
+                        <span className={`pointer-events-none absolute top-full z-20 mt-1.5 w-max max-w-[9.5rem] rounded-lg border border-white/10 bg-[#0A0D17] px-2 py-1 text-[11px] leading-tight text-slate-200 opacity-0 shadow-lg transition-opacity duration-150 group-hover/av:opacity-100 group-focus-visible/av:opacity-100 ${i >= AV_SLOTS / 2 ? "right-0" : "left-0"}`}>
+                          <b className="block truncate font-semibold text-white">{a.name}</b>
+                          <span className="text-slate-400">{PLABEL[a.platform]} · {a.viewers} žiūr.</span>
+                        </span>
+                      </a>
+                    ))}
                   </div>
                 )}
               </GlassCard>

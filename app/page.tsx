@@ -304,12 +304,12 @@ export default function Page() {
           streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
           avatars={(() => {
             const seen = new Set<string>();
-            const out: { key: string; url: string; name: string; platform: Platform }[] = [];
+            const out: { key: string; url: string; name: string; platform: Platform; href: string; viewers: number }[] = [];
             for (const x of streams) {
               const k = identity(x.channel.login);
               if (!x.channel.avatarUrl || seen.has(k)) continue;
               seen.add(k);
-              out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform });
+              out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform, href: x.channel.url, viewers: x.viewers });
             }
             return out;
           })()}
