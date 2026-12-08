@@ -347,15 +347,13 @@ export default function Page() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <h4 className="font-semibold text-white text-[13px] truncate">{s.channel.displayName}</h4>
-                              <VerifiedBadge ch={s.channel} />
-                              {s.channel.verified && <BadgeCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                              {s.badges?.length ? <BadgeRow codes={s.badges} w={42} max={2} className="shrink-0" /> : null}
                             </div>
                             <p className="text-[11px] text-slate-400 truncate">{s.game}</p>
                           </div>
                           <a href={s.channel.url} target="_blank" rel="noopener noreferrer" aria-label="Atidaryti transliaciją" className="text-slate-500 hover:text-indigo-400 transition-colors shrink-0"><ExternalLink className="w-3.5 h-3.5" /></a>
                         </div>
                         <h3 className="text-[11px] text-slate-300 font-medium line-clamp-2 leading-snug">{s.title}</h3>
-                        {s.badges?.length ? <BadgeRow codes={s.badges} w={58} max={2} /> : null}
                         {g.all.length > 1 && (
                           <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
                             {g.all.map((x) => (
@@ -435,7 +433,7 @@ export default function Page() {
                         <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><VerifiedBadge ch={t.channel} /><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span>{t.badges?.length ? <div className="mt-1"><BadgeRow codes={t.badges} w={66} max={2} /></div> : null}</div>
+                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span>{t.badges?.length ? <BadgeRow codes={t.badges} w={44} max={2} className="shrink-0" /> : null}<span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
                         </div>
                         <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Valandos</span><b className="font-semibold">{t.hours ? t.hours.toFixed(1) : "–"}</b></>)}</div>
                         <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
@@ -701,15 +699,4 @@ function DiscordIcon({ className = "w-4 h-4" }: { className?: string }) {
 // Tas pats kūrėjas skirtingose platformose atpažįstamas pagal vienodą vartotojo vardą (be skyrybos ir didžiųjų raidžių)
 function identity(login: string): string {
   return login.toLowerCase().replace(/[^a-z0-9ąčęėįšųūž]/g, "");
-}
-
-// Platformos patvirtinimo ženkliukas (Twitch Partner, Kick patvirtintas)
-function VerifiedBadge({ ch }: { ch: Channel }) {
-  if (!ch.platformVerified) return null;
-  const label = ch.platform === "TWITCH" ? "Twitch Partner – patvirtintas kanalas" : ch.platform === "KICK" ? "Kick patvirtintas kanalas" : "Patvirtintas kanalas";
-  return (
-    <span title={label} aria-label={label} className="vbadge inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 text-white shrink-0 shadow-[0_0_8px_rgba(139,92,246,0.6)]">
-      <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-    </span>
-  );
 }
