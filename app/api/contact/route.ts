@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { notifyDiscord } from "@/lib/discord";
+import { buildThread, isUnseen } from "@/lib/contactThread";
 
 export const dynamic = "force-dynamic";
 
@@ -9,18 +10,22 @@ const CATEGORIES: Record<string, string> = { channel: "Kanalas", vip: "VIP", bug
 const MIN = 10;
 const MAX = 2000;
 
-// GET -> prisijungusio vartotojo žinutės su atsakymais ir kiek atsakymų dar nematyta
+// GET -> prisijungusio vartotojo pokalbiai ir kiek jų turi naujų atsakymų
 export async function GET() {
   const user = await currentUser().catch(() => null);
   if (!user) return NextResponse.json({ items: [], unseen: 0 });
   const rows = await prisma.contactMessage.findMany({
     where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 30,
-    select: { id: true, category: true, body: true, createdAt: true, reply: true, repliedAt: true, replySeenAt: true },
+    include: { entries: { orderBy: { createdAt: "asc" } } },
   });
-  return NextResponse.json({
-    items: rows.map((r) => ({ id: r.id, category: r.category, body: r.body, createdAt: r.createdAt, reply: r.reply, repliedAt: r.repliedAt, unseen: !!r.reply && !r.replySeenAt })),
-    unseen: rows.filter((r) => r.reply && !r.replySeenAt).length,
-  });
+  const items = rows.map((r) => ({
+    id: r.id, category: r.category, createdAt: r.createdAt,
+    resolved: !!r.resolvedAt,
+    canReply: !r.resolvedAt && !!r.reply, // rašyti toliau galima po pirmo administratoriaus atsakymo
+    unseen: isUnseen(r),
+    thread: buildThread(r).map((t) => ({ fromAdmin: t.fromAdmin, body: t.body, at: t.at })),
+  }));
+  return NextResponse.json({ items, unseen: items.filter((i) => i.unseen).length });
 }
 
 // POST { category, message, website } -> išsaugo žinutę administratoriui. Reikia būti prisijungus.

@@ -240,6 +240,18 @@ model BadgeRun {
 }
 
 // Žinutės iš kontaktų formos (rašyti gali tik prisijungę vartotojai)
+// Tolesnės pokalbio žinutės (pirma žinutė ir pirmas atsakymas laikomi ContactMessage.body / reply)
+model ContactEntry {
+  id        String         @id @default(cuid())
+  messageId String
+  message   ContactMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fromAdmin Boolean
+  body      String
+  createdAt DateTime       @default(now())
+
+  @@index([messageId, createdAt])
+}
+
 model ContactMessage {
   id        String    @id @default(cuid())
   userId    String
@@ -250,7 +262,10 @@ model ContactMessage {
   readAt    DateTime?
   reply       String? // administratoriaus atsakymas, rodomas vartotojui svetainėje
   repliedAt   DateTime?
-  replySeenAt DateTime? // kada vartotojas pamatė atsakymą
+  replySeenAt DateTime? // kada vartotojas paskutinį kartą matė atsakymus
+  lastAdminAt DateTime? // kada administratorius paskutinį kartą atsakė
+  resolvedAt  DateTime? // kai nustatyta, pokalbis išspręstas ir uždarytas
+  entries     ContactEntry[]
 
   @@index([createdAt])
   @@index([userId, createdAt])

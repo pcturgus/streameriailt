@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   const user = await currentUser().catch(() => null);
   if (!user) return NextResponse.json({ error: "Reikia prisijungti" }, { status: 401 });
-  await prisma.contactMessage.updateMany({ where: { userId: user.id, reply: { not: null }, replySeenAt: null }, data: { replySeenAt: new Date() } });
+  await prisma.contactMessage.updateMany({ where: { userId: user.id, reply: { not: null } }, data: { replySeenAt: new Date() } });
   return NextResponse.json({ ok: true });
 }

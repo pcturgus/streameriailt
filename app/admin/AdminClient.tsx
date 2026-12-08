@@ -697,52 +697,63 @@ function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
 
 /* ================= ŽINUTĖS ================= */
 type Msg = {
-  id: string; category: string; body: string; createdAt: string; readAt: string | null; reply: string | null; repliedAt: string | null;
+  id: string; category: string; body: string; createdAt: string; readAt: string | null; reply: string | null; repliedAt: string | null; resolvedAt: string | null;
+  thread: { fromAdmin: boolean; body: string; at: string }[];
   user: { id: string; displayName: string; avatarUrl: string | null; providers: string[]; channels: { id: string; displayName: string; platform: Plat }[] };
 };
 const MCAT: Record<string, string> = { channel: "Kanalas", vip: "VIP", bug: "Klaida", other: "Kita" };
 
 function ReplyBox({ m, notify, bump }: { m: Msg; notify: Notify; bump: () => void }) {
-  const [text, setText] = useState(m.reply ?? "");
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(!m.reply);
   async function send() {
     setBusy(true);
     const r = await call<{ error?: string }>(`/api/admin/messages/${m.id}`, "PATCH", { reply: text });
     notify(r.ok, r.ok ? "Atsakymas išsiųstas" : (r.data.error ?? "Nepavyko"));
     setBusy(false);
-    if (r.ok) { setOpen(false); bump(); }
+    if (r.ok) { setText(""); bump(); }
   }
-  if (!open && m.reply) {
-    return (
-      <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-2.5">
-        <div className="text-[11px] text-emerald-300">Jūsų atsakymas · {ago(m.repliedAt)}</div>
-        <p className="mt-1 text-sm text-slate-200 whitespace-pre-wrap break-words">{m.reply}</p>
-        <button onClick={() => setOpen(true)} className="mt-1.5 text-[11px] text-slate-400 hover:text-white underline underline-offset-2">Redaguoti atsakymą</button>
-      </div>
-    );
+  async function resolve(v: boolean) {
+    const r = await call<{ error?: string }>(`/api/admin/messages/${m.id}`, "PATCH", { resolved: v });
+    notify(r.ok, r.ok ? (v ? "Pokalbis pažymėtas kaip išspręstas" : "Pokalbis atidarytas iš naujo") : (r.data.error ?? "Nepavyko"));
+    bump();
   }
   return (
     <div className="mt-3">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Rašykite atsakymą. Vartotojas jį matys svetainėje, puslapyje Kontaktai." className={`${inp} w-full`} />
-      <div className="mt-1.5 flex items-center gap-2">
-        <button disabled={busy || !text.trim()} onClick={send} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50`}>{m.reply ? "Atnaujinti atsakymą" : "Siųsti atsakymą"}</button>
-        {m.reply && <button onClick={() => { setText(m.reply ?? ""); setOpen(false); }} className="text-[11px] text-slate-400 hover:text-white">Atšaukti</button>}
-        <span className="ml-auto text-[11px] text-slate-500 tabular-nums">{text.length} / 2000</span>
-      </div>
+      {m.thread.slice(1).map((t, i) => (
+        <div key={i} className={`mb-2 max-w-[92%] rounded-lg border p-2.5 ${t.fromAdmin ? "ml-auto border-indigo-500/30 bg-indigo-500/[0.07]" : "border-slate-700 bg-slate-800/60"}`}>
+          <div className={`text-[11px] ${t.fromAdmin ? "text-indigo-300" : "text-slate-400"}`}>{t.fromAdmin ? "Jūs" : m.user.displayName} · {ago(t.at)}</div>
+          <p className="mt-1 text-sm text-slate-200 whitespace-pre-wrap break-words">{t.body}</p>
+        </div>
+      ))}
+      {m.resolvedAt ? (
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-emerald-300 border border-emerald-500/40 rounded px-1.5 py-0.5">IŠSPRĘSTA · {ago(m.resolvedAt)}</span>
+          <button onClick={() => resolve(false)} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`}>Atidaryti iš naujo</button>
+        </div>
+      ) : (
+        <>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder={m.thread.length > 1 ? "Rašykite toliau. Vartotojas matys svetainėje, puslapyje Kontaktai." : "Rašykite atsakymą. Vartotojas jį matys svetainėje, puslapyje Kontaktai."} className={`${inp} w-full`} />
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <button disabled={busy || !text.trim()} onClick={send} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50`}>Siųsti</button>
+            <button onClick={() => resolve(true)} className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>✓ Išspręsta</button>
+            <span className="ml-auto text-[11px] text-slate-500 tabular-nums">{text.length} / 2000</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   const [q, setQ] = useState("");
-  const [unreadOnly, setUnreadOnly] = useState(true);
+  const [status, setStatus] = useState("open");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: Msg[]; total: number; page: number; totalPages: number; unread: number } | null>(null);
   const load = useCallback(async () => {
-    const r = await call<NonNullable<typeof d>>(`/api/admin/messages?page=${page}&filter=${unreadOnly ? "unread" : "all"}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+    const r = await call<NonNullable<typeof d>>(`/api/admin/messages?page=${page}&filter=${status}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
     if (r.ok) setD(r.data);
-  }, [page, q, unreadOnly]);
+  }, [page, q, status]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
 
   async function mark(m: Msg, read: boolean) {
@@ -765,11 +776,16 @@ function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti žinutėse ar vardo..." className={`${inp} flex-1 min-w-48`} />
-        <label className={`${inp} flex items-center gap-2 cursor-pointer`}><input type="checkbox" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} className="accent-indigo-500" />Tik neperskaitytos</label>
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={inp} aria-label="Būsena">
+          <option value="open">Neišspręstos</option>
+          <option value="unread">Neperskaitytos</option>
+          <option value="resolved">Išspręstos</option>
+          <option value="all">Visos</option>
+        </select>
       </div>
       <p className="text-[11px] text-slate-500">{d ? `${d.total} žinučių · neperskaitytų: ${d.unread}` : "Kraunama..."}</p>
       <div className={`${card} divide-y divide-slate-800/80`}>
-        {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{unreadOnly ? "Neperskaitytų žinučių nėra" : "Žinučių nėra"}</div> : d.items.map((m) => (
+        {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{status === "all" ? "Žinučių nėra" : "Šioje skiltyje žinučių nėra"}</div> : d.items.map((m) => (
           <div key={m.id} className={`p-3 ${m.readAt ? "" : "bg-indigo-500/[0.06]"}`}>
             <div className="flex items-start gap-3">
               <Avatar c={m.user} />
@@ -787,7 +803,7 @@ function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
                   </div>
                 )}
                 <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{m.body}</p>
-                <ReplyBox key={m.id + (m.repliedAt ?? "")} m={m} notify={notify} bump={bump} />
+                <ReplyBox key={m.id + m.thread.length + (m.resolvedAt ?? "")} m={m} notify={notify} bump={bump} />
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                   <button onClick={() => mark(m, !m.readAt)} className={m.readAt ? small : `${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>{m.readAt ? "Pažymėti neperskaityta" : "✓ Perskaityta"}</button>
                   <button onClick={() => copy(m)} className={small}>Kopijuoti tekstą</button>
