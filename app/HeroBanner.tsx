@@ -371,7 +371,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
   const rv = visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6";
 
   return (
-    <section ref={section} className="relative w-full py-12 sm:py-16 lg:py-24 border-b border-white/[0.06] bg-[#06070D] overflow-hidden">
+    <section ref={section} className="relative w-full py-8 sm:py-10 lg:py-12 border-b border-white/[0.06] bg-[#06070D] overflow-hidden">
       {/* Atmosferinis fonas */}
       <div
         aria-hidden="true"
@@ -392,10 +392,10 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
       <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           {/* KAIRĖ */}
           <div className="lg:col-span-6 flex flex-col items-start text-left">
-            <div style={reveal(0)} className={`relative inline-flex rounded-full p-[1.5px] overflow-hidden mb-7 transition-all duration-700 ${rv}`}>
+            <div style={reveal(0)} className={`relative inline-flex rounded-full p-[1.5px] overflow-hidden mb-5 transition-all duration-700 ${rv}`}>
               <span
                 aria-hidden="true"
                 className="hb-beam pointer-events-none absolute inset-[-150%]"
@@ -410,7 +410,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
               </div>
             </div>
 
-            <h1 style={reveal(110)} className={`text-4xl sm:text-5xl xl:text-[3.65rem] font-extrabold tracking-tight leading-[1.1] mb-6 transition-all duration-700 ${rv}`}>
+            <h1 style={reveal(110)} className={`text-3xl sm:text-4xl xl:text-[2.75rem] font-extrabold tracking-tight leading-[1.1] mb-4 transition-all duration-700 ${rv}`}>
               <span className="block text-[#F8FAFC]">Atraskite ir Sekite Lietuvos</span>
               <span
                 className="hb-aurora block mt-1.5 bg-gradient-to-r from-[#A78BFA] via-[#818CF8] via-[#38BDF8] to-[#C084FC] bg-clip-text text-transparent pb-1"
@@ -420,7 +420,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
               </span>
             </h1>
 
-            <p style={reveal(220)} className={`max-w-xl text-base sm:text-lg text-slate-400 leading-relaxed mb-7 transition-all duration-700 ${rv}`}>
+            <p style={reveal(220)} className={`max-w-xl text-sm sm:text-base text-slate-400 leading-relaxed mb-5 transition-all duration-700 ${rv}`}>
               Vieninga platforma, sujungianti <span className="font-semibold text-white">Twitch</span>,{" "}
               <span className="font-semibold text-white">Kick</span> ir <span className="font-semibold text-white">YouTube</span>{" "}
               turinio kūrėjus Lietuvoje. Realaus laiko analitika, reitingai ir bendruomenė.
@@ -428,7 +428,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
 
             <div
               style={reveal(275)}
-              className={`mb-8 inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-gradient-to-r from-amber-500/[0.11] via-amber-400/[0.07] to-orange-500/[0.11] px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.12)] transition-all duration-700 hover:border-amber-300/55 hover:shadow-[0_0_26px_rgba(251,191,36,0.24)] ${rv}`}
+              className={`mb-5 inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-gradient-to-r from-amber-500/[0.11] via-amber-400/[0.07] to-orange-500/[0.11] px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.12)] transition-all duration-700 hover:border-amber-300/55 hover:shadow-[0_0_26px_rgba(251,191,36,0.24)] ${rv}`}
             >
               <Wrench className="hb-wrench w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
               <span>BETA VERSIJA</span>
@@ -437,7 +437,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
             <div style={reveal(330)} className={`flex flex-wrap items-center gap-4 transition-all duration-700 ${rv}`}>
               <MagneticLink
                 href="#transliacijos"
-                className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-[#5850EC] via-[#6366F1] to-[#7C3AED] px-7 py-4 text-sm sm:text-base font-semibold text-white shadow-[0_0_30px_rgba(99,102,241,0.5)] hover:shadow-[0_0_45px_rgba(99,102,241,0.8)]"
+                className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-[#5850EC] via-[#6366F1] to-[#7C3AED] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_30px_rgba(99,102,241,0.5)] hover:shadow-[0_0_45px_rgba(99,102,241,0.8)]"
               >
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
                 <Activity className="w-5 h-5 text-indigo-100 transition-transform duration-300 group-hover:scale-110" />
@@ -447,7 +447,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
 
               <a
                 href="#reitingas"
-                className="group inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-6 py-4 text-sm sm:text-base font-medium text-slate-200 transition-all duration-300 hover:border-amber-400/35 hover:bg-white/[0.08] hover:text-white"
+                className="group inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-medium text-slate-200 transition-all duration-300 hover:border-amber-400/35 hover:bg-white/[0.08] hover:text-white"
               >
                 <Trophy className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
                 <span>Top Reitingai</span>
@@ -462,29 +462,29 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
               onMouseMove={tiltMove}
               onMouseLeave={tiltLeave}
               style={{ transformStyle: "preserve-3d", transition: "transform 600ms cubic-bezier(0.16,1,0.3,1)" }}
-              className="relative grid grid-cols-1 sm:grid-cols-2 gap-4"
+              className="relative grid grid-cols-1 sm:grid-cols-2 gap-3"
             >
               <div ref={glare} aria-hidden="true" className="pointer-events-none absolute -inset-3 z-30 rounded-3xl opacity-0 transition-opacity duration-300" />
 
               {/* 1 kortelė */}
-              <GlassCard delay={180} visible={visible} glow="rgba(129,140,248,0.28)" className="p-5 sm:p-6">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/40 bg-gradient-to-br from-indigo-500/20 via-violet-500/15 to-sky-500/10 text-indigo-300 shadow-[0_0_22px_rgba(99,102,241,0.28)] transition-transform duration-300 group-hover:scale-105">
+              <GlassCard delay={180} visible={visible} glow="rgba(129,140,248,0.28)" className="p-4">
+                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/40 bg-gradient-to-br from-indigo-500/20 via-violet-500/15 to-sky-500/10 text-indigo-300 shadow-[0_0_22px_rgba(99,102,241,0.28)] transition-transform duration-300 group-hover:scale-105">
                   <Radio className="w-5 h-5 stroke-[2.1]" />
                 </div>
-                <div className="mb-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
+                <div className="mb-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white tabular-nums">
                   <AnimatedCounter value={liveCount} duration={1300} />
                 </div>
                 <p className="text-sm font-medium text-slate-400">Šiuo metu transliuoja</p>
               </GlassCard>
 
               {/* 2 kortelė */}
-              <GlassCard delay={280} visible={visible} glow="rgba(16,185,129,0.25)" className="p-5 sm:p-6">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-400/40 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-cyan-500/10 text-emerald-300 shadow-[0_0_22px_rgba(16,185,129,0.25)] transition-transform duration-300 group-hover:scale-105">
+              <GlassCard delay={280} visible={visible} glow="rgba(16,185,129,0.25)" className="p-4">
+                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/40 bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-cyan-500/10 text-emerald-300 shadow-[0_0_22px_rgba(16,185,129,0.25)] transition-transform duration-300 group-hover:scale-105">
                   <Eye className="w-5 h-5 stroke-[2.1]" />
                 </div>
                 <div className="flex items-end justify-between gap-2">
                   <div>
-                    <div className="mb-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums">
+                    <div className="mb-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white tabular-nums">
                       <AnimatedCounter value={viewers} duration={1700} />
                     </div>
                     <p className="text-sm font-medium text-slate-400">Tiesioginiai Žiūrovai</p>
@@ -505,12 +505,12 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
               </GlassCard>
 
               {/* Gyvai pagal platformas */}
-              <GlassCard delay={380} visible={visible} glow="rgba(168,85,247,0.22)" className="sm:col-span-2 p-5 sm:p-6">
-                <div className="mb-3.5 flex items-center gap-2 text-sm font-semibold text-slate-200">
+              <GlassCard delay={380} visible={visible} glow="rgba(168,85,247,0.22)" className="sm:col-span-2 p-4">
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-200">
                   <TrendingUp className="w-4 h-4 text-indigo-400" />
                   <span>Gyvai pagal platformas</span>
                 </div>
-                <div className="mb-5 flex h-2 w-full gap-1 overflow-hidden rounded-full bg-white/[0.06] p-0.5">
+                <div className="mb-3.5 flex h-2 w-full gap-1 overflow-hidden rounded-full bg-white/[0.06] p-0.5">
                   {(["TWITCH", "KICK", "YOUTUBE"] as Plat[]).map((p) => (
                     <div
                       key={p}
@@ -521,8 +521,8 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                 </div>
                 <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                   {(["TWITCH", "KICK", "YOUTUBE"] as Plat[]).map((p) => (
-                    <div key={p} className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-left sm:gap-3 sm:p-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10" style={{ backgroundColor: `${PCOLOR[p]}33`, color: PCOLOR[p] }}>
+                    <div key={p} className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2 text-left sm:gap-3 sm:p-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9" style={{ backgroundColor: `${PCOLOR[p]}33`, color: PCOLOR[p] }}>
                         <Brand p={p} />
                       </div>
                       <div>
@@ -541,14 +541,14 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                 {sponsor ? (
                   <div
                     key={sponsor.id}
-                    className={`hb-vip-in relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br p-4 sm:p-5 ${
+                    className={`hb-vip-in relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br p-3 sm:p-4 ${
                       sponsor.platform === "TWITCH" ? "from-amber-950/55 via-[#171429]/90 to-purple-950/80"
                       : sponsor.platform === "KICK" ? "from-amber-950/45 via-[#131824]/90 to-emerald-950/70"
                       : "from-amber-950/45 via-[#1a1318]/90 to-red-950/70"
                     }`}
                   >
                     <div aria-hidden="true" className="hb-scan pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-amber-200/[0.05] to-transparent" />
-                    <div className="relative z-10 mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="relative z-10 mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         {vipLive ? (
                           <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(225,29,72,0.6)]">
@@ -602,7 +602,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                       )}
                     </div>
 
-                    <div className="relative z-10 mt-3.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[11px] text-amber-200/80">
+                    <div className="relative z-10 mt-2.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[11px] text-amber-200/80">
                       <span className="inline-flex items-center gap-1.5">
                         <Crown className="hb-crown h-3.5 w-3.5 shrink-0 fill-amber-400/25 text-amber-400" />Rezervuota tik VIP rėmėjams
                       </span>
@@ -612,7 +612,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                     </div>
                   </div>
                 ) : (
-                  <div className="relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br from-amber-950/35 via-[#131524]/90 to-[#0C0F1C]/95 p-4 sm:p-5">
+                  <div className="relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br from-amber-950/35 via-[#131524]/90 to-[#0C0F1C]/95 p-3 sm:p-4">
                     <div aria-hidden="true" className="hb-scan pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-amber-200/[0.04] to-transparent" />
                     <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
@@ -636,7 +636,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                         <Crown className="h-3.5 w-3.5 text-amber-300" /><span>Tapti VIP rėmėju</span>
                       </a>
                     </div>
-                    <div className="relative z-10 mt-3.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[11px] text-amber-200/80">
+                    <div className="relative z-10 mt-2.5 flex items-center justify-between border-t border-white/[0.07] pt-2.5 text-[11px] text-amber-200/80">
                       <span className="inline-flex items-center gap-1.5">
                         <Crown className="hb-crown h-3.5 w-3.5 shrink-0 fill-amber-400/25 text-amber-400" />Rezervuota tik VIP rėmėjams
                       </span>
