@@ -137,7 +137,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bento = useRef<HTMLDivElement>(null);
-  const glare = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 80);
@@ -342,17 +341,12 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
     const rx = (e.clientX - r.left) / r.width, ry = (e.clientY - r.top) / r.height;
     el.style.transition = "transform 100ms ease-out";
     el.style.transform = `rotateX(${(0.5 - ry) * 9}deg) rotateY(${(rx - 0.5) * 9}deg)`;
-    if (glare.current) {
-      glare.current.style.opacity = "0.45";
-      glare.current.style.background = `radial-gradient(420px circle at ${rx * 100}% ${ry * 100}%, rgba(255,255,255,0.12), transparent 60%)`;
-    }
   };
   const tiltLeave = () => {
     const el = bento.current;
     if (!el) return;
     el.style.transition = "transform 600ms cubic-bezier(0.16,1,0.3,1)";
     el.style.transform = "rotateX(0deg) rotateY(0deg)";
-    if (glare.current) glare.current.style.opacity = "0";
   };
 
   const total = counts.TWITCH + counts.KICK + counts.YOUTUBE;
@@ -464,8 +458,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
               style={{ transformStyle: "preserve-3d", transition: "transform 600ms cubic-bezier(0.16,1,0.3,1)" }}
               className="relative grid grid-cols-1 sm:grid-cols-2 gap-3"
             >
-              <div ref={glare} aria-hidden="true" className="pointer-events-none absolute -inset-3 z-30 rounded-3xl opacity-0 transition-opacity duration-300" />
-
               {/* 1 kortelė */}
               <GlassCard delay={180} visible={visible} glow="rgba(129,140,248,0.28)" className="p-4">
                 <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/40 bg-gradient-to-br from-indigo-500/20 via-violet-500/15 to-sky-500/10 text-indigo-300 shadow-[0_0_22px_rgba(99,102,241,0.28)] transition-transform duration-300 group-hover:scale-105">
