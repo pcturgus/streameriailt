@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Crown } from "lucide-react";
+import ScheduleEditor from "@/components/ScheduleEditor";
+import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
+import { parseSchedule, serializeSchedule } from "@/lib/vipSchedule";
 
 type Vip = {
   id: string; platform: string; displayName: string; endsAt: string;
@@ -11,7 +14,8 @@ const PL: Record<string, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "Y
 const field = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500";
 
 function Card({ v }: { v: Vip }) {
-  const [f, setF] = useState({ about: v.about ?? "", schedule: v.schedule ?? "", discordUrl: v.discordUrl ?? "", instagramUrl: v.instagramUrl ?? "", tiktokUrl: v.tiktokUrl ?? "", websiteUrl: v.websiteUrl ?? "" });
+  const [sched, setSched] = useState(parseSchedule(v.schedule));
+  const [f, setF] = useState({ about: v.about ?? "", discordUrl: v.discordUrl ?? "", instagramUrl: v.instagramUrl ?? "", tiktokUrl: v.tiktokUrl ?? "", websiteUrl: v.websiteUrl ?? "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setMsg(null); };
@@ -21,7 +25,7 @@ function Card({ v }: { v: Vip }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await fetch("/api/vip/mine", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, profile: f }) });
+      const r = await fetch("/api/vip/mine", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: v.id, profile: { ...f, schedule: serializeSchedule(sched) ?? "" } }) });
       const j = (await r.json().catch(() => ({}))) as { error?: string };
       setMsg(r.ok ? { ok: true, text: "Išsaugota. Kanalo puslapyje pakeitimai atsinaujins per minutę." } : { ok: false, text: j.error ?? "Nepavyko išsaugoti" });
     } catch {
@@ -43,13 +47,13 @@ function Card({ v }: { v: Vip }) {
         <div className="text-right text-[11px] text-slate-500 mt-1 tabular-nums">{f.about.length} / 600</div>
       </div>
       <div>
-        <label className="block text-xs text-slate-400 mb-1.5">Transliacijų tvarkaraštis</label>
-        <input value={f.schedule} onChange={set("schedule")} maxLength={200} placeholder="Pvz. Pr–Pn 19:00–23:00" className={field} />
+        <label className="block text-xs text-slate-400 mb-1.5">Transliacijų tvarkaraštis (Lietuvos laiku)</label>
+        <ScheduleEditor value={sched} onChange={setSched} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {([["discordUrl", "Discord"], ["instagramUrl", "Instagram"], ["tiktokUrl", "TikTok"], ["websiteUrl", "Svetainė"]] as const).map(([k, label]) => (
+        {([["discordUrl", "Discord", <DiscordIcon key="d" />], ["instagramUrl", "Instagram", <InstagramIcon key="i" />], ["tiktokUrl", "TikTok", <TikTokIcon key="t" />], ["websiteUrl", "Svetainė", <GlobeIcon key="w" />]] as const).map(([k, label, icon]) => (
           <div key={k}>
-            <label className="block text-xs text-slate-400 mb-1.5">{label}</label>
+            <label className="flex items-center gap-1.5 text-xs text-slate-400 mb-1.5">{icon}{label}</label>
             <input value={f[k]} onChange={set(k)} placeholder="https://..." className={field} />
           </div>
         ))}

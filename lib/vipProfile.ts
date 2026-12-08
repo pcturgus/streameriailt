@@ -1,3 +1,5 @@
+import { normalizeSchedule } from "./vipSchedule";
+
 // VIP kanalo vizitinės kortelės laukų tikrinimas (naudoja ir adminas, ir pats rėmėjas)
 export type VipProfileData = {
   about: string | null; schedule: string | null;
@@ -19,5 +21,5 @@ export function parseVipProfile(p: Record<string, unknown>): { data: VipProfileD
   if (discordUrl === undefined || instagramUrl === undefined || tiktokUrl === undefined || websiteUrl === undefined) {
     return { error: "Neteisinga nuoroda (turi prasidėti https://)" };
   }
-  return { data: { about: text("about", 600), schedule: text("schedule", 200), discordUrl, instagramUrl, tiktokUrl, websiteUrl } };
+  return { data: { about: text("about", 600), schedule: normalizeSchedule(p.schedule), discordUrl, instagramUrl, tiktokUrl, websiteUrl } };
 }

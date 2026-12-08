@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { allBadges, creatorKey } from "@/lib/badgeLookup";
 import { BadgeGrid } from "@/components/BadgeSticker";
-import { Crown, Clock, ExternalLink } from "lucide-react";
+import { Crown } from "lucide-react";
+import ScheduleView from "@/components/ScheduleView";
+import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 
 export const revalidate = 60; // puslapis keshuojamas minutei
 
@@ -93,13 +95,18 @@ export default async function ChannelPage({ params }: Props) {
           <section className="mt-6 rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-500/[0.07] to-transparent p-4 sm:p-5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300"><Crown className="w-4 h-4" />Apie kanalą</div>
             {vip.about && <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{vip.about}</p>}
-            {vip.schedule && <p className="mt-3 flex items-center gap-2 text-sm text-slate-300"><Clock className="w-4 h-4 text-amber-300 shrink-0" />{vip.schedule}</p>}
+            {vip.schedule && <ScheduleView raw={vip.schedule} />}
             {(vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {([["Discord", vip.discordUrl], ["Instagram", vip.instagramUrl], ["TikTok", vip.tiktokUrl], ["Svetainė", vip.websiteUrl]] as const).map(([label, href]) =>
+                {([
+                  ["Discord", vip.discordUrl, <DiscordIcon key="d" className="w-4 h-4" />, "hover:border-[#5865F2]/70 hover:text-[#aab1ff]"],
+                  ["Instagram", vip.instagramUrl, <InstagramIcon key="i" className="w-4 h-4" />, "hover:border-pink-400/70 hover:text-pink-300"],
+                  ["TikTok", vip.tiktokUrl, <TikTokIcon key="t" className="w-4 h-4" />, "hover:border-cyan-300/70 hover:text-cyan-200"],
+                  ["Svetainė", vip.websiteUrl, <GlobeIcon key="w" className="w-4 h-4" />, "hover:border-amber-300/70 hover:text-amber-200"],
+                ] as const).map(([label, href, icon, hov]) =>
                   href ? (
-                    <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10">
-                      {label}<ExternalLink className="w-3 h-3 opacity-70" />
+                    <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" className={`inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all hover:-translate-y-0.5 ${hov}`}>
+                      {icon}{label}
                     </a>
                   ) : null
                 )}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import ScheduleEditor from "@/components/ScheduleEditor";
+import { parseSchedule, serializeSchedule } from "@/lib/vipSchedule";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 type Status = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
@@ -560,21 +562,22 @@ const VS = {
 const ymd = (iso: string) => new Date(iso).toLocaleDateString("lt-LT");
 
 function VipProfile({ v, onSave }: { v: VipRow; onSave: (profile: object) => Promise<void> }) {
-  const [f, setF] = useState({ about: v.about ?? "", schedule: v.schedule ?? "", discordUrl: v.discordUrl ?? "", instagramUrl: v.instagramUrl ?? "", tiktokUrl: v.tiktokUrl ?? "", websiteUrl: v.websiteUrl ?? "" });
+  const [sched, setSched] = useState(parseSchedule(v.schedule));
+  const [f, setF] = useState({ about: v.about ?? "", discordUrl: v.discordUrl ?? "", instagramUrl: v.instagramUrl ?? "", tiktokUrl: v.tiktokUrl ?? "", websiteUrl: v.websiteUrl ?? "" });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <div className="basis-full w-full mt-1 rounded-lg border border-amber-500/20 bg-amber-500/[0.03] p-3 space-y-2">
       <div className="text-[11px] text-amber-300 font-semibold">Kanalo vizitinė kortelė (rodoma kanalo puslapyje)</div>
       <textarea value={f.about} onChange={set("about")} rows={3} maxLength={600} placeholder="Trumpas aprašymas apie kanalą (iki 600 simbolių)" className={`${inp} w-full`} />
-      <input value={f.schedule} onChange={set("schedule")} maxLength={200} placeholder="Tvarkaraštis, pvz. Pr–Pn 19:00–23:00" className={`${inp} w-full`} />
+      <ScheduleEditor value={sched} onChange={setSched} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <input value={f.discordUrl} onChange={set("discordUrl")} placeholder="Discord nuoroda" className={inp} />
         <input value={f.instagramUrl} onChange={set("instagramUrl")} placeholder="Instagram nuoroda" className={inp} />
         <input value={f.tiktokUrl} onChange={set("tiktokUrl")} placeholder="TikTok nuoroda" className={inp} />
         <input value={f.websiteUrl} onChange={set("websiteUrl")} placeholder="Svetainė" className={inp} />
       </div>
-      <button disabled={busy} onClick={async () => { setBusy(true); await onSave(f); setBusy(false); }} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-50`}>{busy ? "Saugoma..." : "Išsaugoti kortelę"}</button>
+      <button disabled={busy} onClick={async () => { setBusy(true); await onSave({ ...f, schedule: serializeSchedule(sched) ?? "" }); setBusy(false); }} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-50`}>{busy ? "Saugoma..." : "Išsaugoti kortelę"}</button>
     </div>
   );
 }
