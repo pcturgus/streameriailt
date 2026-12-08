@@ -469,7 +469,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
               onMouseMove={tiltMove}
               onMouseLeave={tiltLeave}
               style={{ transformStyle: "preserve-3d", transition: "transform 600ms cubic-bezier(0.16,1,0.3,1)" }}
-              className="relative grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              className="relative grid grid-cols-2 gap-2.5"
             >
               <div ref={glare} aria-hidden="true" className="pointer-events-none absolute -inset-3 z-30 rounded-3xl opacity-0 transition-opacity duration-300" />
 
@@ -481,7 +481,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                 <div className="mb-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white tabular-nums">
                   <AnimatedCounter value={liveCount} duration={1300} />
                 </div>
-                <p className="text-sm font-medium text-slate-400">Šiuo metu transliuoja</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-400">Šiuo metu transliuoja</p>
                 {picked.length > 0 && (
                   <div className="absolute right-0 top-0 left-12 h-[72px]">
                     {picked.map((a, i) => (
@@ -526,13 +526,13 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                     <div className="mb-1 text-xl sm:text-2xl font-extrabold tracking-tight text-white tabular-nums">
                       <AnimatedCounter value={viewers} duration={1700} />
                     </div>
-                    <p className="text-sm font-medium text-slate-400">Tiesioginiai Žiūrovai</p>
+                    <p className="text-xs sm:text-sm font-medium text-slate-400">Tiesioginiai Žiūrovai</p>
                   </div>
                 </div>
               </GlassCard>
 
               {/* Gyvai pagal platformas */}
-              <GlassCard delay={380} visible={visible} glow="rgba(168,85,247,0.22)" className="sm:col-span-2 p-3">
+              <GlassCard delay={380} visible={visible} glow="rgba(168,85,247,0.22)" className="col-span-2 p-3">
                 <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-slate-200">
                   <TrendingUp className="w-4 h-4 text-indigo-400" />
                   <span>Gyvai pagal platformas</span>
@@ -564,7 +564,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
               </GlassCard>
 
               {/* VIP blokas */}
-              <GlassCard delay={480} visible={visible} glow="rgba(251,191,36,0.22)" className="sm:col-span-2 p-1.5 ring-1 ring-amber-400/25">
+              <GlassCard delay={480} visible={visible} glow="rgba(251,191,36,0.22)" className="col-span-2 p-1.5 ring-1 ring-amber-400/25">
                 {sponsor ? (
                   <div
                     key={sponsor.id}

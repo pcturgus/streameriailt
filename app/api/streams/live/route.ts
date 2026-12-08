@@ -44,5 +44,5 @@ export async function GET(req: Request) {
   return NextResponse.json({
     totals: { live: totals._count, viewers: totals._sum.viewers ?? 0 },
     streams: streams.map((s) => ({ ...s, badges: badges.get(creatorKey(s.channel)) ?? [] })),
-  });
+  }, { headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=60" } });
 }

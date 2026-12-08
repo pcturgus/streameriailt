@@ -83,11 +83,13 @@ function Avatar({ name, src, className = "w-9 h-9 rounded-full text-xs" }: { nam
 
 function Thumb({ src, seed, className = "" }: { src: string | null; seed: string; className?: string }) {
   const [bad, setBad] = useState(false);
+  // Kick miniatiūros pagal nutylėjimą 720 px aukščio: kortelėms pakanka 400
+  const small = src ? src.replace(/(web\.kick\.com\/api\/v1\/channels\/[^?]+\/thumbnail\.jpe?g\?height=)720/, "$1400") : src;
   return (
     <div className={`overflow-hidden ${className}`} style={grad(seed)}>
-      {src && !bad && (
+      {small && !bad && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
+        <img src={small} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" />
       )}
     </div>
   );
@@ -198,18 +200,22 @@ export default function Page() {
   const lp = Math.min(livePage, liveTotalPages);
   const pagedGroups = groups.slice((lp - 1) * LIVE_PAGE, lp * LIVE_PAGE);
   const clipsRaw = clipsApi.data?.clips;
-  const clipGames = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const c of clipsRaw ?? []) if (c.gameName) m.set(c.gameName, (m.get(c.gameName) ?? 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [clipsRaw]);
   const clipsFiltered = cPeriod !== 7 || !!cGame || !!cQ.trim() || cSort !== "views";
-  const clipsAll = useMemo(() => {
+  // Klipai pagal laikotarpį ir paiešką (be žaidimo filtro): iš jų skaičiuojami žaidimų skaičiai
+  const clipsInScope = useMemo(() => {
     const since = Date.now() - cPeriod * 86_400_000;
     const ql = cQ.trim().toLowerCase();
-    let a = (clipsRaw ?? []).filter((c) =>
-      new Date(c.createdAt).getTime() >= since && (!cGame || c.gameName === cGame) &&
+    return (clipsRaw ?? []).filter((c) =>
+      new Date(c.createdAt).getTime() >= since &&
       (!ql || c.channel.displayName.toLowerCase().includes(ql) || c.title.toLowerCase().includes(ql)));
+  }, [clipsRaw, cPeriod, cQ]);
+  const clipGamesScoped = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of clipsInScope) if (c.gameName) m.set(c.gameName, (m.get(c.gameName) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [clipsInScope]);
+  const clipsAll = useMemo(() => {
+    let a = clipsInScope.filter((c) => !cGame || c.gameName === cGame);
     if (cSort === "new") a = [...a].sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt));
     else a = [...a].sort((x, y) => y.views - x.views);
     if (!clipsFiltered) {
@@ -218,7 +224,7 @@ export default function Page() {
       a = a.filter((c) => { const n = per.get(c.channel.login) ?? 0; if (n >= 2) return false; per.set(c.channel.login, n + 1); return true; }).slice(0, 48);
     }
     return a;
-  }, [clipsRaw, cPeriod, cGame, cQ, cSort, clipsFiltered]);
+  }, [clipsInScope, cGame, cSort, clipsFiltered]);
   const clipPages = Math.max(1, Math.ceil(clipsAll.length / CLIP_PAGE));
   const cp = Math.min(clipPage, clipPages);
 
@@ -287,7 +293,9 @@ export default function Page() {
         <nav className="lg:hidden flex gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
           {NAV.map(([href, label, Icon, c]) => (
             <a key={href} href={href} className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-900 flex items-center gap-2 whitespace-nowrap">
-              <Icon className={`w-3.5 h-3.5 ${c}`} />{label}
+              <Icon className={`w-3.5 h-3.5 ${c}`} />
+              <span className="min-[420px]:hidden">{label === "Transliacijos" ? "Gyvai" : label === "Populiariausi Klipai" ? "Klipai" : "TOP"}</span>
+              <span className="hidden min-[420px]:inline">{label}</span>
             </a>
           ))}
         
@@ -424,7 +432,8 @@ export default function Page() {
               </div>
               <select value={cGame} onChange={(e) => setCGame(e.target.value)} aria-label="Žaidimas" className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 max-w-[11rem] focus:outline-none focus:border-indigo-500">
                 <option value="">Visi žaidimai</option>
-                {clipGames.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
+                {clipGamesScoped.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
+                {cGame && !clipGamesScoped.some(([g]) => g === cGame) && <option value={cGame}>{cGame} (0)</option>}
               </select>
               <div className="relative flex-1 min-w-40 max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -434,7 +443,7 @@ export default function Page() {
                 <option value="views">Populiariausi</option><option value="new">Naujausi</option>
               </select>
               {clipsFiltered && <button onClick={() => { setCPeriod(7); setCGame(""); setCQ(""); setCSort("views"); }} className="text-xs text-slate-400 hover:text-white underline underline-offset-2">Išvalyti</button>}
-              <span className="ml-auto text-[11px] text-slate-500">{clipsAll.length} klipų</span>
+              <span className="ml-auto text-[11px] text-slate-500">{!clipsFiltered && clipsInScope.length > clipsAll.length ? `${clipsAll.length} iš ${clipsInScope.length} klipų (iki 2 iš kanalo)` : `${clipsAll.length} klipų`}</span>
             </div>
           )}
           {!clipsApi.data ? <div className="text-xs text-slate-500">{clipsApi.err ? "Nepavyko gauti klipų" : "Kraunama..."}</div>

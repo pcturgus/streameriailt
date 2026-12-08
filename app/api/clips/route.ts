@@ -16,5 +16,5 @@ export async function GET() {
     orderBy: { views: "desc" },
     take: MAX,
   });
-  return NextResponse.json({ clips });
+  return NextResponse.json({ clips }, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } });
 }

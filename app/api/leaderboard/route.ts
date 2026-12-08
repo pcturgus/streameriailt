@@ -50,5 +50,8 @@ export async function GET(req: Request) {
   }
 
   const items = rows.map((r) => ({ ...r, spark: spark.get(r.channelId) ?? [] }));
-  return NextResponse.json({ period, items, total, page, pageSize: PAGE_SIZE, totalPages });
+  return NextResponse.json(
+    { period, items, total, page, pageSize: PAGE_SIZE, totalPages },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } }
+  );
 }

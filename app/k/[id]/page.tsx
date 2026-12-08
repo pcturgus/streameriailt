@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { allBadges, creatorKey } from "@/lib/badgeLookup";
 import { BadgeGrid } from "@/components/BadgeSticker";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60; // puslapis keshuojamas minutei
 
 const PL: Record<string, { label: string; text: string }> = {
   TWITCH: { label: "Twitch", text: "text-purple-400" },
@@ -16,9 +17,12 @@ const dur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "
 
 type Props = { params: Promise<{ id: string }> };
 
+// Vienas užklausos rezultatas ir metaduomenims, ir puslapiui
+const getChannel = cache((id: string) => prisma.channel.findUnique({ where: { id }, include: { live: true } }));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const ch = await prisma.channel.findUnique({ where: { id }, select: { displayName: true, platform: true, status: true } });
+  const ch = await getChannel(id);
   if (!ch || ch.status !== "APPROVED") return { title: "Kanalas nerastas – Streameriai.Lt" };
   return {
     title: `${ch.displayName} – Streameriai.Lt`,
@@ -28,13 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ChannelPage({ params }: Props) {
   const { id } = await params;
-  const ch = await prisma.channel.findUnique({ where: { id }, include: { live: true } });
+  const ch = await getChannel(id);
   if (!ch || ch.status !== "APPROVED") notFound();
 
-  const badgeInfos = await allBadges(creatorKey(ch));
   const now = new Date();
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
-  const [stats, rank, rankTotal, clips] = await Promise.all([
+  const [badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
+    allBadges(creatorKey(ch)),
     prisma.channelStat.findMany({ where: { channelId: id, date: { gte: from } }, orderBy: { date: "asc" } }),
     prisma.ranking.findUnique({ where: { channelId_period: { channelId: id, period: "30d" } } }),
     prisma.ranking.count({ where: { period: "30d" } }),
