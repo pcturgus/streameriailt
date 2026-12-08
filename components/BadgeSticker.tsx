@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
 import { BADGES, BADGE_ORDER, RARITY_LABEL, pickBadges, type Design } from "@/lib/badges";
 
 const PAL: Record<string, { f: string[]; o: string }> = {
@@ -115,16 +114,15 @@ function BadgeHover({ code, children }: { code: string; children: React.ReactNod
   return (
     <span ref={ref} tabIndex={0} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={() => (pos ? hide() : show())} className="relative inline-flex outline-none hover:z-10 focus:z-10">
       {children}
-      {pos && typeof document !== "undefined" && createPortal(
-        <div role="tooltip" style={{ position: "fixed", left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
-          className="z-[100] pointer-events-none w-64 rounded-xl border border-slate-700 bg-slate-950/95 px-3.5 py-3 text-left shadow-2xl">
-          <div className="flex items-center justify-between gap-3">
+      {pos && (
+        <span role="tooltip" style={{ position: "fixed", left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
+          className="z-[100] pointer-events-none block w-64 rounded-xl border border-slate-700 bg-slate-950/95 px-3.5 py-3 text-left shadow-2xl">
+          <span className="flex items-center justify-between gap-3">
             <span className="text-sm font-bold text-white">{def.name}</span>
             <span className={`text-[10px] font-semibold uppercase tracking-wide ${RAR_CLS[def.rarity]}`}>{RARITY_LABEL[def.rarity]}</span>
-          </div>
-          <p className="mt-1 text-xs leading-snug text-slate-300">{def.how}</p>
-        </div>,
-        document.body
+          </span>
+          <span className="mt-1 block text-xs leading-snug text-slate-300">{def.how}</span>
+        </span>
       )}
     </span>
   );
