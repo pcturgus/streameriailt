@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   });
 }
 
-// POST { channelId, code, days? }  -> skiria ženkliuką (days neįrašius galioja visam laikui)
+// POST { channelId, code, days? }  -> skiria ženkliuką (days neįrašius galioja 31 dieną)
 export async function POST(req: Request) {
   const admin = await requireAdmin();
   if (!admin) return forbidden();
@@ -42,7 +42,8 @@ export async function POST(req: Request) {
   if (!cr) return NextResponse.json({ error: "Kanalas nerastas" }, { status: 404 });
   if (!body?.code || !(body.code in BADGES)) return NextResponse.json({ error: "Nežinomas ženkliukas" }, { status: 400 });
   const days = Number(body.days);
-  const expiresAt = Number.isFinite(days) && days > 0 ? new Date(Date.now() + Math.min(days, 3650) * 86_400_000) : null;
+  const valid = Number.isFinite(days) && days > 0 ? Math.min(days, 366) : 31;
+  const expiresAt = new Date(Date.now() + valid * 86_400_000);
   await prisma.badge.upsert({
     where: { creator_code_period: { creator: cr.key, code: body.code, period: "" } },
     create: { creator: cr.key, code: body.code, period: "", manual: true, expiresAt },

@@ -19,7 +19,9 @@ export type BadgeDef = {
   how: string;
   rarity: Rarity;
   scope?: string; // už kokį laikotarpį skiriamas (mėnesio ženkliukams laikotarpis imamas iš įrašo)
-  monthly?: boolean; // skiriamas mėnesio pabaigoje ir galioja vieną mėnesį
+  monthly?: boolean; // skiriamas mėnesio pabaigoje ir galioja iki kito mėnesio pabaigos
+  weekly?: boolean; // skiriamas pirmadienį už praėjusią savaitę ir galioja vieną savaitę
+  live?: boolean; // tikrinamas kas valandą: galioja, kol žmogus atitinka sąlygą
   manual?: boolean; // skiria adminas
   design: Design;
 };
@@ -41,36 +43,44 @@ const defs: BadgeDef[] = [
   { code: "rising1", name: "Mėnesio augimas", rarity: "epic", monthly: true, how: "Didžiausias žiūrovų augimas: „Kylančių“ sąrašo pirma vieta mėnesio pabaigoje.",
     design: { p: "green", a: "bnc", l: [L("KYLA!", 70, 90, 160)], sp: SP_CORNERS } },
 
+  // Savaitės reitingas
+  { code: "week1", name: "Savaitės TOP 1", rarity: "epic", weekly: true, how: "Užėmė 1 vietą praėjusios savaitės reitinge.",
+    design: { p: "pink", a: "bnc", l: [L("SAVAITĖS", 26, 42, 140), L("TOP 1", 60, 98, 150)] } },
+  { code: "week2", name: "Savaitės TOP 2", rarity: "rare", weekly: true, how: "Užėmė 2 vietą praėjusios savaitės reitinge.",
+    design: { p: "cyan", a: "wob", l: [L("SAVAITĖS", 26, 42, 140), L("TOP 2", 60, 98, 150)] } },
+  { code: "week3", name: "Savaitės TOP 3", rarity: "rare", weekly: true, how: "Užėmė 3 vietą praėjusios savaitės reitinge.",
+    design: { p: "green", a: "wob", l: [L("SAVAITĖS", 26, 42, 140), L("TOP 3", 60, 98, 150)] } },
+
   // Žiūrovų etapai
-  { code: "viewers25", scope: "Vidurkis per paskutines 30 dienų", name: "25 žiūrovai", rarity: "common", how: "Vidutiniškai bent 25 žiūrovai per 30 dienų.",
+  { code: "viewers25", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "25 žiūrovai", rarity: "common", how: "Vidutiniškai bent 25 žiūrovai per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "green", a: "wob", l: [L("25", 66, 72, 90), L("ŽIŪROVAI", 28, 106, 150)] } },
-  { code: "viewers50", scope: "Vidurkis per paskutines 30 dienų", name: "50 žiūrovų", rarity: "common", how: "Vidutiniškai bent 50 žiūrovų per 30 dienų.",
+  { code: "viewers50", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "50 žiūrovų", rarity: "common", how: "Vidutiniškai bent 50 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "cyan", a: "wob", l: [L("50", 66, 72, 90), L("ŽIŪROVŲ", 30, 106, 150)] } },
-  { code: "viewers100", scope: "Vidurkis per paskutines 30 dienų", name: "100 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 100 žiūrovų per 30 dienų.",
+  { code: "viewers100", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "100 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 100 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "purple", a: "bnc", l: [L("100", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers250", scope: "Vidurkis per paskutines 30 dienų", name: "250 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 250 žiūrovų per 30 dienų.",
+  { code: "viewers250", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "250 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 250 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "pink", a: "bnc", l: [L("250", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers500", scope: "Vidurkis per paskutines 30 dienų", name: "500 žiūrovų", rarity: "epic", how: "Vidutiniškai bent 500 žiūrovų per 30 dienų.",
+  { code: "viewers500", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "500 žiūrovų", rarity: "epic", how: "Vidutiniškai bent 500 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "red", a: "glw", l: [L("500", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers1000", scope: "Vidurkis per paskutines 30 dienų", name: "1000 žiūrovų", rarity: "legend", how: "Vidutiniškai bent 1000 žiūrovų per 30 dienų.",
+  { code: "viewers1000", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "1000 žiūrovų", rarity: "legend", how: "Vidutiniškai bent 1000 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
     design: { p: "gold", a: "glw", bg: "flames", l: [L("1000", 56, 80, 130), L("ŽIŪROVŲ", 28, 112, 140)] } },
 
   // Pastovumas ir įpročiai
-  { code: "streak7", scope: "Dienos iš eilės", name: "Serija 7 d.", rarity: "common", how: "7 dienas iš eilės bent po valandą streamino.",
+  { code: "streak7", live: true, scope: "Dienos iš eilės", name: "Serija 7 d.", rarity: "common", how: "Dabartinė serija: bent 7 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
     design: { p: "gold", a: "wob", l: [L("SERIJA", 26, 48, 140), L("7 D.", 60, 104, 120)] } },
-  { code: "streak14", scope: "Dienos iš eilės", name: "Serija 14 d.", rarity: "rare", how: "14 dienų iš eilės bent po valandą.",
+  { code: "streak14", live: true, scope: "Dienos iš eilės", name: "Serija 14 d.", rarity: "rare", how: "Dabartinė serija: bent 14 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
     design: { p: "fire", a: "bnc", l: [L("SERIJA", 26, 48, 140), L("14 D.", 60, 104, 150)] } },
-  { code: "streak30", scope: "Dienos iš eilės", name: "Serija 30 d.", rarity: "epic", how: "30 dienų iš eilės bent po valandą.",
+  { code: "streak30", live: true, scope: "Dienos iš eilės", name: "Serija 30 d.", rarity: "epic", how: "Dabartinė serija: bent 30 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
     design: { p: "fire", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("30 D.", 60, 104, 150)] } },
-  { code: "streak100", scope: "Dienos iš eilės", name: "Serija 100 d.", rarity: "legend", how: "100 dienų iš eilės. Labai reta.",
+  { code: "streak100", live: true, scope: "Dienos iš eilės", name: "Serija 100 d.", rarity: "legend", how: "Dabartinė serija: bent 100 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
     design: { p: "red", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("100 D.", 60, 104, 160)] } },
-  { code: "weekend", scope: "Paskutiniai 4 savaitgaliai", name: "Savaitgalis", rarity: "common", how: "Streamino kiekvieną savaitgalį per paskutines 4 savaites.",
+  { code: "weekend", live: true, scope: "Paskutiniai 4 savaitgaliai", name: "Savaitgalis", rarity: "common", how: "Streamino kiekvieną savaitgalį per paskutines 4 savaites. Praleidus savaitgalį dingsta.",
     design: { p: "purple", a: "wob", l: [L("SAVAITGALIS", 32, 74, 176)] } },
 
   // Platformos ir bendruomenė
-  { code: "visur", scope: "Dabartinė būsena (trys platformos)", name: "Visur", rarity: "epic", how: "Streamina bent trijose platformose: Kick, YouTube ir Twitch.",
+  { code: "visur", live: true, scope: "Dabartinė būsena (trys platformos)", name: "Visur", rarity: "epic", how: "Streamina bent trijose platformose: Kick, YouTube ir Twitch. Dingsta, jei vienas kanalas nebelieka svetainėje.",
     design: { p: "rainbow", a: "bnc", plat: true, l: [L("VISUR", 56, 76, 150)] } },
-  { code: "veteran", scope: "Nuo prisijungimo prie svetainės", name: "Veteranas", rarity: "rare", how: "Kanalas svetainėje jau bent 6 mėnesius ir aktyvus.",
+  { code: "veteran", live: true, scope: "Nuo prisijungimo prie svetainės", name: "Veteranas", rarity: "rare", how: "Kanalas svetainėje jau bent 6 mėnesius ir aktyvus. Dingsta, jei 30 dienų nestreamina.",
     design: { p: "purple", a: "wob", l: [L("VETERANAS", 40, 76, 178)] } },
   { code: "vip", scope: "Kol galioja VIP vieta", name: "VIP rėmėjas", rarity: "rare", how: "Turi aktyvią VIP vietą. Dingsta, kai VIP laikas pasibaigia.",
     design: { p: "white", a: "beat", bg: "heart", l: [L("VIP", 48, 66, 96), L("RĖMĖJAS", 19, 90, 86)], sp: HEART_SP } },
@@ -93,6 +103,7 @@ const FAMILIES: string[][] = [
   ["top10", "top3", "top2", "top1"],
   ["viewers25", "viewers50", "viewers100", "viewers250", "viewers500", "viewers1000"],
   ["streak7", "streak14", "streak30", "streak100"],
+  ["week3", "week2", "week1"],
 ];
 
 // Palieka tik žinomus kodus, kiekvienos šeimos aukščiausią, išrikiuotus pagal retumą
@@ -112,24 +123,47 @@ export type BadgeInfo = { code: string; period?: string; expiresAt?: string | nu
 
 const MONTHS = ["sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"];
 
-// "2026-11" -> "2026 m. lapkritis"
-export function monthLabel(period: string): string {
+const DAY = 86_400_000;
+const shortDate = (t: number) => new Date(t).toLocaleDateString("lt-LT", { month: "2-digit", day: "2-digit", timeZone: "UTC" });
+
+// ISO savaitės pirmadienis ("2026-W49" -> Date)
+export function isoWeekMonday(y: number, w: number): number {
+  const jan4 = Date.UTC(y, 0, 4);
+  const dow = (new Date(jan4).getUTCDay() + 6) % 7;
+  return jan4 - dow * DAY + (w - 1) * 7 * DAY;
+}
+
+// Pirmadienio data (UTC, ms) -> "2026-W49"
+export function isoWeekLabel(mondayMs: number): string {
+  const thursday = new Date(mondayMs + 3 * DAY);
+  const y = thursday.getUTCFullYear();
+  const w = Math.floor((thursday.getTime() - Date.UTC(y, 0, 1)) / DAY / 7) + 1;
+  return `${y}-W${String(w).padStart(2, "0")}`;
+}
+
+// "2026-11" -> "2026 m. lapkritis", "2026-W49" -> "2026 m. 49 sav. (11-30 – 12-06)"
+export function periodLabel(period: string): string {
+  const wk = /^(\d{4})-W(\d{2})$/.exec(period);
+  if (wk) {
+    const mon = isoWeekMonday(Number(wk[1]), Number(wk[2]));
+    return `${wk[1]} m. ${Number(wk[2])} sav. (${shortDate(mon)} – ${shortDate(mon + 6 * DAY)})`;
+  }
   const m = /^(\d{4})-(\d{2})$/.exec(period);
   return m && MONTHS[Number(m[2]) - 1] ? `${m[1]} m. ${MONTHS[Number(m[2]) - 1]}` : period;
 }
+export const monthLabel = periodLabel;
 
 // Už kokį laikotarpį skirtas ženkliukas
 export function scopeText(info: BadgeInfo): string {
-  const d = BADGES[info.code];
-  if (info.period) return monthLabel(info.period);
-  return d?.scope ?? "";
+  if (info.period) return periodLabel(info.period);
+  return BADGES[info.code]?.scope ?? "";
 }
 
 // Kiek laiko ženkliukas dar bus
 export function durationText(info: BadgeInfo, now = Date.now()): string {
-  if (!info.expiresAt) return "Lieka visam laikui";
+  if (!info.expiresAt) return BADGES[info.code]?.live ? "Kol atitinka sąlygą (tikrinama kas valandą)" : "Kol adminas nenuims";
   const t = new Date(info.expiresAt).getTime();
-  const left = Math.ceil((t - now) / 86_400_000);
+  const left = Math.ceil((t - now) / DAY);
   const date = new Date(t).toLocaleDateString("lt-LT");
   return left > 0 ? `Iki ${date} (liko ${left} d.)` : "Galiojimas baigėsi";
 }

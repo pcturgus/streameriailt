@@ -692,7 +692,7 @@ function BadgesPanel({ channelId, notify }: { channelId: string; notify: Notify 
   const [list, setList] = useState<BadgeItem[] | null>(null);
   const [opts, setOpts] = useState<{ code: string; name: string }[]>([]);
   const [code, setCode] = useState("");
-  const [days, setDays] = useState("");
+  const [days, setDays] = useState("31");
   const load = useCallback(async () => {
     const r = await call<{ badges: BadgeItem[]; options: { code: string; name: string }[] }>(`/api/admin/badges?channelId=${channelId}`);
     if (r.ok) { setList(r.data.badges); setOpts(r.data.options); setCode((c) => c || r.data.options[0]?.code || ""); }
@@ -717,7 +717,7 @@ function BadgesPanel({ channelId, notify }: { channelId: string; notify: Notify 
             <li key={b.id} className="flex items-center justify-between gap-2 text-xs border border-slate-800 rounded-lg px-2.5 py-1.5">
               <span className={b.active ? "text-slate-200" : "text-slate-500 line-through"}>
                 {b.name}{b.period ? ` · ${b.period}` : ""}
-                <span className="no-underline text-slate-500 ml-1.5 inline-block">{b.revoked ? "nuimtas" : b.expiresAt ? (b.active ? `iki ${day(b.expiresAt)}` : "baigėsi") : "visam laikui"}{b.manual ? " · skirtas ranka" : ""}</span>
+                <span className="no-underline text-slate-500 ml-1.5 inline-block">{b.revoked ? "nuimtas" : b.expiresAt ? (b.active ? `iki ${day(b.expiresAt)}` : "baigėsi") : "kol atitinka sąlygą"}{b.manual ? " · skirtas ranka" : ""}</span>
               </span>
               {!b.revoked && b.active && <button onClick={() => revoke(b.id)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Nuimti</button>}
             </li>
@@ -728,7 +728,7 @@ function BadgesPanel({ channelId, notify }: { channelId: string; notify: Notify 
         <select value={code} onChange={(e) => setCode(e.target.value)} className={`${inp} min-w-0 flex-1`}>
           {opts.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
         </select>
-        <input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="dienų (tuščia = visam laikui)" className={`${inp} w-44`} inputMode="numeric" />
+        <input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="galioja dienų (pvz. 31)" className={`${inp} w-44`} inputMode="numeric" />
         <button onClick={grant} disabled={!code} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-40`}>Skirti</button>
       </div>
     </div>
