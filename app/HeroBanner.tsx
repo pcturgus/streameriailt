@@ -503,15 +503,12 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       >
                         <span className="hb-pop block h-full w-full">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={a.url} alt="" referrerPolicy="no-referrer" className="block h-full w-full max-w-none rounded-full object-cover ring-1 ring-white/20 transition-transform duration-200 group-hover/av:scale-110" />
-                          <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-[#0D101B]" style={{ backgroundColor: PCOLOR[a.platform], color: a.platform === "KICK" ? "#000" : "#fff" }}>
+                          <img src={a.url} alt="" referrerPolicy="no-referrer" className="relative block h-full w-full max-w-none rounded-full object-cover ring-1 ring-white/20 transition-all duration-300 ease-out group-hover/av:scale-[1.45] group-hover/av:ring-2 group-hover/av:ring-white/60 group-focus-visible/av:scale-[1.45]" style={{ boxShadow: "0 0 0 0 transparent" }} />
+                          <span aria-hidden="true" className="hb-ring pointer-events-none absolute inset-0 rounded-full border-2 opacity-0 group-hover/av:opacity-100" style={{ borderColor: PCOLOR[a.platform] }} />
+                          <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-[#0D101B] transition-transform duration-300 group-hover/av:translate-x-1.5 group-hover/av:translate-y-1.5 group-hover/av:scale-125" style={{ backgroundColor: PCOLOR[a.platform], color: a.platform === "KICK" ? "#000" : "#fff" }}>
                             <Brand p={a.platform} className="h-2.5 w-2.5" />
                           </span>
                           <span className="hb-dot absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#0D101B]" />
-                        </span>
-                        <span className={`pointer-events-none absolute top-full z-20 mt-1.5 w-max max-w-[9.5rem] rounded-lg border border-white/10 bg-[#0A0D17] px-2 py-1 text-[11px] leading-tight text-slate-200 opacity-0 shadow-lg transition-opacity duration-150 group-hover/av:opacity-100 group-focus-visible/av:opacity-100 ${i >= AV_SLOTS / 2 ? "right-0" : "left-0"}`}>
-                          <b className="block truncate font-semibold text-white">{a.name}</b>
-                          <span className="text-slate-400">{PLABEL[a.platform]} · {a.viewers} žiūr.</span>
                         </span>
                       </a>
                     ))}
