@@ -1,4 +1,4 @@
-name: Maintenance (clips, ranking, expire)
+name: Maintenance (clips, ranking, badges, expire)
 
 on:
   schedule:
@@ -32,6 +32,9 @@ jobs:
       - name: Ranking
         if: ${{ !cancelled() }}
         run: npm run rank
+      - name: Badges
+        if: ${{ !cancelled() }}
+        run: npm run badges
       - name: Expire inactive channels
         if: ${{ !cancelled() }}
         run: npm run expire

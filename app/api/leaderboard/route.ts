@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { activeBadgeCodes, creatorKey } from "@/lib/badgeLookup";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
     if (idx >= 0 && idx < 7) spark.get(st.channelId)![idx] = st.avgViewers;
   }
 
-  const items = rows.map((r) => ({ ...r, spark: spark.get(r.channelId) ?? [] }));
+  const badges = await activeBadgeCodes(rows.map((r) => creatorKey(r.channel)));
+  const items = rows.map((r) => ({ ...r, spark: spark.get(r.channelId) ?? [], badges: badges.get(creatorKey(r.channel)) ?? [] }));
   return NextResponse.json({ period, items, total, page, pageSize: PAGE_SIZE, totalPages });
 }

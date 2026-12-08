@@ -213,3 +213,24 @@ model VipSponsor {
 
   @@index([startsAt, endsAt])
 }
+
+// Kūrėjų ženkliukai. Kūrėjas = vienodas vardas visose platformose (žr. lib/identity.ts)
+model Badge {
+  id        String    @id @default(cuid())
+  creator   String
+  code      String // žr. lib/badges.ts
+  period    String    @default("") // mėnesio ženkliukams, pvz. "2026-11"
+  grantedAt DateTime  @default(now())
+  expiresAt DateTime?
+  manual    Boolean   @default(false) // paskyrė adminas
+  revokedAt DateTime? // adminas nuėmė, automatika neatkuria
+
+  @@unique([creator, code, period])
+  @@index([creator])
+}
+
+// Pažymi, kad mėnesio ženkliukai už tą mėnesį jau išdalinti
+model BadgeRun {
+  period    String   @id // pvz. "2026-11"
+  createdAt DateTime @default(now())
+}

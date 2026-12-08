@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { activeBadgeCodes, creatorKey } from "@/lib/badgeLookup";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +39,9 @@ export async function GET(req: Request) {
     _sum: { viewers: true },
   });
 
+  const badges = await activeBadgeCodes(streams.map((s) => creatorKey(s.channel)));
   return NextResponse.json({
     totals: { live: totals._count, viewers: totals._sum.viewers ?? 0 },
-    streams,
+    streams: streams.map((s) => ({ ...s, badges: badges.get(creatorKey(s.channel)) ?? [] })),
   });
 }

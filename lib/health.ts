@@ -8,6 +8,7 @@ export const JOBS: Record<string, { label: string; every: number; staleAfter: nu
   "discover-youtube": { label: "YouTube paieška", every: 120, staleAfter: 400 },
   clips: { label: "Klipai", every: 60, staleAfter: 200 },
   ranking: { label: "Reitingas", every: 60, staleAfter: 200 },
+  badges: { label: "Ženkliukai", every: 60, staleAfter: 200 },
   expire: { label: "Neaktyvių kanalų šalinimas", every: 60, staleAfter: 200 },
 };
 

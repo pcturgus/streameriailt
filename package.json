@@ -19,6 +19,7 @@
     "sync:kick:loop": "tsx scripts/sync-kick.ts --loop",
     "rank": "tsx scripts/compute-ranking.ts",
     "rank:loop": "tsx scripts/compute-ranking.ts --loop",
+    "badges": "tsx scripts/award-badges.ts",
     "sync:clips": "tsx scripts/sync-clips.ts",
     "sync:clips:loop": "tsx scripts/sync-clips.ts --loop",
     "add:twitch": "tsx scripts/add-twitch.ts",

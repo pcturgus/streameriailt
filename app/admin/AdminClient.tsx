@@ -686,6 +686,55 @@ function LogsTab({ refreshKey }: Shared) {
   );
 }
 
+/* ================= ŽENKLIUKAI (šoninėje kortelėje) ================= */
+type BadgeItem = { id: string; code: string; name: string; period: string; manual: boolean; grantedAt: string; expiresAt: string | null; revoked: boolean; active: boolean };
+function BadgesPanel({ channelId, notify }: { channelId: string; notify: Notify }) {
+  const [list, setList] = useState<BadgeItem[] | null>(null);
+  const [opts, setOpts] = useState<{ code: string; name: string }[]>([]);
+  const [code, setCode] = useState("");
+  const [days, setDays] = useState("");
+  const load = useCallback(async () => {
+    const r = await call<{ badges: BadgeItem[]; options: { code: string; name: string }[] }>(`/api/admin/badges?channelId=${channelId}`);
+    if (r.ok) { setList(r.data.badges); setOpts(r.data.options); setCode((c) => c || r.data.options[0]?.code || ""); }
+  }, [channelId]);
+  useEffect(() => { load(); }, [load]);
+  async function grant() {
+    const r = await call("/api/admin/badges", "POST", { channelId, code, days: days ? Number(days) : undefined });
+    notify(r.ok, r.ok ? "Ženkliukas paskirtas" : "Nepavyko");
+    load();
+  }
+  async function revoke(id: string) {
+    const r = await call("/api/admin/badges", "DELETE", { id });
+    notify(r.ok, r.ok ? "Ženkliukas nuimtas" : "Nepavyko");
+    load();
+  }
+  return (
+    <div className="mt-4">
+      <div className="text-[11px] text-slate-500 mb-1.5">Ženkliukai (galioja visoms to kūrėjo platformoms)</div>
+      {!list ? <div className="text-xs text-slate-500">Kraunama...</div> : list.length === 0 ? <div className="text-xs text-slate-500">Dar neturi ženkliukų.</div> : (
+        <ul className="space-y-1">
+          {list.map((b) => (
+            <li key={b.id} className="flex items-center justify-between gap-2 text-xs border border-slate-800 rounded-lg px-2.5 py-1.5">
+              <span className={b.active ? "text-slate-200" : "text-slate-500 line-through"}>
+                {b.name}{b.period ? ` · ${b.period}` : ""}
+                <span className="no-underline text-slate-500 ml-1.5 inline-block">{b.revoked ? "nuimtas" : b.expiresAt ? (b.active ? `iki ${day(b.expiresAt)}` : "baigėsi") : "visam laikui"}{b.manual ? " · skirtas ranka" : ""}</span>
+              </span>
+              {!b.revoked && b.active && <button onClick={() => revoke(b.id)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Nuimti</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2 items-center">
+        <select value={code} onChange={(e) => setCode(e.target.value)} className={`${inp} min-w-0 flex-1`}>
+          {opts.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+        </select>
+        <input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="dienų (tuščia = visam laikui)" className={`${inp} w-44`} inputMode="numeric" />
+        <button onClick={grant} disabled={!code} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-40`}>Skirti</button>
+      </div>
+    </div>
+  );
+}
+
 /* ================= ŠONINĖ KORTELĖ ================= */
 function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void; notify: Notify; bump: () => void }) {
   const [d, setD] = useState<Detail | null>(null);
@@ -763,6 +812,8 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} placeholder="pvz. tikrinti, ar lietuvis" className={`${inp} w-full mt-1`} />
               <button onClick={saveNote} className={`${btn} mt-1.5 border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>Išsaugoti pastabą</button>
             </div>
+
+            <BadgesPanel channelId={id} notify={notify} />
 
             <div className="mt-5 flex flex-wrap gap-2">
               {c.status !== "APPROVED" && <button onClick={() => act("restore")} className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>Aktyvuoti</button>}
