@@ -165,3 +165,27 @@ html { -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .vip-card, .vip-card::before, .vip-chip::after { animation: none !important; }
 }
+
+/* VIP langas: įėjimo ir fono animacijos */
+.vm-fade { animation: vm-fade .25s ease-out both; }
+.vm-pop { animation: vm-pop .38s cubic-bezier(.2,.9,.25,1.05) both; }
+.vm-crown { animation: vm-crown 2.8s ease-in-out infinite; }
+.vm-list > li { animation: vm-rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.vm-list > li:nth-child(1) { animation-delay: .12s; }
+.vm-list > li:nth-child(2) { animation-delay: .2s; }
+.vm-list > li:nth-child(3) { animation-delay: .28s; }
+.vm-list > li:nth-child(4) { animation-delay: .36s; }
+.vm-price { animation: vm-rise .5s .44s cubic-bezier(.2,.8,.2,1) both; }
+.vm-shine { background: linear-gradient(100deg, transparent, rgba(255,255,255,.14), transparent); transform: translateX(-130%) skewX(-18deg); animation: vm-shine 4.2s 1s ease-in-out infinite; }
+.vm-shine-fast { background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); animation-duration: 3s; }
+.vm-cta { transition: transform .2s ease, box-shadow .2s ease; box-shadow: 0 0 22px rgba(245,158,11,.25); }
+.vm-cta:hover { transform: translateY(-1px); box-shadow: 0 0 32px rgba(245,158,11,.45); }
+@keyframes vm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vm-pop { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes vm-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes vm-crown { 0%, 100% { box-shadow: 0 0 18px rgba(251,191,36,.18); transform: translateY(0) rotate(0); } 50% { box-shadow: 0 0 34px rgba(251,191,36,.45); transform: translateY(-2px) rotate(-4deg); } }
+@keyframes vm-shine { 0%, 60% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(450%) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .vm-fade, .vm-pop, .vm-crown, .vm-list > li, .vm-price, .vm-shine { animation: none !important; }
+  .vm-cta { transition: none; }
+}
