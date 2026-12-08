@@ -257,6 +257,12 @@ export default function Page() {
   return (
     <div className="relative min-h-screen bg-[#0B0F17] text-slate-100">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] pointer-events-none z-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgba(79,70,229,0.16),transparent)]" />
+      {/* Labai silpni fono švytėjimai, kad puslapis už banerio neatrodytų tuščias (telefonuose išjungta) */}
+      <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none z-0 max-sm:hidden">
+        <div className="absolute top-[640px] -left-48 h-[520px] w-[520px] rounded-full bg-indigo-600/[0.07] blur-[140px]" />
+        <div className="absolute top-[1500px] -right-48 h-[560px] w-[560px] rounded-full bg-violet-600/[0.06] blur-[150px]" />
+        <div className="absolute top-[2500px] -left-40 h-[500px] w-[500px] rounded-full bg-sky-500/[0.045] blur-[150px]" />
+      </div>
 
       {/* HEADER */}
       <header className="sticky top-0 z-40 bg-[#0B0F17]/95 sm:bg-[#0B0F17]/80 sm:backdrop-blur-xl border-b border-slate-800/60">

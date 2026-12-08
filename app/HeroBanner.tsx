@@ -378,7 +378,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const rv = visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6";
 
   return (
-    <section ref={section} className="relative w-full py-6 sm:py-7 lg:py-8 border-b border-white/[0.06] bg-[#06070D] overflow-hidden">
+    <section ref={section} className="relative w-full py-6 sm:py-7 lg:py-8 bg-[#06070D] overflow-hidden">
       {/* Atmosferinis fonas */}
       <div
         aria-hidden="true"
@@ -390,6 +390,8 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
           WebkitMaskImage: "radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)",
         }}
       />
+      {/* Švelnus perėjimas į puslapio foną (be aštrios ribos) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#0B0F17]" />
       {/* Aurora sferos – tik dideliuose ekranuose (telefonuose didelis blur lėtina) */}
       <div aria-hidden="true" className="hb-orb pointer-events-none absolute -top-36 -left-24 h-[460px] w-[460px] rounded-full bg-indigo-600/20 blur-[130px] max-sm:hidden" />
       <div aria-hidden="true" className="hb-orb pointer-events-none absolute top-1/4 right-1/4 h-[340px] w-[340px] rounded-full bg-violet-600/15 blur-[120px] max-sm:hidden" />
