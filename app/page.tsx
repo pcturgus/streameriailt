@@ -629,8 +629,8 @@ export default function Page() {
 
       <footer className="relative z-10 bg-slate-950 border-t border-slate-800/80 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-500">
-          <div className="flex items-center gap-2"><span className="font-bold text-slate-300 text-sm">Streameriai.Lt</span><span className="text-slate-600">|</span><span>© 2026 Visos teisės saugomos.</span></div>
-          <div className="flex flex-wrap justify-center gap-6"><a href="#" className="hover:text-slate-300">Apie Projektą</a><a href="#" className="hover:text-slate-300">API Dokumentacija</a><a href="/privatumas" className="hover:text-slate-300">Privatumo Taisyklės</a><a href="#" className="hover:text-slate-300">Kontaktai</a></div>
+          <div className="flex items-center gap-2"><span className="font-bold text-slate-300 text-sm">Streameriai.Lt</span><span className="text-slate-600">|</span><span>© 2026 Streameriai.Lt</span></div>
+          <div className="flex flex-wrap justify-center gap-6"><a href="/privatumas" className="hover:text-slate-300">Privatumo politika</a><a href="/kontaktai" className="hover:text-slate-300">Kontaktai</a><a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="hover:text-slate-300">Discord</a></div>
         </div>
       </footer>
 

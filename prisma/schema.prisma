@@ -31,6 +31,7 @@ model User {
   createdAt   DateTime  @default(now())
   channels    Channel[]
   accounts    Account[]
+  messages    ContactMessage[]
 }
 
 // Kanalas konkrečioje platformoje
@@ -236,4 +237,18 @@ model Badge {
 model BadgeRun {
   period    String   @id // pvz. "2026-11"
   createdAt DateTime @default(now())
+}
+
+// Žinutės iš kontaktų formos (rašyti gali tik prisijungę vartotojai)
+model ContactMessage {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  String // channel | vip | bug | other
+  body      String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }

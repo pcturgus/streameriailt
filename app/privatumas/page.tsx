@@ -22,20 +22,21 @@ export default function Privatumas() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
         <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Grįžti į Streameriai.Lt</a>
         <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Privatumo politika</h1>
-        <p className="text-xs text-slate-500 mb-8">Paskutinį kartą atnaujinta: [2026-11-06]</p>
+        <p className="text-xs text-slate-500 mb-8">Paskutinį kartą atnaujinta: [DATA]</p>
 
         <H>1. Kas mes esame</H>
         <P>
           Streameriai.Lt (toliau – „svetainė“) yra Lietuvos turinio kūrėjų katalogas, kuriame rodomos gyvos Twitch, Kick ir
           YouTube transliacijos, kanalų reitingas ir klipai. Duomenų valdytojas: [JŪSŲ VARDAS, PAVARDĖ ARBA ĮMONĖS PAVADINIMAS IR KODAS],
-          el. paštas: [MantasRaulinaitis@gmail.com].
+          el. paštas: [EL. PAŠTAS].
         </P>
 
         <H>2. Kokius duomenis renkame</H>
         <P><strong className="text-slate-100">Kai prisijungiate per Twitch, Kick arba Google (YouTube):</strong></P>
         <L>
           <li>jūsų paskyros identifikatorių tame tinkle, rodomą vardą ir profilio nuotrauką;</li>
-          <li>jūsų kanalo duomenis: pavadinimą, nuorodą ir (YouTube atveju) prenumeratorių skaičių.</li>
+          <li>jūsų kanalo duomenis: pavadinimą, nuorodą ir (YouTube atveju) prenumeratorių skaičių;</li>
+          <li>žinutes, kurias patys parašote kontaktų formoje, kartu su jūsų rodomu vardu ir paskyra, iš kurios rašote.</li>
         </L>
         <P>Mes neprašome ir nesaugome jūsų slaptažodžių. Prisijungimo metu neprašome jūsų el. pašto adreso.</P>
         <P><strong className="text-slate-100">Kai pateikiate kanalo paraišką:</strong> kanalo pavadinimą, platformą ir nuorodą.</P>
@@ -73,7 +74,7 @@ export default function Privatumas() {
 
         <H>6. Kam perduodame duomenis</H>
         <P>
-          Duomenys tvarkomi tik mūsų paslaugų teikėjų: duomenų bazės ir hostingo tiekėjų (https://www.iv.lt/]). Prisijungimui ir viešiems
+          Duomenys tvarkomi tik mūsų paslaugų teikėjų: duomenų bazės ir hostingo tiekėjų ([NURODYKITE PASIRINKTUS TIEKĖJUS]). Prisijungimui ir viešiems
           duomenims naudojame Twitch, Google (YouTube) ir Kick API; jų pačių privatumo taisyklės galioja jų paslaugoms.
         </P>
 
@@ -91,7 +92,7 @@ export default function Privatumas() {
         </P>
 
         <H>9. Kontaktai</H>
-        <P>[Streameriai.Lt], [MantasRaulinaitis@gmail.com]</P>
+        <P>[JŪSŲ VARDAS / ĮMONĖ], [EL. PAŠTAS]</P>
 
         <p className="text-xs text-slate-600 mt-12 border-t border-slate-800 pt-4">
           Šis tekstas yra šablonas, paruoštas pagal faktiškai renkamus duomenis. Prieš paleidžiant svetainę viešai, pakeiskite laukus

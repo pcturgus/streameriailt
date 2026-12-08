@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: `${BASE}/`, changeFrequency: "hourly", priority: 1 },
     { url: `${BASE}/privatumas`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${BASE}/kontaktai`, changeFrequency: "yearly", priority: 0.3 },
   ];
   try {
     const ch = await prisma.channel.findMany({ where: { status: "APPROVED" }, select: { id: true, updatedAt: true }, take: 5000 });

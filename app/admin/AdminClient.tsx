@@ -35,7 +35,7 @@ type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAd
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
 type Shared = { refreshKey: number; notify: Notify; bump: () => void; openDrawer: (id: string) => void };
-type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "logs";
+type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "messages" | "logs";
 
 const PL: Record<Plat, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" };
 const PC: Record<Plat, string> = { TWITCH: "text-purple-400", KICK: "text-emerald-400", YOUTUBE: "text-red-400" };
@@ -695,6 +695,81 @@ function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   );
 }
 
+/* ================= ŽINUTĖS ================= */
+type Msg = {
+  id: string; category: string; body: string; createdAt: string; readAt: string | null;
+  user: { id: string; displayName: string; avatarUrl: string | null; providers: string[]; channels: { id: string; displayName: string; platform: Plat }[] };
+};
+const MCAT: Record<string, string> = { channel: "Kanalas", vip: "VIP", bug: "Klaida", other: "Kita" };
+
+function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
+  const [q, setQ] = useState("");
+  const [unreadOnly, setUnreadOnly] = useState(true);
+  const [page, setPage] = useState(1);
+  const [d, setD] = useState<{ items: Msg[]; total: number; page: number; totalPages: number; unread: number } | null>(null);
+  const load = useCallback(async () => {
+    const r = await call<NonNullable<typeof d>>(`/api/admin/messages?page=${page}&filter=${unreadOnly ? "unread" : "all"}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+    if (r.ok) setD(r.data);
+  }, [page, q, unreadOnly]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
+
+  async function mark(m: Msg, read: boolean) {
+    const r = await call(`/api/admin/messages/${m.id}`, "PATCH", { read });
+    notify(r.ok, r.ok ? (read ? "Pažymėta kaip perskaityta" : "Pažymėta kaip neperskaityta") : "Nepavyko");
+    bump();
+  }
+  async function remove(m: Msg) {
+    if (!confirm(`Ištrinti žinutę nuo ${m.user.displayName}? Šio veiksmo atšaukti negalima.`)) return;
+    const r = await call(`/api/admin/messages/${m.id}`, "DELETE");
+    notify(r.ok, r.ok ? "Žinutė ištrinta" : "Nepavyko");
+    bump();
+  }
+  async function copy(m: Msg) {
+    try { await navigator.clipboard.writeText(m.body); notify(true, "Tekstas nukopijuotas"); } catch { notify(false, "Nepavyko nukopijuoti"); }
+  }
+
+  const small = `${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti žinutėse ar vardo..." className={`${inp} flex-1 min-w-48`} />
+        <label className={`${inp} flex items-center gap-2 cursor-pointer`}><input type="checkbox" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} className="accent-indigo-500" />Tik neperskaitytos</label>
+      </div>
+      <p className="text-[11px] text-slate-500">{d ? `${d.total} žinučių · neperskaitytų: ${d.unread}` : "Kraunama..."}</p>
+      <div className={`${card} divide-y divide-slate-800/80`}>
+        {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{unreadOnly ? "Neperskaitytų žinučių nėra" : "Žinučių nėra"}</div> : d.items.map((m) => (
+          <div key={m.id} className={`p-3 ${m.readAt ? "" : "bg-indigo-500/[0.06]"}`}>
+            <div className="flex items-start gap-3">
+              <Avatar c={m.user} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-white">{m.user.displayName}</span>
+                  <span className="text-[10px] text-indigo-300 border border-indigo-500/40 rounded px-1.5 py-0.5">{MCAT[m.category] ?? m.category}</span>
+                  {!m.readAt && <span className="text-[10px] text-amber-300 border border-amber-500/40 rounded px-1.5 py-0.5">NAUJA</span>}
+                  <span className="text-[11px] text-slate-500">{ago(m.createdAt)}</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Prisijungęs su: {m.user.providers.join(", ") || "–"}</div>
+                {m.user.channels.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {m.user.channels.map((c) => <button key={c.id} onClick={() => openDrawer(c.id)} className={`text-[11px] hover:underline ${PC[c.platform]}`}>{c.displayName}</button>)}
+                  </div>
+                )}
+                <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{m.body}</p>
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  <button onClick={() => mark(m, !m.readAt)} className={m.readAt ? small : `${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>{m.readAt ? "Pažymėti neperskaityta" : "✓ Perskaityta"}</button>
+                  <button onClick={() => copy(m)} className={small}>Kopijuoti tekstą</button>
+                  <button onClick={() => remove(m)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {d && <Pg page={d.page} totalPages={d.totalPages} total={d.total} set={setPage} />}
+    </div>
+  );
+}
+
 /* ================= ŽURNALAS ================= */
 function LogsTab({ refreshKey }: Shared) {
   const [q, setQ] = useState("");
@@ -884,6 +959,14 @@ export default function AdminClient({ name }: { name: string }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawer, setDrawer] = useState<string | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [unread, setUnread] = useState(0);
+
+  // neperskaitytų žinučių skaičius skirtuko ženkliukui
+  useEffect(() => {
+    let on = true;
+    call<{ unread: number }>("/api/admin/messages?count=1").then((r) => { if (on && r.ok) setUnread(r.data.unread); });
+    return () => { on = false; };
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!toast) return;
@@ -896,7 +979,7 @@ export default function AdminClient({ name }: { name: string }) {
   const closeDrawer = useCallback(() => setDrawer(null), []);
   const shared: Shared = { refreshKey, notify, bump, openDrawer: setDrawer };
 
-  const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["vip", "VIP"], ["users", "Vartotojai"], ["logs", "Žurnalas"]];
+  const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["vip", "VIP"], ["users", "Vartotojai"], ["messages", "Žinutės"], ["logs", "Žurnalas"]];
   return (
     <main className="min-h-screen bg-[#0B0F17] text-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
@@ -913,7 +996,7 @@ export default function AdminClient({ name }: { name: string }) {
 
         <div className="flex gap-1 mb-5 border-b border-slate-800 overflow-x-auto [scrollbar-width:none]">
           {tabs.map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${tab === k ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>{l}</button>
+            <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${tab === k ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>{l}{k === "messages" && unread > 0 && <span className="ml-1.5 rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unread}</span>}</button>
           ))}
         </div>
 
@@ -922,6 +1005,7 @@ export default function AdminClient({ name }: { name: string }) {
         {tab === "clips" && <ClipsTab {...shared} />}
         {tab === "vip" && <VipTab {...shared} />}
         {tab === "users" && <UsersTab {...shared} />}
+        {tab === "messages" && <MessagesTab {...shared} />}
         {tab === "logs" && <LogsTab {...shared} />}
       </div>
 
