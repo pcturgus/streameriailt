@@ -5,6 +5,7 @@ import {
   Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown, Wrench,
 } from "lucide-react";
 import type { VipSponsor } from "@/lib/vip";
+import VipModal from "./VipModal";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
@@ -121,6 +122,7 @@ type Props = {
 export default function HeroBanner({ liveCount, viewers, counts, streams, avatars, vipSponsors, vipUrl }: Props) {
   const [visible, setVisible] = useState(false);
   const [vipIndex, setVipIndex] = useState(0);
+  const [vipOpen, setVipOpen] = useState(false);
   const [picked, setPicked] = useState<LiveAvatar[]>([]);
   const avRef = useRef<LiveAvatar[]>([]);
   const turn = useRef(0);
@@ -378,6 +380,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const rv = visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6";
 
   return (
+    <>
     <section ref={section} className="relative w-full py-6 sm:py-7 lg:py-8 bg-[#06070D] overflow-hidden">
       {/* Atmosferinis fonas */}
       <div
@@ -645,9 +648,9 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       <span className="inline-flex items-center gap-1.5">
                         <Crown className="hb-crown h-3.5 w-3.5 shrink-0 fill-amber-400/25 text-amber-400" />Rezervuota tik VIP rėmėjams
                       </span>
-                      <a href={vipUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-300 underline underline-offset-2 transition-colors hover:text-amber-200">
+                      <button type="button" onClick={() => setVipOpen(true)} className="font-semibold text-amber-300 underline underline-offset-2 transition-colors hover:text-amber-200">
                         Tapti VIP rėmėju
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -665,14 +668,13 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                           <p className="mt-0.5 text-xs text-slate-400">Būkite pirmas kūrėjas, kurio transliacija bus rodoma pagrindiniame baneryje.</p>
                         </div>
                       </div>
-                      <a
-                        href={vipUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => setVipOpen(true)}
                         className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300/40 bg-gradient-to-r from-amber-500/25 via-amber-400/20 to-orange-500/25 px-3.5 py-2 text-xs font-bold text-amber-200 transition-all duration-200 hover:border-amber-300/70 hover:bg-amber-400/30 hover:text-white"
                       >
                         <Crown className="h-3.5 w-3.5 text-amber-300" /><span>Tapti VIP rėmėju</span>
-                      </a>
+                      </button>
                     </div>
                     <div className="relative z-10 mt-2 flex items-center justify-between border-t border-white/[0.07] pt-2 text-[11px] text-amber-200/80">
                       <span className="inline-flex items-center gap-1.5">
@@ -688,5 +690,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
         </div>
       </div>
     </section>
+    <VipModal open={vipOpen} onClose={() => setVipOpen(false)} discordUrl={vipUrl} />
+    </>
   );
 }

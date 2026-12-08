@@ -10,8 +10,8 @@ const CATS = [
 ] as const;
 const MAX = 2000;
 
-export default function ContactForm({ name }: { name: string }) {
-  const [category, setCategory] = useState<string>("channel");
+export default function ContactForm({ name, initialCategory }: { name: string; initialCategory?: string }) {
+  const [category, setCategory] = useState<string>(CATS.some(([v]) => v === initialCategory) ? (initialCategory as string) : "channel");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // spąstai botams
   const [busy, setBusy] = useState(false);

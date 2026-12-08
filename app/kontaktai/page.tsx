@@ -15,7 +15,8 @@ const LOGIN = [
   ["/api/auth/google", "YouTube (Google)", "bg-[#FF0000] text-white"],
 ] as const;
 
-export default async function Kontaktai() {
+export default async function Kontaktai({ searchParams }: { searchParams: Promise<{ tema?: string }> }) {
+  const { tema } = await searchParams;
   const user = await currentUser().catch(() => null);
   return (
     <main className="min-h-screen bg-[#0B0F17] text-slate-100">
@@ -25,7 +26,7 @@ export default async function Kontaktai() {
         <p className="text-sm text-slate-400 mb-8">Turite klausimą, norite pridėti ar pašalinti kanalą, įsigyti VIP vietą ar pranešti apie klaidą? Parašykite mums ir atsakysime kuo greičiau.</p>
         {user ? (
           <>
-            <ContactForm name={user.displayName} />
+            <ContactForm name={user.displayName} initialCategory={tema} />
             <MyMessages />
           </>
         ) : (
