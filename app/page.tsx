@@ -141,7 +141,7 @@ export default function Page() {
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
   const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
-  const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null; unseenReplies?: number }>("/api/auth/me", 300_000);
+  const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null; unseenReplies?: number; hasVip?: boolean }>("/api/auth/me", 300_000);
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
   const [cat, setCat] = useState("visi");
@@ -290,6 +290,7 @@ export default function Page() {
                 <Avatar name={me.data.user.displayName} src={me.data.user.avatarUrl} className="w-8 h-8 rounded-full text-xs" />
                 <span className="hidden sm:block text-xs font-semibold text-slate-200 max-w-[8rem] truncate">{me.data.user.displayName}</span>
                 {(me.data.unseenReplies ?? 0) > 0 && <a href="/kontaktai" className="text-xs font-semibold text-emerald-200 hover:text-emerald-100 border border-emerald-500/40 bg-emerald-500/10 rounded-md px-2 py-1 whitespace-nowrap">Atsakymas ({me.data.unseenReplies})</a>}
+                {me.data.hasVip && <a href="/vip" className="text-xs font-semibold text-amber-200 hover:text-amber-100 border border-amber-500/40 bg-amber-500/10 rounded-md px-2 py-1 whitespace-nowrap">VIP kortelė</a>}
                 {me.data.user.isAdmin && <a href="/admin" className="max-sm:hidden text-xs font-semibold text-indigo-300 hover:text-indigo-200 border border-indigo-500/40 rounded-md px-2 py-1">Admin</a>}
                 <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.reload(); }} className="text-xs text-slate-400 hover:text-white transition-colors">Atsijungti</button>
               </div>

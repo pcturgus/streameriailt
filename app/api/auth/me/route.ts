@@ -15,7 +15,20 @@ export async function GET() {
           .then((rows) => rows.filter(isUnseen).length)
           .catch(() => 0)
       : 0;
-    return NextResponse.json({ user, unseenReplies });
+    // ar vartotojas turi aktyvų VIP kanalą (rodoma nuoroda „VIP kortelė“)
+    let hasVip = false;
+    if (user) {
+      try {
+        const chs = await prisma.channel.findMany({ where: { ownerId: user.id }, select: { platform: true, login: true } });
+        if (chs.length) {
+          const now = new Date();
+          hasVip = (await prisma.vipSponsor.count({
+            where: { startsAt: { lte: now }, endsAt: { gt: now }, OR: chs.map((c) => ({ platform: c.platform, login: { equals: c.login, mode: "insensitive" as const } })) },
+          })) > 0;
+        }
+      } catch { /* nekenkia prisijungimui */ }
+    }
+    return NextResponse.json({ user, unseenReplies, hasVip });
   } catch {
     return NextResponse.json({ user: null });
   }
