@@ -83,8 +83,8 @@ function Avatar({ name, src, className = "w-9 h-9 rounded-full text-xs" }: { nam
 
 function Thumb({ src, seed, className = "" }: { src: string | null; seed: string; className?: string }) {
   const [bad, setBad] = useState(false);
-  // Kick miniatiūros pagal nutylėjimą 720 px aukščio: kortelėms pakanka 400
-  const small = src ? src.replace(/(web\.kick\.com\/api\/v1\/channels\/[^?]+\/thumbnail\.jpe?g\?height=)720/, "$1400") : src;
+  // Kick miniatiūros pagal nutylėjimą 720 px aukščio: kortelėms pakanka 360 (Kick palaiko tik 360 ir 720)
+  const small = src ? src.replace(/(web\.kick\.com\/api\/v1\/channels\/[^?]+\/thumbnail\.jpe?g\?height=)720/, "$1360") : src;
   return (
     <div className={`overflow-hidden ${className}`} style={grad(seed)}>
       {small && !bad && (
