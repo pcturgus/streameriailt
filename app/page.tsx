@@ -259,9 +259,11 @@ export default function Page() {
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] pointer-events-none z-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgba(79,70,229,0.16),transparent)]" />
       {/* Labai silpni fono švytėjimai, kad puslapis už banerio neatrodytų tuščias (telefonuose išjungta) */}
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none z-0 max-sm:hidden">
-        <div className="absolute top-[640px] -left-48 h-[520px] w-[520px] rounded-full bg-indigo-600/[0.07] blur-[140px]" />
-        <div className="absolute top-[1500px] -right-48 h-[560px] w-[560px] rounded-full bg-violet-600/[0.06] blur-[150px]" />
-        <div className="absolute top-[2500px] -left-40 h-[500px] w-[500px] rounded-full bg-sky-500/[0.045] blur-[150px]" />
+        <div className="absolute top-[14%] -left-48 h-[520px] w-[520px] rounded-full bg-indigo-600/[0.08] blur-[140px]" />
+        <div className="absolute top-[34%] -right-48 h-[560px] w-[560px] rounded-full bg-violet-600/[0.08] blur-[150px]" />
+        <div className="absolute top-[54%] -left-40 h-[540px] w-[540px] rounded-full bg-sky-500/[0.065] blur-[150px]" />
+        <div className="absolute top-[72%] -right-44 h-[560px] w-[560px] rounded-full bg-indigo-600/[0.08] blur-[150px]" />
+        <div className="absolute bottom-[3%] left-1/4 h-[460px] w-[620px] rounded-full bg-violet-600/[0.07] blur-[150px]" />
       </div>
 
       {/* HEADER */}
