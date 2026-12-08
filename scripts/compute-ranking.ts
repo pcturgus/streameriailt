@@ -1,5 +1,6 @@
 import { reportRun } from "../lib/health";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Platform } from "@prisma/client";
+import { identity } from "../lib/identity";
 
 try {
   process.loadEnvFile();
@@ -12,41 +13,77 @@ const prisma = new PrismaClient();
 // ===== Reitingo taisyklės (viską galima keisti čia) =====
 const PERIOD = "30d"; // pagrindinis reitingas (slenkantis langas)
 const RISING = "rising"; // „Kylančių“ sąrašas
+const NEWCOMERS = "new"; // „Naujokų“ sąrašas
 const WINDOW_DAYS = 30;
-const MIN_DAYS = 2; // mažiausiai aktyvių dienų (kai istorijos bus daugiau, didinti iki 3)
-const MIN_HOURS = 2; // mažiausiai transliuotų valandų per langą (vėliau didinti iki 5)
+const NEW_DAYS = 21; // kūrėjas laikomas naujoku, jei į svetainę pridėtas per tiek dienų
+
+const MIN_DAYS = 2; // pagrindiniam reitingui: mažiausiai aktyvių dienų
+const MIN_HOURS = 2; // pagrindiniam reitingui: mažiausiai transliuotų valandų
+const NEW_MIN_DAYS = 1; // naujokams slenksčiai mažesni, kad greitai pasirodytų
+const NEW_MIN_HOURS = 1;
+const NEW_LIMIT = 50;
+
 const MIN_DAY_HOURS = 0.5; // diena laikoma aktyvia nuo 30 min.
 const DAY_HOURS_CAP = 12; // daugiau nei 12 val. per dieną neskaičiuojame
 const LEGACY_DAY_HOURS = 1; // senoms dienoms, kai valandos dar nebuvo skaičiuojamos
-const TARGET_HOURS_PER_DAY = 3; // vidutiniškai tiek val. per dieną = pilni nuoseklumo taškai
-// Taškų formulė (0–100), vienoda visoms platformoms – naudoja tik tai, ką gauname iš visų trijų:
-//   45 %  vidutinis žiūrovų skaičius (pasvertas transliacijos valandomis, šaknies skalė)
-//   25 %  žiūrėtos valandos = žiūrovai × transliacijos valandos (logaritminė skalė) – bendra apimtis
-//   25 %  nuoseklumas: aktyvios dienos ir transliuotos valandos
-//    5 %  didžiausias pikas, apribotas iki 3 × vidurkio (kad raid'ai / botų šuoliai neapverstų reitingo)
-const W = { audience: 0.45, reach: 0.25, consistency: 0.25, peak: 0.05 };
+
+// Nuoseklumas: tikimasi ~5 transliacijų dienų iš 7 ir ~2,5 val. per aktyvią dieną.
+// Naujokai vertinami pagal laiką nuo savo pirmos transliacijos, o ne pagal visą mėnesį.
+const ACTIVE_DAYS_SHARE = 5 / 7;
+const TARGET_HOURS_PER_ACTIVE_DAY = 2.5;
+const CONFIDENCE_DAYS = 7; // per tiek dienų nuoseklumas „įgauna“ pilną svorį
+
+// Apsauga nuo vienadienių šuolių (raidai, botai): diena negali viršyti 2 × kanalo medianos (bent 15 žiūrovų)
+const SPIKE_MIN_DAYS = 4;
+const SPIKE_MULT = 2;
+const SPIKE_FLOOR = 15;
+
+// Taškų formulė (0–100), vienoda visoms platformoms:
+//   40 %  vidutinis žiūrovų skaičius (tikras laiko svertinis vidurkis, šaknies skalė)
+//   25 %  žiūrėtos valandos = žiūrovai × transliacijos valandos (logaritminė skalė)
+//   30 %  nuoseklumas: aktyvios dienos ir transliuotos valandos
+//    5 %  didžiausias pikas, apribotas iki 3 × vidurkio
+const W = { audience: 0.4, reach: 0.25, consistency: 0.3, peak: 0.05 };
 const PEAK_CAP = 3;
+// Skalės „grindys“: kol svetainė maža, geriausias kanalas negauna dirbtinai pilnų taškų
+const AUD_FLOOR = 300;
+const WATCH_FLOOR = 20_000;
+const PEAK_FLOOR = 300;
 
 // Augimas ir „Kylančios“: paskutinės 7 dienos lyginamos su ankstesnėmis 7
 const TREND_DAYS = 7;
-const MIN_TREND_HOURS = 1; // kiekviename 7 d. laikotarpyje bent tiek val.
-const RISING_MIN_AVG = 5; // ignoruojame kanalus, kurių vidurkis mažesnis (per didelis triukšmas)
-const RISING_SMOOTH = 20; // „suminkština“ labai mažų kanalų šuolius (2 -> 6 žiūrovai nėra +200 % žvaigždė)
+const MIN_TREND_HOURS = 1;
+const RISING_MIN_AVG = 5;
+const RISING_MIN_GROWTH = 15; // kylančiais laikomi tik kanalai, išaugę bent 15 % (vienadienis šuolis neužtenka)
+const RISING_SMOOTH = 20;
 const RISING_LIMIT = 50;
 
 // Vietos pokytis lyginamas su reitingu prieš savaitę
 const MOVEMENT_DAYS = 7;
 const HISTORY_KEEP_DAYS = 60;
 
-type Entry = { date: Date; avg: number; h: number };
+type Entry = { date: Date; h: number; vh: number; peak: number };
+type Creator = {
+  key: string;
+  channels: Map<string, { platform: Platform; watch: number }>;
+  days: Map<number, Entry>;
+  firstStat: Date | null;
+  createdAt: Date;
+};
 type Row = {
-  channelId: string; avg: number; hours: number; watch: number; peak: number; consistency: number;
+  primaryId: string; alt: string[]; createdAt: Date;
+  avg: number; hours: number; watch: number; peak: number; activeDays: number; consistency: number;
   growthPct: number | null; recentAvg: number | null; prevAvg: number | null; recentHours: number;
 };
 
 const agg = (arr: Entry[]) => {
   const h = arr.reduce((a, e) => a + e.h, 0);
-  return h > 0 ? { avg: arr.reduce((a, e) => a + e.avg * e.h, 0) / h, hours: h } : null;
+  return h > 0 ? { avg: arr.reduce((a, e) => a + e.vh, 0) / h, hours: h } : null;
+};
+const median = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
 async function compute() {
@@ -56,10 +93,7 @@ async function compute() {
   const from = day(-(WINDOW_DAYS - 1));
   const trendFrom = day(-(TREND_DAYS - 1));
   const prevFrom = day(-(2 * TREND_DAYS - 1));
-
-  const earliest = await prisma.channelStat.findFirst({ orderBy: { date: "asc" }, select: { date: true } });
-  const historyDays = earliest ? Math.floor((today.getTime() - earliest.date.getTime()) / 86_400_000) + 1 : 1;
-  const windowDays = Math.max(1, Math.min(WINDOW_DAYS, historyDays));
+  const newFrom = day(-NEW_DAYS);
 
   const stats = await prisma.channelStat.findMany({
     where: {
@@ -67,38 +101,81 @@ async function compute() {
       channel: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } },
     },
     orderBy: { date: "asc" },
+    include: { channel: { select: { id: true, platform: true, login: true, displayName: true, createdAt: true } } },
   });
+  const firstSeen = new Map(
+    (await prisma.channelStat.groupBy({ by: ["channelId"], _min: { date: true } })).map((g): [string, Date | null] => [g.channelId, g._min.date])
+  );
 
-  const byChannel = new Map<string, typeof stats>();
+  // 1) Tas pats kūrėjas (pagal vienodą vardą) keliose platformose sujungiamas į vieną
+  const creators = new Map<string, Creator>();
   for (const s of stats) {
-    if (!byChannel.has(s.channelId)) byChannel.set(s.channelId, []);
-    byChannel.get(s.channelId)!.push(s);
+    if (!(s.avgViewers > 0 || s.peakViewers > 0 || s.hoursStreamed > 0)) continue;
+    const ch = s.channel;
+    const key = identity(ch.login || ch.displayName) || ch.id;
+    let c = creators.get(key);
+    if (!c) {
+      c = { key, channels: new Map(), days: new Map(), firstStat: null, createdAt: ch.createdAt };
+      creators.set(key, c);
+    }
+    const fs = firstSeen.get(ch.id) ?? null;
+    if (fs && (!c.firstStat || fs < c.firstStat)) c.firstStat = fs;
+    if (ch.createdAt < c.createdAt) c.createdAt = ch.createdAt;
+
+    const hRaw = s.hoursStreamed > 0 ? s.hoursStreamed : LEGACY_DAY_HOURS;
+    const h = Math.min(hRaw, DAY_HOURS_CAP);
+    const vhRaw = s.viewerHours > 0 ? s.viewerHours : s.avgViewers * hRaw;
+    const vh = vhRaw * (h / hRaw);
+
+    const e = c.days.get(s.date.getTime());
+    if (e) {
+      e.h = Math.max(e.h, h); // vienalaikis transliavimas keliose platformose: valandos nesidubliuoja
+      e.vh += vh; // o žiūrovai skirtingose platformose sumuojasi
+      e.peak += s.peakViewers;
+    } else {
+      c.days.set(s.date.getTime(), { date: s.date, h, vh, peak: s.peakViewers });
+    }
+    const cc = c.channels.get(ch.id) ?? { platform: ch.platform, watch: 0 };
+    cc.watch += vh;
+    c.channels.set(ch.id, cc);
   }
 
+  // 2) Rodikliai kiekvienam kūrėjui
   const rows: Row[] = [];
-  for (const [channelId, list] of byChannel) {
-    const entries: Entry[] = list
-      .filter((s) => s.avgViewers > 0 || s.peakViewers > 0 || s.hoursStreamed > 0)
-      .map((s) => ({
-        date: s.date,
-        avg: s.avgViewers,
-        h: s.hoursStreamed > 0 ? Math.min(s.hoursStreamed, DAY_HOURS_CAP) : LEGACY_DAY_HOURS,
-      }));
-    const activeDays = entries.filter((e) => e.h >= MIN_DAY_HOURS).length;
-    const total = agg(entries);
-    if (!total || activeDays < MIN_DAYS || total.hours < MIN_HOURS) continue;
+  for (const c of creators.values()) {
+    let entries = [...c.days.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
 
-    const consistency =
-      0.5 * Math.min(1, activeDays / windowDays) + 0.5 * Math.min(1, total.hours / (windowDays * TARGET_HOURS_PER_DAY));
+    const activeEntries = entries.filter((e) => e.h >= MIN_DAY_HOURS);
+    if (activeEntries.length >= SPIKE_MIN_DAYS) {
+      const limit = Math.max(SPIKE_MULT * median(activeEntries.map((e) => e.vh / e.h)), SPIKE_FLOOR);
+      entries = entries.map((e) => ({ ...e, vh: Math.min(e.vh, limit * e.h) }));
+    }
+
+    const total = agg(entries);
+    if (!total) continue;
+    const activeDays = entries.filter((e) => e.h >= MIN_DAY_HOURS).length;
+
+    const effStart = c.firstStat && c.firstStat > from ? c.firstStat : from;
+    const effDays = Math.max(1, Math.min(WINDOW_DAYS, Math.floor((today.getTime() - effStart.getTime()) / 86_400_000) + 1));
+    const expectedDays = Math.max(1, effDays * ACTIVE_DAYS_SHARE);
+    const dayPart = Math.min(1, activeDays / expectedDays);
+    const hoursPart = Math.min(1, total.hours / (expectedDays * TARGET_HOURS_PER_ACTIVE_DAY));
+    const confidence = 0.5 + 0.5 * Math.min(1, effDays / CONFIDENCE_DAYS);
+    const consistency = (0.5 * dayPart + 0.5 * hoursPart) * confidence;
 
     const recent = agg(entries.filter((e) => e.date >= trendFrom));
     const prev = agg(entries.filter((e) => e.date >= prevFrom && e.date < trendFrom));
     const trendOk = !!recent && !!prev && recent.hours >= MIN_TREND_HOURS && prev.hours >= MIN_TREND_HOURS && prev.avg > 0;
 
+    // pagrindinis kanalas – ten, kur surinkta daugiausia žiūrėtų valandų
+    const chans = [...c.channels.entries()].sort((a, b) => b[1].watch - a[1].watch);
+    const primary = chans[0];
+    const alt = [...new Set(chans.slice(1).map(([, v]) => v.platform).filter((p) => p !== primary[1].platform))];
+
     rows.push({
-      channelId, avg: total.avg, hours: total.hours, consistency,
-      watch: entries.reduce((a, e) => a + e.avg * e.h, 0),
-      peak: list.reduce((m, st) => Math.max(m, st.peakViewers), 0),
+      primaryId: primary[0], alt, createdAt: c.createdAt,
+      avg: total.avg, hours: total.hours, watch: entries.reduce((a, e) => a + e.vh, 0),
+      peak: entries.reduce((m, e) => Math.max(m, e.peak), 0), activeDays, consistency,
       growthPct: trendOk ? ((recent!.avg - prev!.avg) / prev!.avg) * 100 : null,
       recentAvg: trendOk ? recent!.avg : null,
       prevAvg: trendOk ? prev!.avg : null,
@@ -106,30 +183,30 @@ async function compute() {
     });
   }
 
-  if (!rows.length) {
+  const mainOk = (r: Row) => r.activeDays >= MIN_DAYS && r.hours >= MIN_HOURS;
+  const newOk = (r: Row) => r.createdAt >= newFrom && r.activeDays >= NEW_MIN_DAYS && r.hours >= NEW_MIN_HOURS;
+  const eligible = rows.filter((r) => mainOk(r) || newOk(r));
+  if (!eligible.length) {
     console.log("Reitingui kol kas nepakanka duomenų (nė vienas kanalas neatitinka minimalių reikalavimų).");
     return;
   }
 
-  // ----- pagrindinis reitingas -----
-  // Kiekvienas rodiklis lyginamas su didžiausia reikšme (0–1); dideli skirtumai suspaudžiami šaknimi / logaritmu, kad vienas milžinas neužgožtų sąrašo
+  // 3) Taškai: bendra skalė visiems (ir naujokams, ir įsitvirtinusiems), kad rezultatai būtų palyginami
   const cappedPeak = (r: Row) => Math.min(r.peak, PEAK_CAP * r.avg);
-  const maxAvg = Math.sqrt(Math.max(...rows.map((r) => r.avg)));
-  const maxWatch = Math.log1p(Math.max(...rows.map((r) => r.watch)));
-  const maxPeak = Math.sqrt(Math.max(...rows.map(cappedPeak)));
-  const ranked = rows
-    .map((r) => {
-      const partAudience =
-        100 *
-        (W.audience * (maxAvg ? Math.sqrt(r.avg) / maxAvg : 0) +
-          W.reach * (maxWatch ? Math.log1p(r.watch) / maxWatch : 0) +
-          W.peak * (maxPeak ? Math.sqrt(cappedPeak(r)) / maxPeak : 0));
-      const partConsistency = 100 * W.consistency * r.consistency;
-      return { ...r, partAudience, partConsistency, score: partAudience + partConsistency };
-    })
-    .sort((a, b) => b.score - a.score || b.watch - a.watch); // lygybės atveju aukščiau tas, kas surinko daugiau žiūrėtų valandų
+  const refAvg = Math.sqrt(Math.max(AUD_FLOOR, ...eligible.map((r) => r.avg)));
+  const refWatch = Math.log1p(Math.max(WATCH_FLOOR, ...eligible.map((r) => r.watch)));
+  const refPeak = Math.sqrt(Math.max(PEAK_FLOOR, ...eligible.map(cappedPeak)));
+  const scored = eligible.map((r) => {
+    const partAudience =
+      100 * (W.audience * (Math.sqrt(r.avg) / refAvg) + W.reach * (Math.log1p(r.watch) / refWatch) + W.peak * (Math.sqrt(cappedPeak(r)) / refPeak));
+    const partConsistency = 100 * W.consistency * r.consistency;
+    return { ...r, partAudience, partConsistency, score: partAudience + partConsistency };
+  });
+  const byScore = (a: (typeof scored)[number], b: (typeof scored)[number]) => b.score - a.score || b.watch - a.watch;
+  const ranked = scored.filter(mainOk).sort(byScore);
+  const newcomers = scored.filter(newOk).sort(byScore).slice(0, NEW_LIMIT);
 
-  // ----- vietos pokytis prieš savaitę -----
+  // 4) Vietos pokytis prieš savaitę
   const baseDate = await prisma.rankingHistory.findFirst({
     where: { date: { lte: day(-MOVEMENT_DAYS) } },
     orderBy: { date: "desc" },
@@ -139,41 +216,46 @@ async function compute() {
     ? new Map((await prisma.rankingHistory.findMany({ where: { date: baseDate.date } })).map((h) => [h.channelId, h.rank]))
     : null;
 
-  // ----- „Kylančios“ -----
+  // 5) „Kylančios“
   const rising = rows
-    .filter((r) => r.growthPct !== null && r.growthPct > 0 && r.recentAvg! >= RISING_MIN_AVG && r.prevAvg! >= RISING_MIN_AVG)
+    .filter((r) => r.growthPct !== null && r.growthPct >= RISING_MIN_GROWTH && r.recentAvg! >= RISING_MIN_AVG && r.prevAvg! >= RISING_MIN_AVG)
     .map((r) => ({ ...r, index: (r.recentAvg! - r.prevAvg!) / (r.prevAvg! + RISING_SMOOTH) }))
     .sort((a, b) => b.index - a.index)
     .slice(0, RISING_LIMIT);
 
   const r1 = (n: number) => Math.round(n * 10) / 10;
+  const base_ = (r: (typeof scored)[number], period: string, i: number) => ({
+    channelId: r.primaryId, period, rank: i + 1,
+    score: r1(r.score), partAudience: r1(r.partAudience), partConsistency: r1(r.partConsistency),
+    growthPct: r.growthPct === null ? null : r1(r.growthPct),
+    avgViewers: Math.round(r.avg), hours: r1(r.hours), altPlatforms: r.alt.join(","),
+  });
 
   await prisma.$transaction([
     prisma.ranking.deleteMany({}),
     prisma.ranking.createMany({
       data: [
         ...ranked.map((r, i) => ({
-          channelId: r.channelId, period: PERIOD, rank: i + 1,
-          score: r1(r.score), partAudience: r1(r.partAudience), partConsistency: r1(r.partConsistency),
-          growthPct: r.growthPct === null ? null : r1(r.growthPct),
-          avgViewers: Math.round(r.avg), hours: r1(r.hours),
-          prevRank: base?.get(r.channelId) ?? null,
-          isNew: !!base && !base.has(r.channelId),
+          ...base_(r, PERIOD, i),
+          prevRank: base?.get(r.primaryId) ?? null,
+          isNew: !!base && !base.has(r.primaryId),
         })),
+        ...newcomers.map((r, i) => base_(r, NEWCOMERS, i)),
         ...rising.map((r, i) => ({
-          channelId: r.channelId, period: RISING, rank: i + 1,
+          channelId: r.primaryId, period: RISING, rank: i + 1,
           score: r1(r.index * 100), growthPct: r1(r.growthPct!),
           avgViewers: Math.round(r.recentAvg!), prevAvgViewers: Math.round(r.prevAvg!), hours: r1(r.recentHours),
+          altPlatforms: r.alt.join(","),
         })),
       ],
     }),
     // šiandienos nuotrauka ir senų valymas
     prisma.rankingHistory.deleteMany({ where: { OR: [{ date: today }, { date: { lt: day(-HISTORY_KEEP_DAYS) } }] } }),
-    prisma.rankingHistory.createMany({ data: ranked.map((r, i) => ({ date: today, channelId: r.channelId, rank: i + 1 })) }),
+    prisma.rankingHistory.createMany({ data: ranked.map((r, i) => ({ date: today, channelId: r.primaryId, rank: i + 1 })) }),
   ]);
 
   console.log(
-    `[${new Date().toLocaleTimeString("lt-LT")}] Reitingas (${WINDOW_DAYS} d.): ${ranked.length} kanalų, kylančių: ${rising.length}, palyginimas su praeita savaite: ${base ? "yra" : "dar nėra istorijos"}`
+    `[${new Date().toLocaleTimeString("lt-LT")}] Reitingas (${WINDOW_DAYS} d.): ${ranked.length} kūrėjų, naujokų: ${newcomers.length}, kylančių: ${rising.length}, palyginimas su praeita savaite: ${base ? "yra" : "dar nėra istorijos"}`
   );
 }
 
@@ -183,8 +265,8 @@ async function run() {
     await reportRun(prisma, "ranking", true);
   } catch (e) {
     console.error("Reitingo skaičiavimo klaida:", e);
-    await reportRun(prisma, "ranking", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
+    await reportRun(prisma, "ranking", false, String(e));
   }
 }
 

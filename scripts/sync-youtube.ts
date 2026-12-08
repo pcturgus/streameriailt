@@ -1,4 +1,5 @@
 import { reportRun } from "../lib/health";
+import { hoursSince, nextDayStat } from "../lib/stats";
 import { prisma, yt, quotaUsed } from "../lib/youtube";
 
 // YouTube kategorijos ID -> [mūsų kategorija, rodomas pavadinimas]
@@ -11,17 +12,6 @@ const CAT: Record<string, [string, string]> = {
   "17": ["irl", "Sportas"],
 };
 
-// Transliacijos valandų skaičiavimas: pridedame laiką nuo praėjusio patikrinimo, jei kanalas jau buvo gyvas.
-// Jei tarpas per ilgas (workeris praleido paleidimus) arba tai pirmas pastebėjimas, skiriame nedidelį kreditą.
-const GAP_CAP_MS = 20 * 60_000;
-const FIRST_SEEN_CREDIT_H = 5 / 60;
-function hoursSince(prev: { isLive: boolean; updatedAt: Date } | null, nowMs: number): number {
-  if (prev?.isLive) {
-    const d = nowMs - prev.updatedAt.getTime();
-    if (d >= 0 && d <= GAP_CAP_MS) return d / 3_600_000;
-  }
-  return FIRST_SEEN_CREDIT_H;
-}
 
 async function sync() {
   const t0 = Date.now();
@@ -95,21 +85,23 @@ async function sync() {
       tags: (v.snippet.tags ?? []).slice(0, 3),
       startedAt: new Date(v.liveStreamingDetails.actualStartTime),
     };
-    const prevLive = await prisma.liveStream.findUnique({ where: { channelId: ch.id }, select: { isLive: true, updatedAt: true } });
-    const addHours = hoursSince(prevLive, Date.now());
+    const prevLive = await prisma.liveStream.findUnique({ where: { channelId: ch.id }, select: { isLive: true, updatedAt: true, startedAt: true } });
+    const addHours = hoursSince(prevLive, Date.now(), data.startedAt);
     await prisma.liveStream.upsert({ where: { channelId: ch.id }, update: data, create: { channelId: ch.id, ...data } });
 
     const key = { channelId_date: { channelId: ch.id, date: today } };
     const prev = await prisma.channelStat.findUnique({ where: key });
+    const st = nextDayStat(prev, viewers, addHours);
     await prisma.channelStat.upsert({
       where: key,
       update: {
         followers: ch.followers,
-        peakViewers: Math.max(prev?.peakViewers ?? 0, viewers),
-        hoursStreamed: { increment: addHours },
-        avgViewers: Math.round((prev?.avgViewers ?? viewers) * 0.9 + viewers * 0.1),
+        peakViewers: st.peakViewers,
+        hoursStreamed: st.hoursStreamed,
+        viewerHours: st.viewerHours,
+        avgViewers: st.avgViewers,
       },
-      create: { channelId: ch.id, date: today, followers: ch.followers, avgViewers: viewers, peakViewers: viewers, hoursStreamed: addHours },
+      create: { channelId: ch.id, date: today, followers: ch.followers, avgViewers: viewers, peakViewers: viewers, hoursStreamed: addHours, viewerHours: viewers * addHours },
     });
   }
 

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, ThumbsUp, Eye, X, ExternalLink,
-  Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck,
+  Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
 import type { VipSponsor } from "@/lib/vip";
@@ -20,7 +20,7 @@ type Stream = {
 };
 type Rank = {
   id: string; rank: number; score: number; growthPct: number | null; avgViewers: number; hours: number;
-  partAudience: number; partConsistency: number; prevRank: number | null; isNew: boolean; prevAvgViewers: number | null; channel: Channel;
+  partAudience: number; partConsistency: number; prevRank: number | null; isNew: boolean; prevAvgViewers: number | null; altPlatforms: string; channel: Channel;
 };
 type Clip = {
   id: string; title: string; views: number; likes: number; durationSec: number;
@@ -122,9 +122,9 @@ const NAV = [
 export default function Page() {
   const live = useApi<{ totals: { live: number; viewers: number }; streams: Stream[] }>("/api/streams/live");
   const [boardPage, setBoardPage] = useState(1);
-  const [boardTab, setBoardTab] = useState<"all" | "TWITCH" | "KICK" | "YOUTUBE" | "rising">("all");
+  const [boardTab, setBoardTab] = useState<"all" | "TWITCH" | "KICK" | "YOUTUBE" | "rising" | "new">("all");
   const board = useApi<{ period: string | null; items: Rank[]; total: number; page: number; pageSize: number; totalPages: number }>(
-    `/api/leaderboard?page=${boardPage}&tab=${boardTab === "rising" ? "rising" : "main"}&platform=${boardTab === "all" || boardTab === "rising" ? "" : boardTab}`,
+    `/api/leaderboard?page=${boardPage}&tab=${boardTab === "rising" ? "rising" : boardTab === "new" ? "new" : "main"}&platform=${boardTab === "all" || boardTab === "rising" || boardTab === "new" ? "" : boardTab}`,
     300_000
   );
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
@@ -382,18 +382,20 @@ export default function Page() {
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-md mb-2"><Trophy className="w-3.5 h-3.5" />Oficialus Reitingas</div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">TOP Streameriai Lietuvoje</h2>
-                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Atnaujinamas kas valandą."}</p>
+                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą."}</p>
               </div>
               <div className="text-xs text-slate-500 font-medium">Duomenys sinchronizuojami per oficialias API sąsajas</div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex max-w-full overflow-x-auto bg-slate-900 p-1 rounded-lg border border-slate-800 [scrollbar-width:none]">
-                {([["all", "Visi"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
+                {([["all", "Visi"], ["new", "Naujokai"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
                   <button key={k} onClick={() => { setBoardTab(k); setBoardPage(1); }} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all ${boardTab === k ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"}`}>
                     {k === "TWITCH" || k === "KICK" || k === "YOUTUBE" ? (
                       <span className={PLAT[k].text}><Brand p={k} className="w-3.5 h-3.5" /></span>
                     ) : k === "rising" ? (
                       <span className="rise-icon text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /></span>
+                    ) : k === "new" ? (
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                     ) : null}
                     {l}
                   </button>
@@ -412,9 +414,10 @@ export default function Page() {
               </div>
               <div className="divide-y divide-slate-800/80">
                 {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
-                  : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : "Reitingas dar neskaičiuotas"}</div>
+                  : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
                   : board.data.items.map((t, idx) => {
                     const p = t.channel.platform;
+                    const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
                     const row = "flex flex-col items-center text-center text-xs sm:block sm:text-right";
                     const pos = ((board.data?.page ?? 1) - 1) * (board.data?.pageSize ?? 10) + idx + 1;
                     const rk = ["bg-amber-500/20 text-amber-400 border border-amber-500/40", "bg-slate-300/20 text-slate-200 border border-slate-300/40", "bg-amber-700/20 text-amber-500 border border-amber-700/40"][pos - 1] ?? "text-slate-500";
@@ -423,7 +426,7 @@ export default function Page() {
                         <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><VerifiedBadge ch={t.channel} /><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span></div><span className="text-xs text-slate-500">{PLAT[p].label}</span></div>
+                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><VerifiedBadge ch={t.channel} /><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
                         </div>
                         <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Valandos</span><b className="font-semibold">{t.hours ? t.hours.toFixed(1) : "–"}</b></>)}</div>
                         <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
@@ -447,7 +450,19 @@ export default function Page() {
                   })}
               </div>
             </div>
-          
+
+            <details className="mt-4 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs text-slate-400">
+              <summary className="cursor-pointer select-none font-semibold text-slate-300">Kaip skaičiuojamas reitingas?</summary>
+              <ul className="mt-3 space-y-1.5 leading-relaxed">
+                <li><b className="text-indigo-300">Auditorija (40 %)</b> – vidutinis žiūrovų skaičius transliacijos metu (tikras vidurkis pagal laiką).</li>
+                <li><b className="text-indigo-300">Apimtis (25 %)</b> – žiūrovai × transliacijos valandos, t. y. kiek iš viso laiko žmonės praleido žiūrėdami.</li>
+                <li><b className="text-emerald-300">Nuoseklumas (30 %)</b> – kaip reguliariai ir kiek laiko transliuojama. Naujokai vertinami pagal laiką nuo savo pirmos transliacijos, todėl jiems nereikia &bdquo;pasivyti&ldquo; viso mėnesio.</li>
+                <li><b className="text-slate-300">Pikas (5 %)</b> – didžiausias žiūrovų skaičius, bet ne daugiau nei 3 × vidurkio.</li>
+                <li>Tas pats kūrėjas keliose platformose sujungiamas į vieną vietą. Staigūs vienos dienos šuoliai (pvz. raidai) apriboti, kad neapverstų reitingo.</li>
+                <li>Į „Naujokų“ skiltį patenka kūrėjai, prisijungę per pastarąsias 3 savaites, ir ten jiems reikia mažiau transliacijų, kad pasirodytų.</li>
+              </ul>
+            </details>
+
             {board.data && board.data.totalPages > 1 && (
               <Pager
                 page={board.data.page}

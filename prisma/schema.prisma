@@ -93,6 +93,7 @@ model ChannelStat {
   avgViewers    Int      @default(0)
   peakViewers   Int      @default(0)
   hoursStreamed Float    @default(0)
+  viewerHours   Float    @default(0) // žiūrovai × valandos (tiksliam laiko svertiniam vidurkiui)
 
   @@unique([channelId, date])
 }
@@ -113,6 +114,7 @@ model Ranking {
   prevRank        Int?
   isNew           Boolean @default(false)
   prevAvgViewers  Int?
+  altPlatforms    String  @default("") // kitos platformos, kuriose tas pats kūrėjas transliuoja (kableliais)
 
   @@unique([channelId, period])
   @@index([period, rank])

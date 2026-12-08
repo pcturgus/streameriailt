@@ -1,4 +1,5 @@
 import { reportRun } from "../lib/health";
+import { hoursSince, nextDayStat } from "../lib/stats";
 import { PrismaClient } from "@prisma/client";
 import { looksLithuanian } from "../lib/lt";
 
@@ -118,17 +119,6 @@ function categoryOf(game: string): string {
   return "gaming";
 }
 
-// Transliacijos valandų skaičiavimas: pridedame laiką nuo praėjusio patikrinimo, jei kanalas jau buvo gyvas.
-// Jei tarpas per ilgas (workeris praleido paleidimus) arba tai pirmas pastebėjimas, skiriame nedidelį kreditą.
-const GAP_CAP_MS = 20 * 60_000;
-const FIRST_SEEN_CREDIT_H = 5 / 60;
-function hoursSince(prev: { isLive: boolean; updatedAt: Date } | null, nowMs: number): number {
-  if (prev?.isLive) {
-    const d = nowMs - prev.updatedAt.getTime();
-    if (d >= 0 && d <= GAP_CAP_MS) return d / 3_600_000;
-  }
-  return FIRST_SEEN_CREDIT_H;
-}
 
 async function sync() {
   const started = Date.now();
@@ -178,8 +168,8 @@ async function sync() {
       tags: (s.tags ?? []).slice(0, 3),
       startedAt: new Date(s.started_at),
     };
-    const prevLive = await prisma.liveStream.findUnique({ where: { channelId: ch.id }, select: { isLive: true, updatedAt: true } });
-    const addHours = hoursSince(prevLive, Date.now());
+    const prevLive = await prisma.liveStream.findUnique({ where: { channelId: ch.id }, select: { isLive: true, updatedAt: true, startedAt: true } });
+    const addHours = hoursSince(prevLive, Date.now(), data.startedAt);
     await prisma.liveStream.upsert({
       where: { channelId: ch.id },
       update: data,
@@ -188,16 +178,18 @@ async function sync() {
 
     const key = { channelId_date: { channelId: ch.id, date: today } };
     const prev = await prisma.channelStat.findUnique({ where: key });
+    const st = nextDayStat(prev, s.viewer_count, addHours);
     await prisma.channelStat.upsert({
       where: key,
       update: {
-        peakViewers: Math.max(prev?.peakViewers ?? 0, s.viewer_count),
-        hoursStreamed: { increment: addHours },
-        avgViewers: Math.round((prev?.avgViewers ?? s.viewer_count) * 0.9 + s.viewer_count * 0.1),
+        peakViewers: st.peakViewers,
+        hoursStreamed: st.hoursStreamed,
+        viewerHours: st.viewerHours,
+        avgViewers: st.avgViewers,
       },
       create: {
         channelId: ch.id, date: today, followers: ch.followers,
-        avgViewers: s.viewer_count, peakViewers: s.viewer_count, hoursStreamed: addHours,
+        avgViewers: s.viewer_count, peakViewers: s.viewer_count, hoursStreamed: addHours, viewerHours: s.viewer_count * addHours,
       },
     });
   }
