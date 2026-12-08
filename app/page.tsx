@@ -302,6 +302,17 @@ export default function Page() {
           viewers={live.data ? live.data.totals.viewers : null}
           counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
           streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
+          avatars={(() => {
+            const seen = new Set<string>();
+            const out: { key: string; url: string; name: string; platform: Platform }[] = [];
+            for (const x of streams) {
+              const k = identity(x.channel.login);
+              if (!x.channel.avatarUrl || seen.has(k)) continue;
+              seen.add(k);
+              out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform });
+            }
+            return out;
+          })()}
           vipSponsors={vip.data?.sponsors ?? []}
           vipUrl={DISCORD_URL}
         />

@@ -7,6 +7,7 @@ import {
 import type { VipSponsor } from "@/lib/vip";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
+export type LiveAvatar = { key: string; url: string; name: string; platform: Plat };
 export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number };
 
 const BRAND: Record<Plat, string> = {
@@ -105,35 +106,20 @@ function GlassCard({ children, className = "", delay = 0, visible, glow = "rgba(
   );
 }
 
-// Gyvas SVG grafikas iš realių žiūrovų skaičiaus pokyčių (kaupiama naršyklėje, kol puslapis atidarytas)
-function sparkPaths(points: number[]) {
-  const W = 140, H = 34, pad = 4;
-  const pts = points.length >= 2 ? points : [points[0] ?? 0, points[0] ?? 0];
-  const min = Math.min(...pts), max = Math.max(...pts);
-  const span = max - min;
-  const step = W / (pts.length - 1);
-  const line = pts
-    .map((v, i) => {
-      const y = span === 0 ? H / 2 : H - pad - ((v - min) / span) * (H - pad * 2);
-      return `${i === 0 ? "M" : "L"} ${(i * step).toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return { line, area: `${line} L ${W} ${H} L 0 ${H} Z` };
-}
-
 type Props = {
   liveCount: number | null; // unikalių tiesiogiai transliuojančių kūrėjų
   viewers: number | null; // visi tiesioginiai žiūrovai
   counts: { TWITCH: number; KICK: number; YOUTUBE: number };
   streams: HeroStream[];
+  avatars: LiveAvatar[]; // šiuo metu transliuojančių kūrėjų avatarai (po vieną kūrėjui)
   vipSponsors: VipSponsor[];
   vipUrl: string;
 };
 
-export default function HeroBanner({ liveCount, viewers, counts, streams, vipSponsors, vipUrl }: Props) {
+export default function HeroBanner({ liveCount, viewers, counts, streams, avatars, vipSponsors, vipUrl }: Props) {
   const [visible, setVisible] = useState(false);
   const [vipIndex, setVipIndex] = useState(0);
-  const [history, setHistory] = useState<number[]>([]);
+  const [picked, setPicked] = useState<LiveAvatar[]>([]);
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bento = useRef<HTMLDivElement>(null);
@@ -144,11 +130,14 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
     return () => clearTimeout(t);
   }, []);
 
-  // Realūs žiūrovų taškai grafikui
+  // Avatarai: tik šiuo metu transliuojantys. Atsitiktinė imtis perskaičiuojama tik pasikeitus sąrašui.
+  const avKey = avatars.map((a) => a.key).join("|");
   useEffect(() => {
-    if (viewers === null) return;
-    setHistory((h) => [...h, viewers].slice(-24));
-  }, [viewers]);
+    const a = [...avatars];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    setPicked(a.slice(0, 8));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avKey]);
 
   // VIP rotacija kas 10 s (nepriklausomai nuo LIVE / OFFLINE)
   const vipCount = vipSponsors.length;
@@ -357,7 +346,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
 
   const total = counts.TWITCH + counts.KICK + counts.YOUTUBE;
   const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
-  const spark = sparkPaths(history);
 
   // VIP: tikri duomenys iš gyvų transliacijų, jei rėmėjo kanalas šiuo metu transliuoja
   const sponsor = vipCount > 0 ? vipSponsors[vipIndex % vipCount] : null;
@@ -475,6 +463,23 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                   <AnimatedCounter value={liveCount} duration={1300} />
                 </div>
                 <p className="text-sm font-medium text-slate-400">Šiuo metu transliuoja</p>
+                {picked.length > 0 && (
+                  <div aria-hidden="true" className="hb-lane pointer-events-none absolute right-0 top-0 left-11 h-8 overflow-hidden">
+                    {picked.map((a, i) => {
+                      const dur = 18 + (i % 3) * 3;
+                      return (
+                        <span
+                          key={a.key}
+                          className="hb-av"
+                          style={{ ["--dur" as string]: `${dur}s`, ["--del" as string]: `-${((i * dur) / picked.length).toFixed(2)}s` }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={a.url} alt="" referrerPolicy="no-referrer" loading="lazy" className="hb-img h-7 w-7 rounded-full object-cover" style={{ boxShadow: `0 0 0 2px ${PCOLOR[a.platform]}, 0 0 10px ${PCOLOR[a.platform]}66`, ["--bob" as string]: `${i % 2 ? 3 : -3}px` }} />
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </GlassCard>
 
               {/* 2 kortelė */}
@@ -488,18 +493,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                       <AnimatedCounter value={viewers} duration={1700} />
                     </div>
                     <p className="text-sm font-medium text-slate-400">Tiesioginiai Žiūrovai</p>
-                  </div>
-                  <div className="h-10 w-24 shrink-0 sm:w-28" aria-hidden="true">
-                    <svg viewBox="0 0 140 36" className="h-full w-full overflow-visible">
-                      <defs>
-                        <linearGradient id="hbSpark" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#10B981" stopOpacity="0.35" />
-                          <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path d={spark.area} fill="url(#hbSpark)" />
-                      <path d={spark.line} fill="none" stroke="#34D399" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
                   </div>
                 </div>
               </GlassCard>
