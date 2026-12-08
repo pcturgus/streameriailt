@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, ThumbsUp, Eye, X, ExternalLink,
-  Activity, Sparkles, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck,
+  Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
+import { VIP_SPONSORS } from "@/lib/vip";
+import HeroBanner from "./HeroBanner";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
@@ -270,65 +272,14 @@ export default function Page() {
 
       <main className="relative z-10">
         {/* HERO */}
-        <section className="pt-12 pb-12 border-b border-slate-800/40">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />Oficiali Lietuvos Turinio Kūrėjų Platforma
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                Atraskite ir Sekite Lietuvos{" "}
-                <span className="bg-gradient-to-r from-indigo-400 via-violet-300 to-slate-100 bg-clip-text text-transparent">Tiesiogines Transliacijas</span>
-              </h1>
-              <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-xl">
-                Vieninga platforma, sujungianti <strong className="text-slate-200">Twitch</strong>, <strong className="text-slate-200">Kick</strong> ir <strong className="text-slate-200">YouTube</strong> turinio kūrėjus Lietuvoje. Realaus laiko analitika, reitingai ir bendruomenė.
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <a href="#transliacijos" className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition-all">
-                  <Activity className="w-4 h-4" />Žiūrėti Tiesiogiai
-                </a>
-                {!me.data?.user && (
-                  <button onClick={() => setModal("login")} className="px-5 py-2.5 rounded-lg bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-slate-200 font-semibold text-xs flex items-center gap-2 transition-all">
-                    Registruoti Kanalą<ArrowUpRight className="w-4 h-4 text-slate-400" />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="lg:col-span-5 grid grid-cols-2 gap-4">
-              <StatCard
-                tone="indigo"
-                icon={Radio}
-                label="Aktyvūs Streameriai"
-                value={live.data ? new Set(streams.map((x) => identity(x.channel.login))).size : null}
-                split={counts.map(({ p, n }) => ({ p, n }))}
-              />
-              <StatCard
-                tone="emerald"
-                icon={Eye}
-                label="Tiesioginiai Žiūrovai"
-                value={live.data ? live.data.totals.viewers : null}
-                split={(["TWITCH", "KICK", "YOUTUBE"] as Platform[]).map((p) => ({
-                  p,
-                  n: streams.filter((x) => x.channel.platform === p).reduce((a, x) => a + x.viewers, 0),
-                }))}
-              />
-              <div className="col-span-2 p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 sm:backdrop-blur-sm">
-                <div className="text-xs text-slate-400 mb-3 font-medium flex items-center gap-2"><TrendingUp className="w-3.5 h-3.5 text-violet-400" />Gyvai pagal platformas</div>
-                <div className="grid grid-cols-3 gap-3">
-                  {counts.map(({ p, n }) => (
-                    <div key={p} className="flex items-center gap-2.5">
-                      <span className={PLAT[p].text}><Brand p={p} className="w-5 h-5" /></span>
-                      <div>
-                        <div className="text-lg font-bold text-white leading-none">{n}</div>
-                        <div className="text-[11px] text-slate-500 mt-1">{PLAT[p].label}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <HeroBanner
+          liveCount={live.data ? new Set(streams.map((x) => identity(x.channel.login))).size : null}
+          viewers={live.data ? live.data.totals.viewers : null}
+          counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
+          streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
+          vipSponsors={VIP_SPONSORS}
+          vipUrl={DISCORD_URL}
+        />
 
         {/* LIVE */}
         <section id="transliacijos" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -723,70 +674,5 @@ function VerifiedBadge({ ch }: { ch: Channel }) {
     <span title={label} aria-label={label} className="vbadge inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-br from-violet-400 to-indigo-500 text-white shrink-0 shadow-[0_0_8px_rgba(139,92,246,0.6)]">
       <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
     </span>
-  );
-}
-
-const TONES = {
-  indigo: { icon: "text-indigo-300 bg-indigo-500/10 border-indigo-400/30", ring: "bg-indigo-400/40", grad: "from-white to-indigo-300", glow: "rgba(99,102,241,0.32)" },
-  emerald: { icon: "text-emerald-300 bg-emerald-500/10 border-emerald-400/30", ring: "bg-emerald-400/40", grad: "from-white to-emerald-300", glow: "rgba(16,185,129,0.30)" },
-};
-const SEG: Record<Platform, string> = { TWITCH: "bg-[#9146FF]", KICK: "bg-[#53FC18]", YOUTUBE: "bg-[#FF0000]" };
-
-// Skaičius „užsiskaičiuoja“ iki naujos reikšmės
-function CountUp({ value }: { value: number }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let raf = 0;
-    const start = performance.now();
-    const from = n;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 900);
-      setN(Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{fmt(n)}</>;
-}
-
-// Hero statistikos kortelė: gyvas skaičius, platformų pasiskirstymo juosta ir lėti, lengvi efektai
-function StatCard({ tone, icon: Icon, label, value, split }: { tone: "indigo" | "emerald"; icon: typeof Radio; label: string; value: number | null; split: { p: Platform; n: number }[] }) {
-  const t = TONES[tone];
-  const total = split.reduce((a, x) => a + x.n, 0);
-  return (
-    <div className="stat-card group relative overflow-hidden rounded-2xl border border-slate-800/80 bg-gradient-to-br from-slate-900/90 to-slate-900/40 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-700">
-      <span aria-hidden="true" className="stat-glow pointer-events-none absolute -top-10 -right-10 w-40 h-40" style={{ background: `radial-gradient(circle at center, ${t.glow}, transparent 65%)` }} />
-      <span aria-hidden="true" className="stat-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
-      <div className="relative flex items-center justify-between">
-        <div className={`relative w-10 h-10 rounded-xl border flex items-center justify-center ${t.icon}`}>
-          <span aria-hidden="true" className={`stat-ring absolute inset-0 rounded-xl ${t.ring}`} />
-          <Icon className="relative w-[18px] h-[18px]" />
-        </div>
-        <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-red-300/90 bg-red-500/10 border border-red-500/20 rounded-full px-2 py-0.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />LIVE
-        </span>
-      </div>
-      <div className={`relative mt-4 text-4xl font-extrabold tracking-tight tabular-nums bg-gradient-to-b ${t.grad} bg-clip-text text-transparent`}>
-        {value === null ? "–" : <CountUp value={value} />}
-      </div>
-      <div className="relative text-xs text-slate-400 mt-1 font-medium">{label}</div>
-      {total > 0 && (
-        <div className="relative mt-4">
-          <div className="stat-bar flex h-1.5 rounded-full overflow-hidden bg-slate-800/80">
-            {split.filter((x) => x.n > 0).map((x) => (
-              <span key={x.p} className={SEG[x.p]} style={{ width: `${(x.n / total) * 100}%` }} />
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            {split.map((x) => (
-              <span key={x.p} className={`flex items-center gap-1 text-[10px] font-medium ${x.n ? PLAT[x.p].text : "text-slate-600"}`}>
-                <Brand p={x.p} className="w-2.5 h-2.5" />{fmt(x.n)}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
