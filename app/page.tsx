@@ -427,6 +427,7 @@ export default function Page() {
         </section>
 
         {/* CLIPS */}
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
         <section id="klipai" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2"><Film className="w-5 h-5 text-indigo-400" />Populiariausi Savaitės Klipai</h2>

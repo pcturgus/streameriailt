@@ -390,6 +390,8 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
           WebkitMaskImage: "radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)",
         }}
       />
+      {/* Plona skiriamoji linija po bannerio */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       {/* Švelnus perėjimas į puslapio foną (be aštrios ribos) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#0B0F17]" />
       {/* Aurora sferos – tik dideliuose ekranuose (telefonuose didelis blur lėtina) */}
