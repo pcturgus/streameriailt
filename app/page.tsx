@@ -9,6 +9,7 @@ import { EXPIRE_DAYS } from "@/lib/config";
 import type { VipSponsor } from "@/lib/vip";
 import HeroBanner from "./HeroBanner";
 import BadgeRow from "@/components/BadgeSticker";
+import type { BadgeInfo } from "@/lib/badges";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
@@ -17,11 +18,11 @@ type Channel = {
 };
 type Stream = {
   id: string; title: string; game: string; category: string; viewers: number;
-  thumbnailUrl: string | null; tags: string[]; channel: Channel; badges?: string[];
+  thumbnailUrl: string | null; tags: string[]; channel: Channel; badges?: BadgeInfo[];
 };
 type Rank = {
   id: string; rank: number; score: number; growthPct: number | null; avgViewers: number; hours: number;
-  partAudience: number; partConsistency: number; prevRank: number | null; isNew: boolean; prevAvgViewers: number | null; altPlatforms: string; channel: Channel; badges?: string[];
+  partAudience: number; partConsistency: number; prevRank: number | null; isNew: boolean; prevAvgViewers: number | null; altPlatforms: string; channel: Channel;
 };
 type Clip = {
   id: string; title: string; views: number; likes: number; durationSec: number;
@@ -347,7 +348,7 @@ export default function Page() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <h4 className="font-semibold text-white text-[13px] truncate">{s.channel.displayName}</h4>
-                              {s.badges?.length ? <BadgeRow codes={s.badges} w={42} max={2} className="shrink-0" /> : null}
+                              {s.badges?.length ? <BadgeRow items={s.badges} w={42} max={2} className="shrink-0" /> : null}
                             </div>
                             <p className="text-[11px] text-slate-400 truncate">{s.game}</p>
                           </div>
@@ -433,7 +434,7 @@ export default function Page() {
                         <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span>{t.badges?.length ? <BadgeRow codes={t.badges} w={44} max={2} className="shrink-0" /> : null}<span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
+                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
                         </div>
                         <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Valandos</span><b className="font-semibold">{t.hours ? t.hours.toFixed(1) : "–"}</b></>)}</div>
                         <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
@@ -466,7 +467,7 @@ export default function Page() {
                 <li><b className="text-emerald-300">Nuoseklumas (30 %)</b> – kaip reguliariai ir kiek laiko transliuojama. Naujokai vertinami pagal laiką nuo savo pirmos transliacijos, todėl jiems nereikia &bdquo;pasivyti&ldquo; viso mėnesio.</li>
                 <li><b className="text-slate-300">Pikas (5 %)</b> – didžiausias žiūrovų skaičius, bet ne daugiau nei 3 × vidurkio.</li>
                 <li>Tas pats kūrėjas keliose platformose sujungiamas į vieną vietą. Staigūs vienos dienos šuoliai (pvz. raidai) apriboti, kad neapverstų reitingo.</li>
-                <li><b className="text-amber-300">Ženkliukai</b> – apdovanojimai šalia vardo: mėnesio TOP, žiūrovų etapai, transliacijų serijos ir kiti. Užveskite pelę, kad pamatytumėte, už ką jie skirti.</li>
+                <li><b className="text-amber-300">Ženkliukai</b> – apdovanojimai šalia vardo gyvose transliacijose: mėnesio TOP, žiūrovų etapai, transliacijų serijos ir kiti. Užveskite pelę, kad pamatytumėte, už ką jie skirti.</li>
                 <li>Į „Naujokų“ skiltį patenka kūrėjai, prisijungę per pastarąsias 3 savaites, ir ten jiems reikia mažiau transliacijų, kad pasirodytų.</li>
               </ul>
             </details>

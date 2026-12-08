@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { allBadgeCodes, creatorKey } from "@/lib/badgeLookup";
+import { allBadges, creatorKey } from "@/lib/badgeLookup";
 import { BadgeGrid } from "@/components/BadgeSticker";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function ChannelPage({ params }: Props) {
   const ch = await prisma.channel.findUnique({ where: { id }, include: { live: true } });
   if (!ch || ch.status !== "APPROVED") notFound();
 
-  const badgeCodes = await allBadgeCodes(creatorKey(ch));
+  const badgeInfos = await allBadges(creatorKey(ch));
   const now = new Date();
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
   const [stats, rank, rankTotal, clips] = await Promise.all([
@@ -78,7 +78,7 @@ export default async function ChannelPage({ params }: Props) {
           </a>
         </div>
 
-        <BadgeGrid codes={badgeCodes} />
+        <BadgeGrid items={badgeInfos} />
 
         {live && (
           <div className="mt-6 p-4 rounded-xl border border-red-500/30 bg-red-500/5 flex items-center gap-3">
