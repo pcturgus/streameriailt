@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { currentUser } from "@/lib/session";
 import ContactForm from "./ContactForm";
+import MyMessages from "./MyMessages";
 
 export const metadata: Metadata = {
   title: "Kontaktai – Streameriai.Lt",
@@ -23,7 +24,10 @@ export default async function Kontaktai() {
         <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Kontaktai</h1>
         <p className="text-sm text-slate-400 mb-8">Turite klausimą, norite pridėti ar pašalinti kanalą, įsigyti VIP vietą ar pranešti apie klaidą? Parašykite mums ir atsakysime kuo greičiau.</p>
         {user ? (
-          <ContactForm name={user.displayName} />
+          <>
+            <ContactForm name={user.displayName} />
+            <MyMessages />
+          </>
         ) : (
           <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-5">
             <p className="text-sm text-slate-300 mb-1">Kad apsaugotume nuo šlamšto, žinutes gali rašyti tik prisijungę vartotojai.</p>

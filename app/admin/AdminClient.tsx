@@ -697,10 +697,42 @@ function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
 
 /* ================= ŽINUTĖS ================= */
 type Msg = {
-  id: string; category: string; body: string; createdAt: string; readAt: string | null;
+  id: string; category: string; body: string; createdAt: string; readAt: string | null; reply: string | null; repliedAt: string | null;
   user: { id: string; displayName: string; avatarUrl: string | null; providers: string[]; channels: { id: string; displayName: string; platform: Plat }[] };
 };
 const MCAT: Record<string, string> = { channel: "Kanalas", vip: "VIP", bug: "Klaida", other: "Kita" };
+
+function ReplyBox({ m, notify, bump }: { m: Msg; notify: Notify; bump: () => void }) {
+  const [text, setText] = useState(m.reply ?? "");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(!m.reply);
+  async function send() {
+    setBusy(true);
+    const r = await call<{ error?: string }>(`/api/admin/messages/${m.id}`, "PATCH", { reply: text });
+    notify(r.ok, r.ok ? "Atsakymas išsiųstas" : (r.data.error ?? "Nepavyko"));
+    setBusy(false);
+    if (r.ok) { setOpen(false); bump(); }
+  }
+  if (!open && m.reply) {
+    return (
+      <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-2.5">
+        <div className="text-[11px] text-emerald-300">Jūsų atsakymas · {ago(m.repliedAt)}</div>
+        <p className="mt-1 text-sm text-slate-200 whitespace-pre-wrap break-words">{m.reply}</p>
+        <button onClick={() => setOpen(true)} className="mt-1.5 text-[11px] text-slate-400 hover:text-white underline underline-offset-2">Redaguoti atsakymą</button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3">
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Rašykite atsakymą. Vartotojas jį matys svetainėje, puslapyje Kontaktai." className={`${inp} w-full`} />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button disabled={busy || !text.trim()} onClick={send} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50`}>{m.reply ? "Atnaujinti atsakymą" : "Siųsti atsakymą"}</button>
+        {m.reply && <button onClick={() => { setText(m.reply ?? ""); setOpen(false); }} className="text-[11px] text-slate-400 hover:text-white">Atšaukti</button>}
+        <span className="ml-auto text-[11px] text-slate-500 tabular-nums">{text.length} / 2000</span>
+      </div>
+    </div>
+  );
+}
 
 function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   const [q, setQ] = useState("");
@@ -755,6 +787,7 @@ function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
                   </div>
                 )}
                 <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{m.body}</p>
+                <ReplyBox key={m.id + (m.repliedAt ?? "")} m={m} notify={notify} bump={bump} />
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                   <button onClick={() => mark(m, !m.readAt)} className={m.readAt ? small : `${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>{m.readAt ? "Pažymėti neperskaityta" : "✓ Perskaityta"}</button>
                   <button onClick={() => copy(m)} className={small}>Kopijuoti tekstą</button>

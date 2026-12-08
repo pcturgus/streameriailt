@@ -37,7 +37,7 @@ export default function ContactForm({ name }: { name: string }) {
     return (
       <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-5">
         <p className="text-sm font-semibold text-emerald-300">Žinutė išsiųsta</p>
-        <p className="text-xs text-slate-300 mt-1">Ačiū, {name}. Susisieksime per platformą, su kuria prisijungėte, arba atsakysime Discord.</p>
+        <p className="text-xs text-slate-300 mt-1">Ačiū, {name}. Atsakymą pamatysite šiame puslapyje, skiltyje „Jūsų žinutės“, o svetainės viršuje atsiras ženkliukas.</p>
         <button onClick={() => setDone(false)} className="mt-4 text-xs text-indigo-300 hover:text-indigo-200 underline underline-offset-2">Rašyti dar vieną</button>
       </div>
     );

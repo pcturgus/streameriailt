@@ -248,6 +248,9 @@ model ContactMessage {
   body      String
   createdAt DateTime  @default(now())
   readAt    DateTime?
+  reply       String? // administratoriaus atsakymas, rodomas vartotojui svetainėje
+  repliedAt   DateTime?
+  replySeenAt DateTime? // kada vartotojas pamatė atsakymą
 
   @@index([createdAt])
   @@index([userId, createdAt])

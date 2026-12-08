@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     unread, total, page, totalPages: Math.max(1, Math.ceil(total / PAGE)),
     items: rows.map((m) => ({
-      id: m.id, category: m.category, body: m.body, createdAt: m.createdAt, readAt: m.readAt,
+      id: m.id, category: m.category, body: m.body, createdAt: m.createdAt, readAt: m.readAt, reply: m.reply, repliedAt: m.repliedAt,
       user: { id: m.user.id, displayName: m.user.displayName, avatarUrl: m.user.avatarUrl, providers: m.user.accounts.map((a) => a.provider), channels: m.user.channels },
     })),
   });
