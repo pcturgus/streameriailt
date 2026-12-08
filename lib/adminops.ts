@@ -14,6 +14,24 @@ export const adminInclude = {
   owner: { select: { displayName: true } },
 } satisfies Prisma.ChannelInclude;
 
+// Suvestiniai skaičiai kešuojami 30 s, kad kiekvienas kanalų sąrašo puslapis nekeltų papildomų užklausų
+export type Counts = { active: number; removed: number; blocked: number; live: number; users: number; new24h: number };
+let countsCache: { at: number; v: Counts } | null = null;
+export function clearCounts() { countsCache = null; }
+export async function getCounts(): Promise<Counts> {
+  if (countsCache && Date.now() - countsCache.at < 30_000) return countsCache.v;
+  const [grouped, live, users, new24h] = await Promise.all([
+    prisma.channel.groupBy({ by: ["status"], _count: true }),
+    prisma.liveStream.count({ where: { isLive: true, channel: { status: "APPROVED" } } }),
+    prisma.user.count(),
+    prisma.channel.count({ where: { createdAt: { gte: new Date(Date.now() - 86_400_000) } } }),
+  ]);
+  const c = (s: string) => grouped.find((g) => g.status === s)?._count ?? 0;
+  const v = { active: c("APPROVED"), removed: c("EXPIRED"), blocked: c("REJECTED"), live, users, new24h };
+  countsCache = { at: Date.now(), v };
+  return v;
+}
+
 export type ChWithExtras = Prisma.ChannelGetPayload<{ include: typeof adminInclude }>;
 
 // Kiek dienų liko iki automatinio pašalinimo (pagal paskutinį aktyvumą arba aktyvavimo datą)
@@ -42,6 +60,8 @@ export function toAdminItem(c: ChWithExtras) {
     daysLeft: c.status === "APPROVED" ? daysLeftFor(c.activatedAt, lastLive) : null,
     ownerName: c.owner?.displayName ?? null,
     adminNote: c.adminNote,
+    removedReason: c.removedReason,
+    removedAt: c.removedAt,
   };
 }
 
@@ -87,7 +107,7 @@ export async function addChannelAdmin(input: string, fallback: Platform | null):
       update: {
         login: ch.login, displayName: ch.displayName, avatarUrl: ch.avatarUrl, url: ch.url,
         ...(ch.followers ? { followers: ch.followers } : {}),
-        status: "APPROVED", activatedAt: new Date(),
+        status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null,
       },
       create: {
         platform: ch.platform, platformId: ch.platformId, login: ch.login, displayName: ch.displayName,

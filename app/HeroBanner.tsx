@@ -574,12 +574,21 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, vipSpo
                     <div className="relative z-10 flex items-end justify-between gap-4">
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-[#0B0E17] text-sm font-bold text-white shadow-[0_0_16px_rgba(251,191,36,0.3)]">
-                          {sponsor.displayName.slice(0, 2).toUpperCase()}
+                          {sponsor.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={sponsor.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" />
+                          ) : (
+                            sponsor.displayName.slice(0, 2).toUpperCase()
+                          )}
                           <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0E17] ${vipLive ? "" : "opacity-45"}`} style={{ backgroundColor: vipColor }} />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
+                            {sponsor.url ? (
+                              <a href={sponsor.url} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-white hover:text-amber-200 sm:text-base">{sponsor.displayName}</a>
+                            ) : (
+                              <span className="truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
+                            )}
                             <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ backgroundColor: `${vipColor}25`, color: vipColor }}>
                               <Brand p={sponsor.platform} className="h-2.5 w-2.5" />
                               <span>{PLABEL[sponsor.platform]}</span>

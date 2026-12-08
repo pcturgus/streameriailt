@@ -6,7 +6,7 @@ import {
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
-import { VIP_SPONSORS } from "@/lib/vip";
+import type { VipSponsor } from "@/lib/vip";
 import HeroBanner from "./HeroBanner";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
@@ -128,6 +128,7 @@ export default function Page() {
     300_000
   );
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
+  const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null }>("/api/auth/me", 300_000);
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
@@ -277,7 +278,7 @@ export default function Page() {
           viewers={live.data ? live.data.totals.viewers : null}
           counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
           streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
-          vipSponsors={VIP_SPONSORS}
+          vipSponsors={vip.data?.sponsors ?? []}
           vipUrl={DISCORD_URL}
         />
 

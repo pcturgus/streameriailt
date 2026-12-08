@@ -1,5 +1,6 @@
 import { prisma, yt, quotaUsed } from "../lib/youtube";
 import { looksLithuanian } from "../lib/lt";
+import { reportRun } from "../lib/health";
 
 // ===== Nustatymai =====
 const QUERIES = ["lietuviškai", "tiesiogiai Lietuva"]; // kiekviena paieška kainuoja 100 YouTube kvotos vienetų
@@ -21,6 +22,7 @@ async function main() {
   });
   if (existingCount >= MAX_YT_CHANNELS) {
     console.log(`YouTube kanalų jau ${existingCount} (riba ${MAX_YT_CHANNELS}) – naujų neieškome, kad nepritrūktų dienos kvotos`);
+    await reportRun(prisma, "discover-youtube", true, "riba pasiekta, paieška praleista");
     await prisma.$disconnect();
     return;
   }
@@ -77,10 +79,12 @@ async function main() {
   }
 
   console.log(`[${new Date().toLocaleTimeString("lt-LT")}] YouTube paieška: rasta ${ids.length}, naujų ${fresh.length}, pridėta ${added}, kvota ~${quotaUsed - q0}`);
+  await reportRun(prisma, "discover-youtube", true, `rasta ${ids.length}, pridėta ${added}`);
   await prisma.$disconnect();
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error("YouTube paieškos klaida:", e);
   process.exitCode = 1;
+  await reportRun(prisma, "discover-youtube", false, String(e));
 });

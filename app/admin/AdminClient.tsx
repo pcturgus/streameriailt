@@ -8,13 +8,18 @@ type Ch = {
   id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string;
   status: Status; verified: boolean; platformVerified: boolean; followers: number; createdAt: string; activatedAt: string;
   lastLive: string | null; isLive: boolean; daysLeft: number | null; ownerName: string | null; adminNote: string | null;
+  removedReason: string | null; removedAt: string | null;
 };
 type Counts = { active: number; removed: number; blocked: number; live: number; users: number; new24h: number };
 type ListData = { items: Ch[]; total: number; page: number; totalPages: number; counts: Counts };
+type Health = { job: string; label: string; status: "ok" | "stale" | "error" | "never"; lastRunAt: string | null; lastOkAt: string | null; lastError: string | null; note: string | null; every: number };
 type Overview = {
   counts: Counts; expiring: Ch[]; newest: Ch[]; rankingDate: string | null;
-  sync: { platform: Plat; live: number; lastSeen: string | null; channels: number }[];
+  health: Health[];
+  platforms: { platform: Plat; live: number; channels: number }[];
+  series: { date: string; active: number; hours: number; viewers: number; newChannels: number }[];
 };
+type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
 type Detail = {
   channel: Ch & { platformId: string; language: string };
   liveTitle: string | null; rank: number | null; rankTotal: number; score: number | null;
@@ -24,11 +29,11 @@ type Clip = {
   id: string; title: string; views: number; hidden: boolean; thumbnailUrl: string | null; embedUrl: string | null;
   durationSec: number; createdAt: string; platform: Plat; platformId: string; channelName: string; channelUrl: string; channelLogin: string;
 };
-type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAdmin: boolean; createdAt: string; providers: string[]; channels: { id: string; displayName: string; platform: Plat; status: Status }[] };
+type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAdmin: boolean; blockedAt: string | null; createdAt: string; providers: string[]; channels: { id: string; displayName: string; platform: Plat; status: Status }[] };
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
 type Shared = { refreshKey: number; notify: Notify; bump: () => void; openDrawer: (id: string) => void };
-type Tab = "overview" | "channels" | "clips" | "users" | "logs";
+type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "logs";
 
 const PL: Record<Plat, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" };
 const PC: Record<Plat, string> = { TWITCH: "text-purple-400", KICK: "text-emerald-400", YOUTUBE: "text-red-400" };
@@ -51,6 +56,10 @@ function ago(iso: string | null): string {
   if (h < 24) return `prieš ${h} val.`;
   return `prieš ${Math.floor(h / 24)} d.`;
 }
+const REASON: Record<string, string> = {
+  AUTO: "automatiškai (per ilgai netransliavo)", ADMIN: "pašalino administratorius",
+  BLOCKED: "užblokavo administratorius", CLEANUP: "išvalyta (ne žaidimų kategorija)",
+};
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("lt-LT") : "–");
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -99,6 +108,33 @@ function Pg({ page, totalPages, total, set }: { page: number; totalPages: number
 }
 
 /* ================= APŽVALGA ================= */
+const HS = {
+  ok: { dot: "bg-emerald-400", text: "text-emerald-300", label: "Veikia" },
+  error: { dot: "bg-red-400", text: "text-red-300", label: "Paskutinis paleidimas nepavyko" },
+  stale: { dot: "bg-amber-400", text: "text-amber-300", label: "Seniai nepasileido" },
+  never: { dot: "bg-slate-500", text: "text-slate-400", label: "Dar nepasileido" },
+} as const;
+
+// Paprasta stulpelinė diagrama (be bibliotekų)
+function Bars({ title, unit, color, data }: { title: string; unit: string; color: string; data: { label: string; v: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.v));
+  const last = data[data.length - 1]?.v ?? 0;
+  return (
+    <div className="rounded-lg bg-slate-950/50 border border-slate-800 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="text-[11px] font-semibold text-slate-300">{title}</div>
+        <div className="text-[11px] text-slate-500">šiandien: <span className="text-slate-200 font-semibold">{fmt(last)}</span></div>
+      </div>
+      <div className="mt-2 flex items-end gap-[3px] h-16" role="img" aria-label={title}>
+        {data.map((d) => (
+          <div key={d.label} title={`${d.label}: ${fmt(d.v)} ${unit}`} className="flex-1 rounded-sm min-h-[2px]" style={{ height: `${Math.max(3, (d.v / max) * 100)}%`, backgroundColor: color, opacity: d.v ? 0.9 : 0.25 }} />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-slate-600"><span>{data[0]?.label.slice(5)}</span><span>{data[data.length - 1]?.label.slice(5)}</span></div>
+    </div>
+  );
+}
+
 function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
   const [d, setD] = useState<Overview | null>(null);
   useEffect(() => { call<Overview>("/api/admin/overview").then((r) => r.ok && setD(r.data)); }, [refreshKey]);
@@ -113,8 +149,20 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
     ["Aktyvūs kanalai", d.counts.active], ["Gyvai dabar", d.counts.live], ["Nauji per 24 val.", d.counts.new24h],
     ["Pašalinti", d.counts.removed], ["Užblokuoti", d.counts.blocked], ["Vartotojai", d.counts.users],
   ];
+  const bad = d.health.filter((h) => h.status !== "ok");
+  const serie = (k: "active" | "hours" | "viewers" | "newChannels") => d.series.map((x) => ({ label: x.date, v: x[k] }));
   return (
     <div className="space-y-6">
+      {bad.length > 0 && (
+        <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-4">
+          <div className="text-sm font-semibold text-red-200">Dėmesio: {bad.length} {bad.length === 1 ? "fono darbas neveikia" : "fono darbai neveikia"} kaip turėtų</div>
+          <ul className="mt-1.5 space-y-0.5 text-xs text-red-200/90">
+            {bad.map((h) => <li key={h.job}>• {h.label}: {HS[h.status].label.toLowerCase()}{h.lastRunAt ? ` (paskutinį kartą ${ago(h.lastRunAt)})` : ""}</li>)}
+          </ul>
+          <p className="mt-2 text-[11px] text-red-200/70">Patikrinkite GitHub → Actions ir cron-job.org. Jei darbai niekada nebuvo paleisti po atnaujinimo, palaukite kelias minutes.</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {cards.map(([l, v]) => (
           <div key={l} className={`${card} p-4`}><div className="text-2xl font-bold text-white">{fmt(v)}</div><div className="text-[11px] text-slate-400 mt-0.5">{l}</div></div>
@@ -122,22 +170,34 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
       </div>
 
       <div className={`${card} p-4`}>
-        <h3 className="text-sm font-semibold text-white mb-1">Sinchronizacijos būklė</h3>
-        <p className="text-[11px] text-slate-500 mb-3">Rodo, kada paskutinį kartą buvo atnaujintas bent vienas gyvas kanalas. Jei platformoje niekas nestreamina, laikas natūraliai „sensta“.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {d.sync.map((s) => {
-            const mins = s.lastSeen ? (Date.now() - Date.parse(s.lastSeen)) / 60_000 : Infinity;
-            const dot = s.live === 0 ? "bg-slate-500" : mins < 30 ? "bg-emerald-400" : mins < 120 ? "bg-amber-400" : "bg-red-400";
-            return (
-              <div key={s.platform} className="rounded-lg bg-slate-950/50 border border-slate-800 p-3">
-                <div className={`flex items-center gap-2 text-xs font-semibold ${PC[s.platform]}`}><span className={`w-2 h-2 rounded-full ${dot}`} />{PL[s.platform]}</div>
-                <div className="text-[11px] text-slate-400 mt-1.5">Gyvai: {s.live} · stebima kanalų: {s.channels}</div>
-                <div className="text-[11px] text-slate-500">Atnaujinta: {s.live ? ago(s.lastSeen) : "nėra gyvų"}</div>
-              </div>
-            );
-          })}
+        <h3 className="text-sm font-semibold text-white mb-1">Augimas per 14 dienų</h3>
+        <p className="text-[11px] text-slate-500 mb-3">Duomenys iš dienos statistikos. „Žiūrovų suma“ – visų kanalų vidutinių žiūrovų suma per dieną (apytikslė bendra auditorija).</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Bars title="Aktyvūs kanalai" unit="kan." color="#818CF8" data={serie("active")} />
+          <Bars title="Žiūrovų suma (vid.)" unit="žiūr." color="#34D399" data={serie("viewers")} />
+          <Bars title="Transliuota valandų" unit="val." color="#38BDF8" data={serie("hours")} />
+          <Bars title="Nauji kanalai" unit="kan." color="#FBBF24" data={serie("newChannels")} />
         </div>
-        <p className="text-[11px] text-slate-500 mt-3">Reitingas paskutinį kartą perskaičiuotas: {day(d.rankingDate)}</p>
+      </div>
+
+      <div className={`${card} p-4`}>
+        <h3 className="text-sm font-semibold text-white mb-1">Fono darbų būklė</h3>
+        <p className="text-[11px] text-slate-500 mb-3">Kiekvienas darbas užsirašo, kada paskutinį kartą pasileido ir ar pavyko. Raudona – nepavyko, geltona – seniai nepasileido.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {d.health.map((h) => (
+            <div key={h.job} className="rounded-lg bg-slate-950/50 border border-slate-800 p-3">
+              <div className={`flex items-center gap-2 text-xs font-semibold ${HS[h.status].text}`}><span className={`w-2 h-2 rounded-full ${HS[h.status].dot}`} />{h.label}</div>
+              <div className="text-[11px] text-slate-400 mt-1.5">{HS[h.status].label}</div>
+              <div className="text-[11px] text-slate-500">Paskutinį kartą pavyko: {ago(h.lastOkAt)}</div>
+              {h.note && <div className="text-[11px] text-slate-600 truncate" title={h.note}>{h.note}</div>}
+              {h.lastError && <div className="text-[11px] text-red-300/80 truncate" title={h.lastError}>Klaida: {h.lastError}</div>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-500">
+          {d.platforms.map((p) => <span key={p.platform} className={PC[p.platform]}>{PL[p.platform]}: gyvai {p.live} · stebima {p.channels}</span>)}
+        </div>
+        <p className="text-[11px] text-slate-500 mt-2">Reitingas paskutinį kartą perskaičiuotas: {day(d.rankingDate)}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -444,8 +504,91 @@ function ClipsTab({ refreshKey, notify }: Shared) {
   );
 }
 
+/* ================= VIP ================= */
+const VS = {
+  active: { label: "Aktyvus", cls: "bg-amber-500/10 text-amber-300 border-amber-500/30" },
+  scheduled: { label: "Suplanuotas", cls: "bg-sky-500/10 text-sky-300 border-sky-500/30" },
+  expired: { label: "Pasibaigęs", cls: "bg-slate-500/10 text-slate-400 border-slate-500/30" },
+} as const;
+const ymd = (iso: string) => new Date(iso).toLocaleDateString("lt-LT");
+
+function VipTab({ refreshKey, notify, bump }: Shared) {
+  const [items, setItems] = useState<VipRow[] | null>(null);
+  const [input, setInput] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [days, setDays] = useState("30");
+  const [startsAt, setStartsAt] = useState("");
+  const [title, setTitle] = useState("");
+  const [game, setGame] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { call<{ items: VipRow[] }>("/api/admin/vip").then((r) => r.ok && setItems(r.data.items)); }, [refreshKey]);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const r = await call<{ error?: string }>("/api/admin/vip", "POST", { input, platform, days: Number(days), startsAt: startsAt || undefined, title, game });
+    setBusy(false);
+    notify(r.ok, r.ok ? "VIP rėmėjas pridėtas" : (r.data.error ?? "Nepavyko pridėti"));
+    if (r.ok) { setInput(""); setTitle(""); setGame(""); setStartsAt(""); bump(); }
+  }
+  async function patch(id: string, body: object, okText: string) {
+    const r = await call<{ error?: string }>(`/api/admin/vip/${id}`, "PATCH", body);
+    notify(r.ok, r.ok ? okText : (r.data.error ?? "Nepavyko"));
+    bump();
+  }
+  async function del(v: VipRow) {
+    if (!confirm(`Ištrinti rėmėją ${v.displayName}?`)) return;
+    const r = await call(`/api/admin/vip/${v.id}`, "DELETE");
+    notify(r.ok, r.ok ? "Ištrinta" : "Nepavyko");
+    bump();
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={add} className={`${card} p-4`}>
+        <div className="text-sm font-semibold text-white mb-1">Pridėti VIP rėmėją</div>
+        <p className="text-[11px] text-slate-500 mb-3">Rėmėjas rodomas pagrindiniame baneryje nuo pradžios datos iki pabaigos ir pats išsijungia. Vardas ir nuotrauka paimami iš platformos.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Nuoroda ar vardas (pvz. https://twitch.tv/vardas)" className={`${inp} sm:col-span-2`} />
+          <select value={platform} onChange={(e) => setPlatform(e.target.value)} className={inp} aria-label="Platforma paprastam vardui">
+            <option value="">Platforma pagal nuorodą</option><option value="TWITCH">Paprastas vardas: Twitch</option><option value="KICK">Paprastas vardas: Kick</option><option value="YOUTUBE">Paprastas vardas: YouTube</option>
+          </select>
+          <div className="flex gap-2">
+            <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" placeholder="Dienų" aria-label="Trukmė dienomis" className={`${inp} w-24`} />
+            <input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} aria-label="Pradžios data (tuščia = nuo dabar)" className={`${inp} flex-1`} />
+          </div>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Tekstas, kai kanalas offline (nebūtina)" className={inp} />
+          <input value={game} onChange={(e) => setGame(e.target.value)} maxLength={80} placeholder="Žaidimas / kategorija offline (nebūtina)" className={inp} />
+        </div>
+        <button disabled={busy || !input.trim()} className="mt-3 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Pridedama..." : "Pridėti"}</button>
+      </form>
+
+      <div className={`${card} divide-y divide-slate-800/80`}>
+        {!items ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">VIP rėmėjų dar nėra – svetainėje rodoma „VIP vieta laisva“.</div> : items.map((v) => (
+          <div key={v.id} className="p-3 flex flex-wrap items-center gap-3">
+            <Avatar c={v} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-white truncate">{v.displayName}</span>
+                <span className={`text-[11px] ${PC[v.platform]}`}>{PL[v.platform]}</span>
+                <span className={`px-2 py-0.5 rounded-md border text-[11px] ${VS[v.state].cls}`}>{VS[v.state].label}</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">{ymd(v.startsAt)} – {ymd(v.endsAt)}{v.title ? ` · ${v.title}` : ""}</div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => patch(v.id, { action: "extend", days: 30 }, "Pratęsta 30 d.")} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>+30 d.</button>
+              {v.state !== "expired" && <button onClick={() => patch(v.id, { action: "end" }, "Užbaigta")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Užbaigti dabar</button>}
+              <button onClick={() => del(v)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ================= VARTOTOJAI ================= */
-function UsersTab({ refreshKey, openDrawer }: Shared) {
+function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: UserRow[]; total: number; page: number; totalPages: number } | null>(null);
@@ -454,15 +597,36 @@ function UsersTab({ refreshKey, openDrawer }: Shared) {
     if (r.ok) setD(r.data);
   }, [page, q]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
+
+  async function toggleBlock(u: UserRow) {
+    const block = !u.blockedAt;
+    if (block && !confirm(`Užblokuoti vartotoją ${u.displayName}? Jis nebegalės prisijungti (jo kanalai nekeičiami).`)) return;
+    const r = await call<{ error?: string }>(`/api/admin/users/${u.id}`, "PATCH", { action: block ? "block" : "unblock" });
+    notify(r.ok, r.ok ? (block ? "Užblokuota" : "Atblokuota") : (r.data.error ?? "Nepavyko"));
+    bump();
+  }
+  async function remove(u: UserRow) {
+    if (!confirm(`IŠTRINTI paskyrą ${u.displayName}? Šio veiksmo atšaukti negalima.`)) return;
+    let withChannels = false;
+    if (u.channels.length > 0) withChannels = confirm(`Vartotojas turi ${u.channels.length} kan.\n\nOK – ištrinti ir kanalus su visa statistika.\nAtšaukti – kanalai liks kataloge be savininko.`);
+    const r = await call<{ error?: string }>(`/api/admin/users/${u.id}${withChannels ? "?channels=1" : ""}`, "DELETE");
+    notify(r.ok, r.ok ? "Paskyra ištrinta" : (r.data.error ?? "Nepavyko"));
+    bump();
+  }
+
   return (
     <div className="space-y-3">
       <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti vartotojo..." className={`${inp} w-full sm:w-72`} />
       <div className={`${card} divide-y divide-slate-800/80`}>
         {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Vartotojų nerasta</div> : d.items.map((u) => (
-          <div key={u.id} className="flex items-center gap-3 p-3">
+          <div key={u.id} className="flex flex-wrap items-center gap-3 p-3">
             <Avatar c={u} />
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white truncate">{u.displayName}{u.isAdmin && <span className="ml-2 text-[10px] text-indigo-300 border border-indigo-500/40 rounded px-1.5 py-0.5">ADMIN</span>}</div>
+              <div className="text-xs font-semibold text-white truncate">
+                {u.displayName}
+                {u.isAdmin && <span className="ml-2 text-[10px] text-indigo-300 border border-indigo-500/40 rounded px-1.5 py-0.5">ADMIN</span>}
+                {u.blockedAt && <span className="ml-2 text-[10px] text-red-300 border border-red-500/40 rounded px-1.5 py-0.5">UŽBLOKUOTAS</span>}
+              </div>
               <div className="text-[11px] text-slate-500">Prisijungė su: {u.providers.join(", ") || "–"} · {day(u.createdAt)}</div>
               {u.channels.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1.5">
@@ -470,6 +634,12 @@ function UsersTab({ refreshKey, openDrawer }: Shared) {
                 </div>
               )}
             </div>
+            {!u.isAdmin && (
+              <div className="flex gap-1.5">
+                <button onClick={() => toggleBlock(u)} className={`${btn} ${u.blockedAt ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"}`}>{u.blockedAt ? "Atblokuoti" : "Blokuoti"}</button>
+                <button onClick={() => remove(u)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti</button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -480,18 +650,38 @@ function UsersTab({ refreshKey, openDrawer }: Shared) {
 
 /* ================= ŽURNALAS ================= */
 function LogsTab({ refreshKey }: Shared) {
-  const [items, setItems] = useState<LogRow[] | null>(null);
-  useEffect(() => { call<{ items: LogRow[] }>("/api/admin/logs").then((r) => r.ok && setItems(r.data.items)); }, [refreshKey]);
+  const [q, setQ] = useState("");
+  const [action, setAction] = useState("");
+  const [page, setPage] = useState(1);
+  const [d, setD] = useState<{ items: LogRow[]; total: number; page: number; totalPages: number; actions: string[] } | null>(null);
+  const load = useCallback(async () => {
+    const p = new URLSearchParams({ page: String(page) });
+    if (q) p.set("q", q);
+    if (action) p.set("action", action);
+    const r = await call<NonNullable<typeof d>>(`/api/admin/logs?${p}`);
+    if (r.ok) setD(r.data);
+  }, [page, q, action]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
   return (
-    <div className={`${card} divide-y divide-slate-800/80`}>
-      {!items ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Veiksmų dar nėra</div> : items.map((l) => (
-        <div key={l.id} className="px-4 py-2.5 text-xs flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="text-slate-500 w-28 shrink-0">{ago(l.createdAt)}</span>
-          <span className="font-semibold text-white">{l.action}</span>
-          <span className="text-slate-400 min-w-0 truncate">{l.target}</span>
-          <span className="text-slate-600 ml-auto">{l.adminName}</span>
-        </div>
-      ))}
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti (kanalas, adminas, veiksmas)..." className={`${inp} flex-1 min-w-44`} />
+        <select value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} className={inp} aria-label="Veiksmo tipas">
+          <option value="">Visi veiksmai</option>
+          {(d?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </div>
+      <div className={`${card} divide-y divide-slate-800/80`}>
+        {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Įrašų nerasta</div> : d.items.map((l) => (
+          <div key={l.id} className="px-4 py-2.5 text-xs flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span className="text-slate-500 w-28 shrink-0" title={new Date(l.createdAt).toLocaleString("lt-LT")}>{ago(l.createdAt)}</span>
+            <span className="font-semibold text-white">{l.action}</span>
+            <span className="text-slate-400 min-w-0 truncate">{l.target}</span>
+            <span className="text-slate-600 ml-auto">{l.adminName}</span>
+          </div>
+        ))}
+      </div>
+      {d && <Pg page={d.page} totalPages={d.totalPages} total={d.total} set={setPage} />}
     </div>
   );
 }
@@ -561,6 +751,7 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
               {row("Pridėtas", day(c.createdAt))}
               {row("Aktyvuotas", day(c.activatedAt))}
               {row("Pašalinimas po", c.daysLeft === null ? "–" : `${Math.max(0, c.daysLeft)} d.`)}
+              {c.status !== "APPROVED" && c.removedReason && row("Pašalinimo priežastis", `${REASON[c.removedReason] ?? c.removedReason}${c.removedAt ? ` · ${day(c.removedAt)}` : ""}`)}
               {row("Savininkas", c.ownerName ?? "neprisijungęs")}
               {row("Kalba", c.language)}
               {row("Platformos patvirtinimas", c.platformVerified ? "Taip" : "Ne")}
@@ -607,7 +798,7 @@ export default function AdminClient({ name }: { name: string }) {
   const closeDrawer = useCallback(() => setDrawer(null), []);
   const shared: Shared = { refreshKey, notify, bump, openDrawer: setDrawer };
 
-  const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["users", "Vartotojai"], ["logs", "Žurnalas"]];
+  const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["vip", "VIP"], ["users", "Vartotojai"], ["logs", "Žurnalas"]];
   return (
     <main className="min-h-screen bg-[#0B0F17] text-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
@@ -631,6 +822,7 @@ export default function AdminClient({ name }: { name: string }) {
         {tab === "overview" && <OverviewTab {...shared} />}
         {tab === "channels" && <ChannelsTab {...shared} />}
         {tab === "clips" && <ClipsTab {...shared} />}
+        {tab === "vip" && <VipTab {...shared} />}
         {tab === "users" && <UsersTab {...shared} />}
         {tab === "logs" && <LogsTab {...shared} />}
       </div>

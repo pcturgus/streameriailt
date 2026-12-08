@@ -27,6 +27,7 @@ model User {
   displayName String
   avatarUrl   String?
   isAdmin     Boolean   @default(false)
+  blockedAt   DateTime? // užblokuotas vartotojas negali prisijungti
   createdAt   DateTime  @default(now())
   channels    Channel[]
   accounts    Account[]
@@ -48,6 +49,8 @@ model Channel {
   followers   Int           @default(0)
   activatedAt DateTime      @default(now())
   adminNote   String?
+  removedReason String? // AUTO | ADMIN | BLOCKED | CLEANUP
+  removedAt   DateTime?
   ownerId     String?
   owner       User?         @relation(fields: [ownerId], references: [id])
   createdAt   DateTime      @default(now())
@@ -181,4 +184,30 @@ model AdminLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// Fono darbų (workerių) paskutinio paleidimo būsena – rodoma admin apžvalgoje
+model SyncStatus {
+  job       String    @id // twitch | kick | youtube | discover-youtube | clips | ranking | expire
+  lastRunAt DateTime
+  lastOkAt  DateTime?
+  lastError String?
+  note      String?
+}
+
+// VIP rėmėjai, rodomi pagrindiniame baneryje (pradžia ir pabaiga valdomos admin skiltyje)
+model VipSponsor {
+  id          String   @id @default(cuid())
+  platform    Platform
+  login       String
+  displayName String
+  avatarUrl   String?
+  url         String?
+  title       String? // rodoma, kai kanalas offline
+  game        String?
+  startsAt    DateTime @default(now())
+  endsAt      DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([startsAt, endsAt])
 }

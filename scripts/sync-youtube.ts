@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { prisma, yt, quotaUsed } from "../lib/youtube";
 
 // YouTube kategorijos ID -> [mūsų kategorija, rodomas pavadinimas]
@@ -126,8 +127,10 @@ async function sync() {
 async function run() {
   try {
     await sync();
+    await reportRun(prisma, "youtube", true);
   } catch (e) {
     console.error("Sinchronizacijos klaida:", e);
+    await reportRun(prisma, "youtube", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

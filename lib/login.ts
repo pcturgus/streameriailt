@@ -39,6 +39,9 @@ export async function finishLogin(o: Opts) {
         },
       });
 
+  // Užblokuotas vartotojas: sesijos nesukuriame ir kanalo neliečiame
+  if (user.blockedAt) return user;
+
   if (!account) {
     const nm = o.displayName, pv = o.provider;
     after(() => notifyDiscord(`👤 Naujas vartotojas (${pv}): **${nm}**`));
@@ -58,7 +61,7 @@ export async function finishLogin(o: Opts) {
       update: {
         ownerId: user.id, verified: true, login: c.login, displayName, avatarUrl, url: c.url,
         ...(c.followers !== undefined ? { followers: c.followers } : {}),
-        ...(reactivate ? { status: "APPROVED", activatedAt: new Date() } : {}),
+        ...(reactivate ? { status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null } : {}),
       },
       create: {
         platform: c.platform, platformId: c.platformId, login: c.login, displayName, avatarUrl,

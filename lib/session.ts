@@ -45,7 +45,9 @@ export async function clearSession() {
 export async function currentUser() {
   const uid = readToken((await cookies()).get(NAME)?.value);
   if (!uid) return null;
-  return prisma.user.findUnique({ where: { id: uid }, select: { id: true, displayName: true, avatarUrl: true, isAdmin: true } });
+  const u = await prisma.user.findUnique({ where: { id: uid }, select: { id: true, displayName: true, avatarUrl: true, isAdmin: true, blockedAt: true } });
+  if (!u || u.blockedAt) return null; // užblokuotas vartotojas laikomas atsijungusiu
+  return { id: u.id, displayName: u.displayName, avatarUrl: u.avatarUrl, isAdmin: u.isAdmin };
 }
 
 // Grąžina vartotoją tik jei jis yra administratorius (naudojama visuose /api/admin/* maršrutuose)

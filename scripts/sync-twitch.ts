@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { PrismaClient } from "@prisma/client";
 import { looksLithuanian } from "../lib/lt";
 
@@ -218,8 +219,10 @@ async function sync() {
 async function run() {
   try {
     await sync();
+    await reportRun(prisma, "twitch", true);
   } catch (e) {
     console.error("Sinchronizacijos klaida:", e);
+    await reportRun(prisma, "twitch", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

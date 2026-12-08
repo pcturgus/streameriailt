@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { PrismaClient } from "@prisma/client";
 
 try {
@@ -179,8 +180,10 @@ async function compute() {
 async function run() {
   try {
     await compute();
+    await reportRun(prisma, "ranking", true);
   } catch (e) {
     console.error("Reitingo skaičiavimo klaida:", e);
+    await reportRun(prisma, "ranking", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

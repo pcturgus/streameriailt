@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { requireAdmin } from "@/lib/session";
+import { logAdmin } from "@/lib/adminlog";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+// PATCH /api/admin/vip/:id { action: "extend", days } | { action: "end" } | { title?, game? }
+export async function PATCH(req: Request, { params }: Ctx) {
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { id } = await params;
+  const b = (await req.json().catch(() => null)) as { action?: string; days?: number; title?: string; game?: string } | null;
+  const v = await prisma.vipSponsor.findUnique({ where: { id } });
+  if (!v) return NextResponse.json({ error: "Rėmėjas nerastas" }, { status: 404 });
+
+  if (b?.action === "end") {
+    await prisma.vipSponsor.update({ where: { id }, data: { endsAt: new Date() } });
+    await logAdmin(admin, "VIP rėmėjas užbaigtas", v.displayName);
+  } else if (b?.action === "extend") {
+    const days = Math.round(Number(b.days));
+    if (!Number.isFinite(days) || days < 1 || days > 365) return NextResponse.json({ error: "Trukmė nuo 1 iki 365 d." }, { status: 400 });
+    const base = Math.max(v.endsAt.getTime(), Date.now());
+    await prisma.vipSponsor.update({ where: { id }, data: { endsAt: new Date(base + days * 86_400_000) } });
+    await logAdmin(admin, "VIP rėmėjas pratęstas", `${v.displayName} +${days} d.`);
+  } else if (typeof b?.title === "string" || typeof b?.game === "string") {
+    await prisma.vipSponsor.update({
+      where: { id },
+      data: { ...(typeof b.title === "string" ? { title: b.title.trim().slice(0, 140) || null } : {}), ...(typeof b.game === "string" ? { game: b.game.trim().slice(0, 80) || null } : {}) },
+    });
+    await logAdmin(admin, "VIP rėmėjo tekstas pakeistas", v.displayName);
+  } else {
+    return NextResponse.json({ error: "Nežinomas veiksmas" }, { status: 400 });
+  }
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(_req: Request, { params }: Ctx) {
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { id } = await params;
+  const v = await prisma.vipSponsor.findUnique({ where: { id }, select: { displayName: true } });
+  if (!v) return NextResponse.json({ error: "Rėmėjas nerastas" }, { status: 404 });
+  await prisma.vipSponsor.delete({ where: { id } });
+  await logAdmin(admin, "VIP rėmėjas ištrintas", v.displayName);
+  return NextResponse.json({ ok: true });
+}

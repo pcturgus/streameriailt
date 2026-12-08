@@ -24,7 +24,7 @@ async function main() {
       continue;
     }
     const ids = found.map((c) => c.id);
-    await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: block ? "REJECTED" : "EXPIRED" } });
+    await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: block ? "REJECTED" : "EXPIRED", removedReason: block ? "BLOCKED" : "ADMIN", removedAt: new Date() } });
     await prisma.liveStream.updateMany({ where: { channelId: { in: ids } }, data: { isLive: false, viewers: 0 } });
     console.log(block ? `Užblokuota: ${n}` : `Pašalinta: ${n}`);
   }

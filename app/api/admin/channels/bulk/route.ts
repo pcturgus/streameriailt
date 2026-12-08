@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
 import { requireAdmin } from "@/lib/session";
 import { logAdmin } from "@/lib/adminlog";
-import { addChannelAdmin, type AddResult } from "@/lib/adminops";
+import { addChannelAdmin, clearCounts, type AddResult } from "@/lib/adminops";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
   for (let i = 0; i < lines.length; i += 5) {
     results.push(...(await Promise.all(lines.slice(i, i + 5).map((l) => addChannelAdmin(l, fallback)))));
   }
+  clearCounts();
   const ok = results.filter((r) => r.ok);
   await logAdmin(admin, "Pridėti kanalai", `${ok.length} iš ${results.length}: ${ok.slice(0, 5).map((r) => r.name).join(", ")}`);
   return NextResponse.json({ results });

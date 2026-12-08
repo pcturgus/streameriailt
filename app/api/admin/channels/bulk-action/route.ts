@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { logAdmin } from "@/lib/adminlog";
+import { clearCounts } from "@/lib/adminops";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +27,9 @@ export async function POST(req: Request) {
     await prisma.channel.deleteMany({ where: { id: { in: found } } });
   } else {
     const data =
-      action === "remove" ? { status: "EXPIRED" as const }
-      : action === "block" ? { status: "REJECTED" as const }
-      : action === "restore" ? { status: "APPROVED" as const, activatedAt: new Date() }
+      action === "remove" ? { status: "EXPIRED" as const, removedReason: "ADMIN", removedAt: new Date() }
+      : action === "block" ? { status: "REJECTED" as const, removedReason: "BLOCKED", removedAt: new Date() }
+      : action === "restore" ? { status: "APPROVED" as const, activatedAt: new Date(), removedReason: null, removedAt: null }
       : action === "verify" ? { verified: true }
       : { verified: false };
     await prisma.channel.updateMany({ where: { id: { in: found } }, data });
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     }
   }
 
-  await logAdmin(admin, `Masinis veiksmas: ${LABEL[action]}`, `${chans.length} kan.: ${chans.slice(0, 5).map((c) => c.displayName).join(", ")}`);
+  clearCounts();
+  await logAdmin(admin, `Masinis veiksmas: ${LABEL[action]}`, `${chans.length} kan.: ${chans.slice(0, 5).map((c) => c.displayName).join(", ")}`, action === "delete" || action === "block");
   return NextResponse.json({ ok: true, count: chans.length });
 }

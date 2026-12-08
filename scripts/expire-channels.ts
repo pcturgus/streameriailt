@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { PrismaClient, Platform } from "@prisma/client";
 import { EXPIRE_DAYS } from "../lib/config";
 
@@ -42,7 +43,7 @@ async function expire() {
     const gone = channels.filter((c) => !c.stats[0] || c.stats[0].date < cutoff);
     if (gone.length) {
       const ids = gone.map((c) => c.id);
-      await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: "EXPIRED" } });
+      await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: "EXPIRED", removedReason: "AUTO", removedAt: new Date() } });
       await prisma.liveStream.updateMany({ where: { channelId: { in: ids } }, data: { isLive: false, viewers: 0 } });
       console.log(`${platform}: pašalinta ${gone.length} (${gone.map((c) => c.login).join(", ")})`);
     }
@@ -54,8 +55,10 @@ async function expire() {
 async function run() {
   try {
     await expire();
+    await reportRun(prisma, "expire", true);
   } catch (e) {
     console.error("Galiojimo patikros klaida:", e);
+    await reportRun(prisma, "expire", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

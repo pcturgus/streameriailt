@@ -34,7 +34,7 @@ async function main() {
     console.log("\nNieko nepakeista. Kad pašalintumėte, paleiskite: npm run cleanup:youtube -- --apply\n");
   } else {
     const ids = rows.map((r) => r.id);
-    await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: "EXPIRED" } });
+    await prisma.channel.updateMany({ where: { id: { in: ids } }, data: { status: "EXPIRED", removedReason: "CLEANUP", removedAt: new Date() } });
     await prisma.liveStream.updateMany({ where: { channelId: { in: ids } }, data: { isLive: false, viewers: 0 } });
     console.log(`\nPašalinta: ${rows.length}\n`);
   }

@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { PrismaClient } from "@prisma/client";
 
 try {
@@ -101,8 +102,10 @@ async function sync() {
 async function run() {
   try {
     await sync();
+    await reportRun(prisma, "clips", true);
   } catch (e) {
     console.error("Klipų sinchronizacijos klaida:", e);
+    await reportRun(prisma, "clips", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

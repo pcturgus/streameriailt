@@ -1,3 +1,4 @@
+import { reportRun } from "../lib/health";
 import { prisma, kick } from "../lib/kick";
 
 const RAW = process.argv.includes("--raw");
@@ -126,8 +127,10 @@ async function sync() {
 async function run() {
   try {
     await sync();
+    await reportRun(prisma, "kick", true);
   } catch (e) {
     console.error("Sinchronizacijos klaida:", e);
+    await reportRun(prisma, "kick", false, String(e));
     process.exitCode = 1; // GitHub darbas pažymimas kaip nepavykęs
   }
 }

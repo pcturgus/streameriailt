@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/admin/logs -> paskutiniai 100 administratoriaus veiksmų
-export async function GET() {
+const PAGE_SIZE = 50;
+
+// GET /api/admin/logs?q=&action=&page= -> administratoriaus veiksmai su paieška ir puslapiavimu
+export async function GET(req: Request) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const items = await prisma.adminLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
-  return NextResponse.json({ items });
+  const sp = new URL(req.url).searchParams;
+  const q = sp.get("q")?.trim();
+  const action = sp.get("action")?.trim();
+
+  const where: Prisma.AdminLogWhereInput = {
+    ...(action ? { action } : {}),
+    ...(q ? { OR: [{ target: { contains: q, mode: "insensitive" } }, { adminName: { contains: q, mode: "insensitive" } }, { action: { contains: q, mode: "insensitive" } }] } : {}),
+  };
+  const total = await prisma.adminLog.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, parseInt(sp.get("page") ?? "1", 10) || 1), totalPages);
+
+  const [items, actions] = await Promise.all([
+    prisma.adminLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    prisma.adminLog.groupBy({ by: ["action"], _count: true, orderBy: { _count: { action: "desc" } }, take: 40 }),
+  ]);
+  return NextResponse.json({ items, total, page, totalPages, actions: actions.map((a) => a.action) });
 }

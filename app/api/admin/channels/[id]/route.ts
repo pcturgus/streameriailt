@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { logAdmin } from "@/lib/adminlog";
-import { adminInclude, toAdminItem } from "@/lib/adminops";
+import { adminInclude, clearCounts, toAdminItem } from "@/lib/adminops";
 
 export const dynamic = "force-dynamic";
 
@@ -55,9 +55,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 
   const actions: Record<string, { data: object; label: string }> = {
-    remove: { data: { status: "EXPIRED" }, label: "Pašalintas" },
-    block: { data: { status: "REJECTED" }, label: "Užblokuotas" },
-    restore: { data: { status: "APPROVED", activatedAt: new Date() }, label: "Aktyvuotas" },
+    remove: { data: { status: "EXPIRED", removedReason: "ADMIN", removedAt: new Date() }, label: "Pašalintas" },
+    block: { data: { status: "REJECTED", removedReason: "BLOCKED", removedAt: new Date() }, label: "Užblokuotas" },
+    restore: { data: { status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null }, label: "Aktyvuotas" },
     verify: { data: { verified: true }, label: "Patvirtintas" },
     unverify: { data: { verified: false }, label: "Nuimtas patvirtinimas" },
     pverify: { data: { platformVerified: true }, label: "Pažymėtas kaip platformos patvirtintas" },
@@ -70,7 +70,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (body?.action === "remove" || body?.action === "block") {
     await prisma.liveStream.updateMany({ where: { channelId: id }, data: { isLive: false, viewers: 0 } });
   }
-  await logAdmin(admin, a.label, who);
+  clearCounts();
+  await logAdmin(admin, a.label, who, body?.action === "block");
   return NextResponse.json({ ok: true });
 }
 
@@ -82,6 +83,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   const ch = await prisma.channel.findUnique({ where: { id }, select: { displayName: true, platform: true } });
   if (!ch) return NextResponse.json({ error: "Kanalas nerastas" }, { status: 404 });
   await prisma.channel.delete({ where: { id } });
-  await logAdmin(admin, "Ištrintas visam laikui", `${ch.displayName} (${ch.platform})`);
+  clearCounts();
+  await logAdmin(admin, "Ištrintas visam laikui", `${ch.displayName} (${ch.platform})`, true);
   return NextResponse.json({ ok: true });
 }
