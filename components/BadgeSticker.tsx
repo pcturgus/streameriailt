@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { BADGES, BADGE_ORDER, RARITY_LABEL, pickBadges, type Design } from "@/lib/badges";
 
 const PAL: Record<string, { f: string[]; o: string }> = {
@@ -92,16 +93,53 @@ export function BadgeSticker({ code, w = 80 }: { code: string; w?: number }) {
   );
 }
 
+const RAR_CLS: Record<string, string> = { common: "text-slate-300", rare: "text-sky-300", epic: "text-purple-300", legend: "text-amber-300" };
+
+// Užvedus pelę (arba paspaudus telefone) ženkliukas padidėja ir šalia parodoma, už ką jis gautas
+function BadgeHover({ code, children }: { code: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  const def = BADGES[code];
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const below = r.top < 150;
+    setPos({ x: Math.min(Math.max(r.left + r.width / 2, 136), window.innerWidth - 136), y: below ? r.bottom + 14 : r.top - 14, below });
+  };
+  const hide = () => setPos(null);
+  useEffect(() => {
+    if (!pos) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [pos]);
+  return (
+    <span ref={ref} tabIndex={0} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={() => (pos ? hide() : show())} className="relative inline-flex outline-none hover:z-10 focus:z-10">
+      {children}
+      {pos && typeof document !== "undefined" && createPortal(
+        <div role="tooltip" style={{ position: "fixed", left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
+          className="z-[100] pointer-events-none w-64 rounded-xl border border-slate-700 bg-slate-950/95 px-3.5 py-3 text-left shadow-2xl">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-bold text-white">{def.name}</span>
+            <span className={`text-[10px] font-semibold uppercase tracking-wide ${RAR_CLS[def.rarity]}`}>{RARITY_LABEL[def.rarity]}</span>
+          </div>
+          <p className="mt-1 text-xs leading-snug text-slate-300">{def.how}</p>
+        </div>,
+        document.body
+      )}
+    </span>
+  );
+}
+
 // Eilutė ženkliukų (reitingo eilutėse, gyvose kortelėse)
 export default function BadgeRow({ codes, w = 64, max = 2, className = "" }: { codes: string[]; w?: number; max?: number; className?: string }) {
   const picked = pickBadges(codes, max);
   if (!picked.length) return null;
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
       {picked.map((c) => (
-        <span key={c} title={`${BADGES[c].name}: ${BADGES[c].how}`} className="inline-flex">
+        <BadgeHover key={c} code={c}>
           <BadgeSticker code={c} w={w} />
-        </span>
+        </BadgeHover>
       ))}
     </span>
   );

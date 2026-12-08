@@ -14,7 +14,6 @@ const prisma = new PrismaClient();
 const VIEWER_STEPS: [number, string][] = [[25, "viewers25"], [50, "viewers50"], [100, "viewers100"], [250, "viewers250"], [500, "viewers500"], [1000, "viewers1000"]];
 const STREAK_STEPS: [number, string][] = [[7, "streak7"], [14, "streak14"], [30, "streak30"], [100, "streak100"]];
 const ACTIVE_DAY_HOURS = 1; // diena skaičiuojama serijai, jei transliuota bent tiek valandų
-const MARATHON_HOURS = 8;
 const WEEKENDS_NEEDED = 4;
 const VETERAN_DAYS = 180;
 const STAT_DAYS = 130; // kiek dienų istorijos skaitome (serijai iki 100 d.)
@@ -113,7 +112,6 @@ async function permanent(now: Date): Promise<number> {
     if (d) {
       const best = longestStreak(d);
       for (const [min, code] of STREAK_STEPS) if (best >= min) give(k, code);
-      if ([...d.values()].some((h) => h >= MARATHON_HOURS)) give(k, "marathon");
       if (weekendsInARow(d, today)) give(k, "weekend");
     }
     if (info.platforms.size >= 3) give(k, "visur");

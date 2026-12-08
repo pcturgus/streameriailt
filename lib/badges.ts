@@ -63,8 +63,6 @@ const defs: BadgeDef[] = [
     design: { p: "fire", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("30 D.", 60, 104, 150)] } },
   { code: "streak100", name: "Serija 100 d.", rarity: "legend", how: "100 dienų iš eilės. Labai reta.",
     design: { p: "red", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("100 D.", 60, 104, 160)] } },
-  { code: "marathon", name: "Maratonas", rarity: "rare", how: "Per vieną dieną streamino bent 8 valandas.",
-    design: { p: "red", a: "shk", l: [L("MARATONAS", 38, 76, 176)] } },
   { code: "weekend", name: "Savaitgalis", rarity: "common", how: "Streamino kiekvieną savaitgalį per paskutines 4 savaites.",
     design: { p: "purple", a: "wob", l: [L("SAVAITGALIS", 32, 74, 176)] } },
 
