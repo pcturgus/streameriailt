@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, ThumbsUp, Eye, X, ExternalLink,
-  Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles,
+  Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, Crown, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
 import type { VipSponsor } from "@/lib/vip";
@@ -420,10 +420,21 @@ export default function Page() {
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
                     const row = "flex flex-col items-center text-center text-xs sm:block sm:text-right";
                     const pos = ((board.data?.page ?? 1) - 1) * (board.data?.pageSize ?? 10) + idx + 1;
-                    const rk = ["bg-amber-500/20 text-amber-400 border border-amber-500/40", "bg-slate-300/20 text-slate-200 border border-slate-300/40", "bg-amber-700/20 text-amber-500 border border-amber-700/40"][pos - 1] ?? "text-slate-500";
+                    const medal = [
+                      "bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-amber-950 shadow-[0_0_16px_rgba(251,191,36,0.45)] ring-1 ring-amber-200/60",
+                      "bg-gradient-to-br from-slate-100 via-slate-300 to-slate-500 text-slate-900 shadow-[0_0_12px_rgba(203,213,225,0.3)] ring-1 ring-slate-100/50",
+                      "bg-gradient-to-br from-orange-200 via-orange-400 to-amber-700 text-orange-950 shadow-[0_0_12px_rgba(251,146,60,0.3)] ring-1 ring-orange-200/40",
+                    ][pos - 1];
+                    const rk = medal ?? "bg-slate-800/60 border border-slate-700/60 text-slate-300";
                     return (
                       <div key={t.id} className="grid grid-cols-6 sm:grid-cols-12 gap-x-2 gap-y-3 sm:gap-4 px-4 sm:px-6 py-4 items-center hover:bg-slate-800/40 transition-colors">
-                        <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
+                        <div className="col-span-1 flex flex-col items-center gap-1.5">
+                          <span className="relative inline-flex">
+                            {pos === 1 && <Crown aria-hidden="true" className="absolute -top-2.5 left-1/2 h-3.5 w-3.5 -translate-x-1/2 -rotate-6 fill-amber-300 text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.8)]" />}
+                            <span className={`inline-flex h-8 w-8 items-center justify-center rounded-xl text-sm font-extrabold tabular-nums ${rk}`}>{pos}</span>
+                          </span>
+                          {boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}
+                        </div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
                           <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><VerifiedBadge ch={t.channel} /><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
@@ -659,12 +670,23 @@ function Pager({ page, total, count, size, onChange }: { page: number; total: nu
 }
 
 function Move({ rank, prev, isNew }: { rank: number; prev: number | null; isNew: boolean }) {
-  const base = "mt-1 block text-[10px]";
-  if (isNew) return <span className={`${base} font-bold text-indigo-300`}>NAUJAS</span>;
+  const pill = "inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums";
+  if (isNew) {
+    return (
+      <span title="Naujas reitinge" className={`${pill} border-indigo-400/30 bg-indigo-500/15 text-indigo-200`}>
+        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" /><span className="max-sm:hidden">NAUJAS</span>
+      </span>
+    );
+  }
   if (prev === null) return null;
   const d = prev - rank;
-  if (d === 0) return <span className={`${base} text-slate-600`}>–</span>;
-  return <span className={`${base} font-semibold ${d > 0 ? "text-emerald-400" : "text-red-400"}`}>{d > 0 ? "▲" : "▼"}{Math.abs(d)}</span>;
+  if (d === 0) return <span title="Vieta nepasikeitė" className="text-[11px] leading-none text-slate-600">–</span>;
+  const up = d > 0;
+  return (
+    <span title={`${up ? "Pakilo" : "Nukrito"} ${Math.abs(d)} vietomis per savaitę`} className={`${pill} ${up ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-red-500/30 bg-red-500/10 text-red-400"}`}>
+      {up ? <ArrowUp className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" /> : <ArrowDown className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />}{Math.abs(d)}
+    </span>
+  );
 }
 
 const DISCORD_URL = "https://discord.gg/As6BVEsfv";
