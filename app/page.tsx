@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Radio, Trophy, Film, Search, Play, ThumbsUp, Eye, X, ExternalLink,
+  Radio, Trophy, Film, Search, Play, Eye, X, ExternalLink,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
@@ -25,7 +25,7 @@ type Rank = {
   partAudience: number; partConsistency: number; prevRank: number | null; isNew: boolean; prevAvgViewers: number | null; altPlatforms: string; channel: Channel;
 };
 type Clip = {
-  id: string; title: string; views: number; likes: number; durationSec: number;
+  id: string; title: string; views: number; durationSec: number; createdAt: string; gameName: string | null;
   thumbnailUrl: string | null; embedUrl: string | null; channel: Channel;
 };
 
@@ -57,6 +57,13 @@ const hue = (s: string) => [...s].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) 
 const grad = (s: string) => ({
   background: `linear-gradient(135deg,hsl(${hue(s)},55%,14%),hsl(${(hue(s) + 60) % 360},65%,30%))`,
 });
+const short = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(".0", "")}M` : n >= 10_000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(".0", "")}K` : String(n));
+const agoLt = (iso: string) => {
+  const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (m < 60) return `prieš ${m} min.`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `prieš ${h} val.` : `prieš ${Math.round(h / 24)} d.`;
+};
 const dur = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 function Avatar({ name, src, className = "w-9 h-9 rounded-full text-xs" }: { name: string; src: string | null; className?: string }) {
@@ -138,13 +145,17 @@ export default function Page() {
   const [q, setQ] = useState("");
   const [modal, setModal] = useState<null | "login" | "connect" | "done">(null);
   const [clip, setClip] = useState<Clip | null>(null);
-  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [cPeriod, setCPeriod] = useState<1 | 3 | 7>(7);
+  const [cGame, setCGame] = useState("");
+  const [cQ, setCQ] = useState("");
+  const [cSort, setCSort] = useState<"views" | "new">("views");
   const [busy, setBusy] = useState(false);
   const [already, setAlready] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [livePage, setLivePage] = useState(1);
   const [clipPage, setClipPage] = useState(1);
   useEffect(() => { setLivePage(1); }, [plat, cat, q]);
+  useEffect(() => { setClipPage(1); }, [cPeriod, cGame, cQ, cSort]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setModal(null); setClip(null); } };
@@ -186,7 +197,28 @@ export default function Page() {
   const liveTotalPages = Math.max(1, Math.ceil(groups.length / LIVE_PAGE));
   const lp = Math.min(livePage, liveTotalPages);
   const pagedGroups = groups.slice((lp - 1) * LIVE_PAGE, lp * LIVE_PAGE);
-  const clipsAll = clipsApi.data?.clips ?? [];
+  const clipsRaw = clipsApi.data?.clips;
+  const clipGames = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of clipsRaw ?? []) if (c.gameName) m.set(c.gameName, (m.get(c.gameName) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [clipsRaw]);
+  const clipsFiltered = cPeriod !== 7 || !!cGame || !!cQ.trim() || cSort !== "views";
+  const clipsAll = useMemo(() => {
+    const since = Date.now() - cPeriod * 86_400_000;
+    const ql = cQ.trim().toLowerCase();
+    let a = (clipsRaw ?? []).filter((c) =>
+      new Date(c.createdAt).getTime() >= since && (!cGame || c.gameName === cGame) &&
+      (!ql || c.channel.displayName.toLowerCase().includes(ql) || c.title.toLowerCase().includes(ql)));
+    if (cSort === "new") a = [...a].sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt));
+    else a = [...a].sort((x, y) => y.views - x.views);
+    if (!clipsFiltered) {
+      // numatytas vaizdas: ne daugiau kaip 2 klipai iš vieno kanalo ir iki 48 iš viso
+      const per = new Map<string, number>();
+      a = a.filter((c) => { const n = per.get(c.channel.login) ?? 0; if (n >= 2) return false; per.set(c.channel.login, n + 1); return true; }).slice(0, 48);
+    }
+    return a;
+  }, [clipsRaw, cPeriod, cGame, cQ, cSort, clipsFiltered]);
   const clipPages = Math.max(1, Math.ceil(clipsAll.length / CLIP_PAGE));
   const cp = Math.min(clipPage, clipPages);
 
@@ -215,16 +247,6 @@ export default function Page() {
   }
 
   const field = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500";
-  const likeBtn = (c: Clip) => (
-    <button
-      onClick={(e) => { e.stopPropagation(); setLiked((l) => ({ ...l, [c.id]: !l[c.id] })); }}
-      aria-label="Patinka"
-      className={`flex items-center gap-1 transition-colors ${liked[c.id] ? "text-indigo-300" : "hover:text-slate-200"}`}
-    >
-      <ThumbsUp className={`w-3 h-3 text-indigo-400 ${liked[c.id] ? "fill-indigo-400" : ""}`} />
-      {c.likes + (liked[c.id] ? 1 : 0)}
-    </button>
-  );
 
   return (
     <div className="relative min-h-screen bg-[#0B0F17] text-slate-100">
@@ -382,8 +404,38 @@ export default function Page() {
             <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2"><Film className="w-5 h-5 text-indigo-400" />Populiariausi Savaitės Klipai</h2>
             <p className="text-xs text-slate-400 mt-1">Įsimintiniausi momentai iš Lietuvos streamų. Kol kas rodomi Twitch klipai, Kick klipai bus pridėti vėliau.</p>
           </div>
+          {clipsApi.data && clipsApi.data.clips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-5">
+              <div className="inline-flex bg-slate-900/70 border border-slate-800 rounded-lg p-0.5" role="group" aria-label="Laikotarpis">
+                {([[1, "24 val."], [3, "3 d."], [7, "7 d."]] as const).map(([d, l]) => (
+                  <button key={d} onClick={() => setCPeriod(d)} aria-pressed={cPeriod === d} className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${cPeriod === d ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+                ))}
+              </div>
+              <select value={cGame} onChange={(e) => setCGame(e.target.value)} aria-label="Žaidimas" className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 max-w-[11rem] focus:outline-none focus:border-indigo-500">
+                <option value="">Visi žaidimai</option>
+                {clipGames.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
+              </select>
+              <div className="relative flex-1 min-w-40 max-w-xs">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input value={cQ} onChange={(e) => setCQ(e.target.value)} placeholder="Streameris ar pavadinimas" aria-label="Paieška klipuose" className="w-full bg-slate-900/70 border border-slate-800 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+              </div>
+              <select value={cSort} onChange={(e) => setCSort(e.target.value as "views" | "new")} aria-label="Rikiavimas" className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                <option value="views">Populiariausi</option><option value="new">Naujausi</option>
+              </select>
+              {clipsFiltered && <button onClick={() => { setCPeriod(7); setCGame(""); setCQ(""); setCSort("views"); }} className="text-xs text-slate-400 hover:text-white underline underline-offset-2">Išvalyti</button>}
+              <span className="ml-auto text-[11px] text-slate-500">{clipsAll.length} klipų</span>
+            </div>
+          )}
           {!clipsApi.data ? <div className="text-xs text-slate-500">{clipsApi.err ? "Nepavyko gauti klipų" : "Kraunama..."}</div>
             : clipsApi.data.clips.length === 0 ? <Empty title="Šiuo metu klipų nėra" text="Kol kas rodomi Twitch klipai, o Kick klipai bus pridėti vėliau, kai atsiras tokia galimybė." />
+            : clipsAll.length === 0 ? (
+              <div className="text-center py-14 bg-slate-900/40 rounded-xl border border-slate-800">
+                <Film className="w-9 h-9 text-slate-600 mx-auto mb-3" />
+                <p className="text-slate-300 font-medium text-sm">Pagal šiuos filtrus klipų nerasta</p>
+                <p className="text-slate-500 text-xs mt-1">Pabandyk ilgesnį laikotarpį ar kitą žaidimą.</p>
+                <button onClick={() => { setCPeriod(7); setCGame(""); setCQ(""); setCSort("views"); }} className="mt-4 text-xs font-medium text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/10 px-3.5 py-1.5 rounded-lg transition-colors">Išvalyti filtrus</button>
+              </div>
+            )
             : (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -396,9 +448,10 @@ export default function Page() {
                       </div>
                       <div className="p-2.5">
                         <h3 className="font-semibold text-white text-[11px] line-clamp-1 group-hover:text-indigo-400 transition-colors">{c.title}</h3>
-                        <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800/80">
+                        <p className="text-[10px] text-slate-500 mt-0.5 truncate">{c.gameName ?? "Kita"} · {agoLt(c.createdAt)}</p>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800/80">
                           <span className="font-medium text-slate-300 truncate">@{c.channel.displayName}</span>
-                          <div className="flex items-center gap-2 shrink-0">{likeBtn(c)}<span className="flex items-center gap-1"><Eye className="w-3 h-3 text-slate-500" />{fmt(c.views)}</span></div>
+                          <span className="clip-views shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-1.5 pr-2 py-0.5 font-semibold tabular-nums"><Eye className="clip-eye w-3 h-3 text-indigo-300" />{short(c.views)}</span>
                         </div>
                       </div>
                     </div>
@@ -613,8 +666,8 @@ export default function Page() {
               )}
             </div>
             <div className="p-4 flex items-center justify-between gap-3">
-              <div><h3 className="font-semibold text-white text-sm">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-400">@{clip.channel.displayName}</strong></p></div>
-              <div className="shrink-0 text-xs text-slate-300">{likeBtn(clip)}</div>
+              <div><h3 className="font-semibold text-white text-sm">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-400">@{clip.channel.displayName}</strong>{clip.gameName ? <> · {clip.gameName}</> : null} · {agoLt(clip.createdAt)}</p></div>
+              <span className="clip-views shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-2 pr-2.5 py-1 text-xs font-semibold tabular-nums"><Eye className="clip-eye w-3.5 h-3.5 text-indigo-300" />{fmt(clip.views)}</span>
             </div>
           </div>
         </div>

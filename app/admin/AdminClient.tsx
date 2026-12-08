@@ -28,7 +28,9 @@ type Detail = {
 type Clip = {
   id: string; title: string; views: number; hidden: boolean; thumbnailUrl: string | null; embedUrl: string | null;
   durationSec: number; createdAt: string; platform: Plat; platformId: string; channelName: string; channelUrl: string; channelLogin: string;
+  gameName: string | null; postedAt: string | null;
 };
+type ClipMeta = { total: number; limit: number; games: { name: string; n: number }[]; channels: { login: string; name: string; n: number }[] };
 type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAdmin: boolean; blockedAt: string | null; createdAt: string; providers: string[]; channels: { id: string; displayName: string; platform: Plat; status: Status }[] };
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
@@ -408,15 +410,27 @@ function ClipsTab({ refreshKey, notify }: Shared) {
   const [hidden, setHidden] = useState(false);
   const [sort, setSort] = useState<"views" | "new">("views");
   const [clips, setClips] = useState<Clip[] | null>(null);
+  const [meta, setMeta] = useState<ClipMeta | null>(null);
   const [play, setPlay] = useState<Clip | null>(null);
+  const [game, setGame] = useState("");
+  const [channel, setChannel] = useState("");
+  const [days, setDays] = useState("7");
+  const [minViews, setMinViews] = useState("");
+  const [posted, setPosted] = useState("");
+  const [limit, setLimit] = useState(60);
 
+  useEffect(() => { setLimit(60); }, [q, hidden, sort, game, channel, days, minViews, posted]);
   const load = useCallback(async () => {
-    const p = new URLSearchParams({ sort });
+    const p = new URLSearchParams({ sort, days, limit: String(limit) });
     if (q) p.set("q", q);
     if (hidden) p.set("hidden", "1");
-    const r = await call<{ clips: Clip[] }>(`/api/admin/clips?${p}`);
-    if (r.ok) setClips(r.data.clips);
-  }, [q, hidden, sort]);
+    if (game) p.set("game", game);
+    if (channel) p.set("channel", channel);
+    if (minViews) p.set("minViews", minViews);
+    if (posted) p.set("posted", posted);
+    const r = await call<ClipMeta & { clips: Clip[] }>(`/api/admin/clips?${p}`);
+    if (r.ok) { setClips(r.data.clips); setMeta(r.data); }
+  }, [q, hidden, sort, game, channel, days, minViews, posted, limit]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
   useEffect(() => {
     if (!play) return;
@@ -431,9 +445,36 @@ function ClipsTab({ refreshKey, notify }: Shared) {
     load();
   }
 
+  async function togglePosted(c: Clip) {
+    const r = await call(`/api/admin/clips/${c.id}`, "PATCH", { posted: !c.postedAt });
+    notify(r.ok, r.ok ? (c.postedAt ? "Žyma „paskelbtas“ nuimta" : "Pažymėta kaip paskelbtas") : "Nepavyko");
+    load();
+  }
+
   const small = `${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`;
+  const filtersOn = !!(q || hidden || game || channel || minViews || posted || days !== "7" || sort !== "views");
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <select value={days} onChange={(e) => setDays(e.target.value)} className={inp} aria-label="Laikotarpis">
+          <option value="1">Paskutinės 24 val.</option><option value="3">Paskutinės 3 d.</option><option value="7">Paskutinės 7 d.</option>
+        </select>
+        <select value={game} onChange={(e) => setGame(e.target.value)} className={`${inp} max-w-52`} aria-label="Žaidimas">
+          <option value="">Visi žaidimai</option>
+          {meta?.games.map((g) => <option key={g.name} value={g.name}>{g.name === "__none" ? "Be žaidimo" : g.name} ({g.n})</option>)}
+        </select>
+        <select value={channel} onChange={(e) => setChannel(e.target.value)} className={`${inp} max-w-52`} aria-label="Streameris">
+          <option value="">Visi streameriai</option>
+          {meta?.channels.map((c) => <option key={c.login} value={c.login}>{c.name} ({c.n})</option>)}
+        </select>
+        <select value={minViews} onChange={(e) => setMinViews(e.target.value)} className={inp} aria-label="Mažiausiai peržiūrų">
+          <option value="">Bet kiek peržiūrų</option><option value="10">10+</option><option value="25">25+</option><option value="50">50+</option><option value="100">100+</option><option value="500">500+</option>
+        </select>
+        <select value={posted} onChange={(e) => setPosted(e.target.value)} className={inp} aria-label="Paskelbimas">
+          <option value="">Visi (paskelbti ir ne)</option><option value="0">Dar nepaskelbti</option><option value="1">Jau paskelbti</option>
+        </select>
+        {filtersOn && <button onClick={() => { setQ(""); setHidden(false); setSort("views"); setGame(""); setChannel(""); setDays("7"); setMinViews(""); setPosted(""); }} className={small}>Išvalyti filtrus</button>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal pavadinimą ar kanalą..." className={`${inp} flex-1 min-w-48`} />
         <select value={sort} onChange={(e) => setSort(e.target.value as "views" | "new")} className={inp}>
@@ -442,7 +483,7 @@ function ClipsTab({ refreshKey, notify }: Shared) {
         <label className={`${inp} flex items-center gap-2 cursor-pointer`}><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="accent-indigo-500" />Tik paslėpti</label>
       </div>
       <p className="text-[11px] text-slate-500">
-        {clips ? `${clips.length} klipų` : "Kraunama..."} · rodomi tik pastarųjų 7 dienų klipai (tiek, kiek yra svetainėje). Senesni ištrinami automatiškai.
+        {clips && meta ? `Rodoma ${clips.length} iš ${meta.total} klipų` : "Kraunama..."} · rodomi tik pastarųjų 7 dienų klipai (tiek, kiek yra svetainėje). Senesni ištrinami automatiškai.
       </p>
 
       <div className={`${card} divide-y divide-slate-800/80`}>
@@ -459,7 +500,8 @@ function ClipsTab({ refreshKey, notify }: Shared) {
               <div className="min-w-0 flex-1">
                 <div className={`text-sm font-semibold line-clamp-2 ${c.hidden ? "text-slate-500 line-through" : "text-white"}`}>{c.title}</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  {c.channelName} · {PL[c.platform]} · {fmt(c.views)} peržiūrų · sukurtas {ago(c.createdAt)}{c.hidden ? " · paslėptas svetainėje" : ""}
+                  {c.channelName} · {PL[c.platform]}{c.gameName ? ` · ${c.gameName}` : ""} · {fmt(c.views)} peržiūrų · sukurtas {ago(c.createdAt)}{c.hidden ? " · paslėptas svetainėje" : ""}
+                  {c.postedAt && <span className="ml-1.5 text-emerald-400">· paskelbta {ago(c.postedAt)}</span>}
                 </div>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   <button onClick={() => setPlay(c)} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>▶ Žiūrėti</button>
@@ -467,6 +509,7 @@ function ClipsTab({ refreshKey, notify }: Shared) {
                   {mp4 && <a href={mp4} target="_blank" rel="noopener noreferrer" title="Neoficiali tiesioginė nuoroda – veikia ne visiems klipams. Atsidariusiame vaizdo įraše spauskite dešinį pelės klavišą → Išsaugoti vaizdo įrašą" className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>⬇ MP4</a>}
                   <button onClick={() => copyText(clipLink(c), notify, "Nuoroda nukopijuota")} className={small}>Kopijuoti nuorodą</button>
                   <button onClick={() => copyText(clipCaption(c), notify, "Aprašas nukopijuotas")} className={small}>Kopijuoti aprašą</button>
+                  <button onClick={() => togglePosted(c)} className={`${btn} ${c.postedAt ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : small.replace(btn, "").trim()}`}>{c.postedAt ? "✓ Paskelbta" : "Pažymėti kaip paskelbtą"}</button>
                   <button onClick={() => toggleClip(c)} className={`${btn} ${c.hidden ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10" : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"}`}>{c.hidden ? "Rodyti svetainėje" : "Slėpti svetainėje"}</button>
                 </div>
               </div>
@@ -474,6 +517,10 @@ function ClipsTab({ refreshKey, notify }: Shared) {
           );
         })}
       </div>
+
+      {clips && meta && clips.length < meta.total && (
+        <div className="text-center"><button onClick={() => setLimit((l) => l + 60)} className={small}>Rodyti dar 60 (liko {meta.total - clips.length})</button></div>
+      )}
 
       {play && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4" onClick={() => setPlay(null)}>

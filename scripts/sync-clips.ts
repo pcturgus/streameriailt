@@ -23,8 +23,10 @@ type TwClip = {
   created_at: string;
   thumbnail_url: string;
   duration: number;
+  game_id?: string;
 };
 
+const gameNames = new Map<string, string>();
 let token = "";
 let tokenExp = 0;
 
@@ -42,6 +44,20 @@ async function getToken(): Promise<string> {
   return token;
 }
 
+// Žaidimų pavadinimai pagal Twitch game_id (kešuojami vieno paleidimo metu)
+async function loadGames(ids: string[]) {
+  const need = [...new Set(ids.filter((i) => i && !gameNames.has(i)))];
+  for (let i = 0; i < need.length; i += 100) {
+    const chunk = need.slice(i, i + 100);
+    const r = await fetch(`https://api.twitch.tv/helix/games?${chunk.map((g) => `id=${encodeURIComponent(g)}`).join("&")}`, {
+      headers: { Authorization: `Bearer ${await getToken()}`, "Client-Id": ID! },
+    });
+    if (!r.ok) continue;
+    const { data } = (await r.json()) as { data: { id: string; name: string }[] };
+    for (const g of data) gameNames.set(g.id, g.name);
+  }
+}
+
 async function sync() {
   const t0 = Date.now();
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -54,7 +70,7 @@ async function sync() {
   for (const c of channels) {
     try {
       const r = await fetch(
-        `https://api.twitch.tv/helix/clips?broadcaster_id=${c.platformId}&started_at=${since}&first=10`,
+        `https://api.twitch.tv/helix/clips?broadcaster_id=${c.platformId}&started_at=${since}&first=20`,
         { headers: { Authorization: `Bearer ${await getToken()}`, "Client-Id": ID! } }
       );
       if (!r.ok) {
@@ -63,6 +79,7 @@ async function sync() {
         continue;
       }
       const { data } = (await r.json()) as { data: TwClip[] };
+      await loadGames(data.map((k) => k.game_id ?? ""));
       for (const k of data) {
         const fields = {
           title: k.title,
@@ -71,6 +88,7 @@ async function sync() {
           durationSec: Math.round(k.duration),
           views: k.view_count,
           createdAt: new Date(k.created_at),
+          ...(k.game_id ? { gameId: k.game_id, gameName: gameNames.get(k.game_id) ?? null } : {}),
         };
         await prisma.clip.upsert({
           where: { platform_platformId: { platform: "TWITCH", platformId: k.id } },

@@ -121,3 +121,10 @@ html { -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .bs-b, .bs-bnc, .bs-wob, .bs-shk, .bs-beat, .bs-glw, .bs-fx, .bs-sp, .bs-sw { animation: none !important; transition: none !important; }
 }
+
+/* Klipų peržiūrų ženkliukas: labai lengva animacija */
+.clip-eye { animation: clip-eye 4.5s ease-in-out infinite; }
+@keyframes clip-eye { 0%, 86%, 100% { transform: scale(1); } 91% { transform: scale(1.25); } 96% { transform: scale(0.95); } }
+.group:hover .clip-views { border-color: rgba(129, 140, 248, 0.6); background-color: rgba(99, 102, 241, 0.18); }
+.clip-views { transition: border-color 0.2s, background-color 0.2s; }
+@media (prefers-reduced-motion: reduce) { .clip-eye { animation: none; } }

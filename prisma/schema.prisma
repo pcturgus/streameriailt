@@ -133,6 +133,9 @@ model Clip {
   views        Int      @default(0)
   likes        Int      @default(0)
   hidden       Boolean  @default(false)
+  gameId       String?
+  gameName     String?
+  postedAt     DateTime?
   createdAt    DateTime @default(now())
 
   @@unique([platform, platformId])
