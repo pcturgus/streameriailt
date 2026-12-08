@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { BADGES, BADGE_ORDER, RARITY_LABEL, durationText, pickInfos, scopeText, type BadgeInfo, type Design } from "@/lib/badges";
 
 const PAL: Record<string, { f: string[]; o: string }> = {
@@ -43,7 +44,7 @@ function platIcons() {
 }
 
 // SVG tekstas sudaromas iš mūsų pačių apibrėžimų (lib/badges.ts), vartotojo duomenų čia nėra
-function svgInner(id: string, d: Design, label: string) {
+function svgInner(id: string, d: Design) {
   const pal = PAL[d.p] ?? PAL.gold;
   const grad =
     `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${pal.f.map((c, i) => `<stop offset="${(i / (pal.f.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join("")}</linearGradient>` +
@@ -64,7 +65,7 @@ function svgInner(id: string, d: Design, label: string) {
     `<clipPath id="${id}c"><use href="#${id}t"/></clipPath><g clip-path="url(#${id}c)"><rect class="bs-sw" x="-60" y="0" width="34" height="${H}" fill="url(#${id}s)"/></g></g>` +
     (d.plat ? platIcons() : "") + sparkles(d.sp ?? [[12, 24, 1], [188, 100, 1.2], [180, 16, 0.8]]);
   const anim = d.a === "glw" ? "bs-wob" : `bs-${d.a}`;
-  return `<title>${label}</title><defs>${grad}<g id="${id}t">${text}</g></defs><g class="bs-g1 ${anim}">${inner}</g>`;
+  return `<defs>${grad}<g id="${id}t">${text}</g></defs><g class="bs-g1 ${anim}">${inner}</g>`;
 }
 
 export function BadgeSticker({ code, w = 80 }: { code: string; w?: number }) {
@@ -73,7 +74,7 @@ export function BadgeSticker({ code, w = 80 }: { code: string; w?: number }) {
   const html = useMemo(() => {
     if (!def) return "";
     const id = "bs" + raw.replace(/[^a-zA-Z0-9]/g, "");
-    return svgInner(id, def.design, def.name);
+    return svgInner(id, def.design);
   }, [def, raw]);
   if (!def) return null;
   const seed = [...raw].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -115,7 +116,7 @@ function BadgeHover({ info, children }: { info: BadgeInfo; children: React.React
   return (
     <span ref={ref} tabIndex={0} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={() => (pos ? hide() : show())} className="relative inline-flex outline-none hover:z-10 focus:z-10">
       {children}
-      {pos && (
+      {pos && createPortal(
         <span role="tooltip" style={{ position: "fixed", left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
           className="z-[100] pointer-events-none block w-72 rounded-xl border border-slate-600 bg-slate-950/95 px-4 py-3.5 text-left shadow-2xl">
           <span className="flex items-center justify-between gap-3">
@@ -127,7 +128,8 @@ function BadgeHover({ info, children }: { info: BadgeInfo; children: React.React
             {scope && (<><span className="text-slate-500">Laikotarpis</span><span className="text-slate-200">{scope}</span></>)}
             <span className="text-slate-500">Kiek laiko</span><span className="text-slate-200">{durationText(info)}</span>
           </span>
-        </span>
+        </span>,
+        document.body
       )}
     </span>
   );
