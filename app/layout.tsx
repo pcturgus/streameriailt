@@ -4,7 +4,7 @@ import "./globals.css";
 const title = "Streameriai.Lt – Lietuvos turinio kūrėjų platforma";
 const description = "Gyvos Twitch, Kick ir YouTube transliacijos, TOP kanalai ir geriausi klipai iš Lietuvos.";
 
-export const SITE_URL = "https://streameriai.lt";
+const SITE_URL = "https://streameriai.lt";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
