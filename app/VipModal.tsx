@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Crown, X, Radio, BadgeCheck, MessageSquare, Sparkles, Film } from "lucide-react";
+import { Crown, X, Radio, MessageSquare, Sparkles, Film, CalendarDays } from "lucide-react";
+import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
+import { DAYS_SHORT } from "@/lib/vipSchedule";
 
 export const VIP_PRICE_EUR = 30; // mėnesio kaina; keisti čia
 
@@ -56,10 +58,21 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
               </div>
             </li>
             <li className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
-              <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-              <div>
+              <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-white">Kanalo vizitinė kortelė</p>
-                <p className="mt-0.5 text-xs text-slate-400">Jūsų kanalo puslapyje rodomas aprašymas, transliacijų tvarkaraštis ir nuorodos (Discord, Instagram, TikTok, svetainė).</p>
+                <p className="mt-0.5 text-xs text-slate-400">Jūsų kanalo puslapyje rodomas aprašymas, savaitės tvarkaraštis kalendoriaus pavidalu ir nuorodos į jūsų tinklus. Viską galite keisti patys, kada tik norite.</p>
+                <div className="mt-2 grid grid-cols-7 gap-1" aria-hidden="true">
+                  {DAYS_SHORT.map((d, i) => (
+                    <div key={d} className={`rounded-md border py-1 text-center text-[9px] font-bold ${[0, 2, 3, 4, 5].includes(i) ? "border-amber-400/35 bg-amber-500/10 text-amber-200" : "border-slate-800 bg-slate-900/50 text-slate-600"}`}>{d}</div>
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5" aria-hidden="true">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#5865F2]/40 bg-[#5865F2]/10 px-2 py-1 text-[10px] font-semibold text-[#aab1ff]"><DiscordIcon className="h-3 w-3" />Discord</span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-pink-400/40 bg-pink-500/10 px-2 py-1 text-[10px] font-semibold text-pink-300"><InstagramIcon className="h-3 w-3" />Instagram</span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-cyan-300/40 bg-cyan-400/10 px-2 py-1 text-[10px] font-semibold text-cyan-200"><TikTokIcon className="h-3 w-3" />TikTok</span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-300/40 bg-amber-400/10 px-2 py-1 text-[10px] font-semibold text-amber-200"><GlobeIcon className="h-3 w-3" />Svetainė</span>
+                </div>
               </div>
             </li>
             <li className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
@@ -92,7 +105,7 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
               <span aria-hidden="true" className="vm-shine vm-shine-fast pointer-events-none absolute inset-y-0 left-0 w-1/3" /><MessageSquare className="relative h-4 w-4" /><span className="relative">Parašyti administratoriui</span>
             </a>
             <a href={discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10">
-              Discord
+              <DiscordIcon className="mr-2 h-4 w-4" />Discord
             </a>
           </div>
           <p className="mt-3 text-center text-[11px] text-slate-500">Rašyti per svetainę gali prisijungę vartotojai. Atsakymą matysite puslapyje Kontaktai.</p>
