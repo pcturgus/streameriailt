@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
 import { activeBadges, creatorKey } from "@/lib/badgeLookup";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
           }
         : {}),
     },
-    include: { channel: true },
+    include: { channel: { select: PUBLIC_CHANNEL } },
     orderBy: { viewers: "desc" },
     take: 60,
   });

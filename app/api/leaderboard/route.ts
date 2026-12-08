@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Platform } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
 
   const rows = await prisma.ranking.findMany({
     where,
-    include: { channel: true },
+    include: { channel: { select: PUBLIC_CHANNEL } },
     orderBy: { rank: "asc" },
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
