@@ -9,3 +9,6 @@ export type VipSponsor = {
   title?: string | null; // rodoma, kai kanalas offline
   game?: string | null;
 };
+
+/** Raktas aktyvių VIP aibei: platforma + mažosiomis raidėmis vardas */
+export const vipKey = (platform: string, login: string) => `${platform}:${login.toLowerCase()}`;

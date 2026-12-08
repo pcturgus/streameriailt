@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Radio, Trophy, Film, Search, Play, Eye, X, ExternalLink,
+  Radio, Crown, Trophy, Film, Search, Play, Eye, X, ExternalLink,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
-import type { VipSponsor } from "@/lib/vip";
+import { vipKey, type VipSponsor } from "@/lib/vip";
 import HeroBanner from "./HeroBanner";
 import BadgeRow from "@/components/BadgeSticker";
 import type { BadgeInfo } from "@/lib/badges";
@@ -140,6 +140,7 @@ export default function Page() {
   );
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
   const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
+  const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
   const me = useApi<{ user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean } | null; unseenReplies?: number }>("/api/auth/me", 300_000);
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
@@ -219,12 +220,12 @@ export default function Page() {
     if (cSort === "new") a = [...a].sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt));
     else a = [...a].sort((x, y) => y.views - x.views);
     if (!clipsFiltered) {
-      // numatytas vaizdas: ne daugiau kaip 2 klipai iš vieno kanalo ir iki 48 iš viso
+      // numatytas vaizdas: ne daugiau kaip 2 klipai iš vieno kanalo (VIP rėmėjams riba netaikoma) ir iki 48 iš viso
       const per = new Map<string, number>();
-      a = a.filter((c) => { const n = per.get(c.channel.login) ?? 0; if (n >= 2) return false; per.set(c.channel.login, n + 1); return true; }).slice(0, 48);
+      a = a.filter((c) => { if (vipKeys.has(vipKey(c.channel.platform, c.channel.login))) return true; const n = per.get(c.channel.login) ?? 0; if (n >= 2) return false; per.set(c.channel.login, n + 1); return true; }).slice(0, 48);
     }
     return a;
-  }, [clipsInScope, cGame, cSort, clipsFiltered]);
+  }, [clipsInScope, cGame, cSort, clipsFiltered, vipKeys]);
   const clipPages = Math.max(1, Math.ceil(clipsAll.length / CLIP_PAGE));
   const cp = Math.min(clipPage, clipPages);
 
@@ -372,8 +373,9 @@ export default function Page() {
               <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
                 {pagedGroups.map((g) => {
                   const s = g.primary;
+                  const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
                   return (
-                    <div key={g.key} className="group bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 flex flex-col">
+                    <div key={g.key} className={`${isVip ? "vip-card " : ""}group bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/40 flex flex-col`}>
                       <a href={s.channel.url} target="_blank" rel="noopener noreferrer" className="relative block aspect-video">
                         <Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="absolute inset-0" />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
@@ -398,6 +400,7 @@ export default function Page() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <h4 className="font-semibold text-white text-[13px] truncate">{s.channel.displayName}</h4>
+                              {isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="w-2.5 h-2.5" />VIP</span>}
                               {s.badges?.length ? <BadgeRow items={s.badges} w={42} max={2} className="shrink-0" /> : null}
                             </div>
                             <p className="text-[11px] text-slate-400 truncate">{s.game}</p>

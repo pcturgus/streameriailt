@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { allBadges, creatorKey } from "@/lib/badgeLookup";
 import { BadgeGrid } from "@/components/BadgeSticker";
+import { Crown, Clock, ExternalLink } from "lucide-react";
 
 export const revalidate = 60; // puslapis keshuojamas minutei
 
@@ -37,7 +38,11 @@ export default async function ChannelPage({ params }: Props) {
 
   const now = new Date();
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
-  const [badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
+  const [vip, badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
+    prisma.vipSponsor.findFirst({
+      where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
+      select: { about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true },
+    }).catch(() => null),
     allBadges(creatorKey(ch)),
     prisma.channelStat.findMany({ where: { channelId: id, date: { gte: from } }, orderBy: { date: "asc" } }),
     prisma.ranking.findUnique({ where: { channelId_period: { channelId: id, period: "30d" } } }),
@@ -73,7 +78,7 @@ export default async function ChannelPage({ params }: Props) {
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-extrabold text-white truncate">
-              {ch.displayName} {ch.verified && <span className="text-indigo-400 text-xl align-middle" title="Patvirtintas kanalas">✓</span>}
+              {ch.displayName} {vip && <span className="vip-chip align-middle ml-1 !text-[11px] !px-2 !py-1" title="VIP rėmėjas"><Crown className="w-3.5 h-3.5" />VIP</span>} {ch.verified && <span className="text-indigo-400 text-xl align-middle" title="Patvirtintas kanalas">✓</span>}
             </h1>
             <p className={`text-sm mt-1 ${pl.text}`}>{pl.label}{ch.followers ? ` · ${fmt(ch.followers)} sekėjų` : ""}</p>
           </div>
@@ -83,6 +88,25 @@ export default async function ChannelPage({ params }: Props) {
         </div>
 
         <BadgeGrid items={badgeInfos} />
+
+        {vip && (vip.about || vip.schedule || vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (
+          <section className="mt-6 rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-500/[0.07] to-transparent p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300"><Crown className="w-4 h-4" />Apie kanalą</div>
+            {vip.about && <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{vip.about}</p>}
+            {vip.schedule && <p className="mt-3 flex items-center gap-2 text-sm text-slate-300"><Clock className="w-4 h-4 text-amber-300 shrink-0" />{vip.schedule}</p>}
+            {(vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {([["Discord", vip.discordUrl], ["Instagram", vip.instagramUrl], ["TikTok", vip.tiktokUrl], ["Svetainė", vip.websiteUrl]] as const).map(([label, href]) =>
+                  href ? (
+                    <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10">
+                      {label}<ExternalLink className="w-3 h-3 opacity-70" />
+                    </a>
+                  ) : null
+                )}
+              </div>
+            )}
+          </section>
+        )}
 
         {live && (
           <div className="mt-6 p-4 rounded-xl border border-red-500/30 bg-red-500/5 flex items-center gap-3">

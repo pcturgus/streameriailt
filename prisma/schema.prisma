@@ -211,6 +211,13 @@ model VipSponsor {
   url         String?
   title       String? // rodoma, kai kanalas offline
   game        String?
+  // kanalo vizitinė kortelė (rodoma kanalo puslapyje)
+  about        String?
+  schedule     String?
+  discordUrl   String?
+  instagramUrl String?
+  tiktokUrl    String?
+  websiteUrl   String?
   startsAt    DateTime @default(now())
   endsAt      DateTime
   createdAt   DateTime @default(now())

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Crown, X, Radio, BadgeCheck, MessageSquare } from "lucide-react";
+import { Crown, X, Radio, BadgeCheck, MessageSquare, Sparkles, Film } from "lucide-react";
 
 export const VIP_PRICE_EUR = 30; // mėnesio kaina; keisti čia
 
@@ -45,10 +45,24 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
               </div>
             </li>
             <li className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div>
+                <p className="text-sm font-semibold text-white">Išskirta kortelė transliacijų sąraše</p>
+                <p className="mt-0.5 text-xs text-slate-400">Kai transliuojate, jūsų kortelė turi judantį auksinį rėmelį ir VIP ženkliuką, todėl ją pastebi tarp visų kitų.</p>
+              </div>
+            </li>
+            <li className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
               <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
               <div>
-                <p className="text-sm font-semibold text-white">VIP ženkliukas kanalo puslapyje</p>
-                <p className="mt-0.5 text-xs text-slate-400">Auksinis VIP rėmėjo ženklas prie jūsų kanalo vardo, kad lankytojai matytų jūsų statusą.</p>
+                <p className="text-sm font-semibold text-white">Kanalo vizitinė kortelė</p>
+                <p className="mt-0.5 text-xs text-slate-400">Jūsų kanalo puslapyje rodomas aprašymas, transliacijų tvarkaraštis ir nuorodos (Discord, Instagram, TikTok, svetainė).</p>
+              </div>
+            </li>
+            <li className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+              <Film className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div>
+                <p className="text-sm font-semibold text-white">Visi jūsų klipai</p>
+                <p className="mt-0.5 text-xs text-slate-400">Klipų skiltyje iš jūsų kanalo rodomi visi klipai, o ne tik du, kaip kitiems.</p>
               </div>
             </li>
           </ul>

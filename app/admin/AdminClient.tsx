@@ -19,7 +19,7 @@ type Overview = {
   platforms: { platform: Plat; live: number; channels: number }[];
   series: { date: string; active: number; hours: number; viewers: number; newChannels: number }[];
 };
-type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
+type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; about: string | null; schedule: string | null; discordUrl: string | null; instagramUrl: string | null; tiktokUrl: string | null; websiteUrl: string | null; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
 type Detail = {
   channel: Ch & { platformId: string; language: string };
   liveTitle: string | null; rank: number | null; rankTotal: number; score: number | null;
@@ -559,6 +559,26 @@ const VS = {
 } as const;
 const ymd = (iso: string) => new Date(iso).toLocaleDateString("lt-LT");
 
+function VipProfile({ v, onSave }: { v: VipRow; onSave: (profile: object) => Promise<void> }) {
+  const [f, setF] = useState({ about: v.about ?? "", schedule: v.schedule ?? "", discordUrl: v.discordUrl ?? "", instagramUrl: v.instagramUrl ?? "", tiktokUrl: v.tiktokUrl ?? "", websiteUrl: v.websiteUrl ?? "" });
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="basis-full w-full mt-1 rounded-lg border border-amber-500/20 bg-amber-500/[0.03] p-3 space-y-2">
+      <div className="text-[11px] text-amber-300 font-semibold">Kanalo vizitinė kortelė (rodoma kanalo puslapyje)</div>
+      <textarea value={f.about} onChange={set("about")} rows={3} maxLength={600} placeholder="Trumpas aprašymas apie kanalą (iki 600 simbolių)" className={`${inp} w-full`} />
+      <input value={f.schedule} onChange={set("schedule")} maxLength={200} placeholder="Tvarkaraštis, pvz. Pr–Pn 19:00–23:00" className={`${inp} w-full`} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input value={f.discordUrl} onChange={set("discordUrl")} placeholder="Discord nuoroda" className={inp} />
+        <input value={f.instagramUrl} onChange={set("instagramUrl")} placeholder="Instagram nuoroda" className={inp} />
+        <input value={f.tiktokUrl} onChange={set("tiktokUrl")} placeholder="TikTok nuoroda" className={inp} />
+        <input value={f.websiteUrl} onChange={set("websiteUrl")} placeholder="Svetainė" className={inp} />
+      </div>
+      <button disabled={busy} onClick={async () => { setBusy(true); await onSave(f); setBusy(false); }} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-50`}>{busy ? "Saugoma..." : "Išsaugoti kortelę"}</button>
+    </div>
+  );
+}
+
 function VipTab({ refreshKey, notify, bump }: Shared) {
   const [items, setItems] = useState<VipRow[] | null>(null);
   const [input, setInput] = useState("");
@@ -568,6 +588,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   const [title, setTitle] = useState("");
   const [game, setGame] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   useEffect(() => { call<{ items: VipRow[] }>("/api/admin/vip").then((r) => r.ok && setItems(r.data.items)); }, [refreshKey]);
 
   async function add(e: React.FormEvent) {
@@ -623,10 +644,12 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
               <div className="text-[11px] text-slate-500 mt-0.5">{ymd(v.startsAt)} – {ymd(v.endsAt)}{v.title ? ` · ${v.title}` : ""}</div>
             </div>
             <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => setEditId(editId === v.id ? null : v.id)} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>{editId === v.id ? "Uždaryti kortelę" : "Kortelė"}</button>
               <button onClick={() => patch(v.id, { action: "extend", days: 30 }, "Pratęsta 30 d.")} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>+30 d.</button>
               {v.state !== "expired" && <button onClick={() => patch(v.id, { action: "end" }, "Užbaigta")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Užbaigti dabar</button>}
               <button onClick={() => del(v)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti</button>
             </div>
+            {editId === v.id && <VipProfile key={v.id} v={v} onSave={async (profile) => { await patch(v.id, { profile }, "Kortelė išsaugota"); }} />}
           </div>
         ))}
       </div>
