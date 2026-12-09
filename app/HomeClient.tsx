@@ -576,106 +576,97 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             </div>
             {(() => {
               const its = board.data?.items ?? [];
-              const showPodium = !!board.data && boardTab !== "rising" && (board.data.page ?? 1) === 1 && its.length >= 3;
-              if (!showPodium) return null;
-              const top = Math.max(its[0].score, 0.1);
+              if (!podiumOn) return null;
               const order = [1, 0, 2];
               const tone = [
-                { ring: "border-amber-400/50 shadow-[0_0_30px_rgba(251,191,36,0.18)]", chip: "bg-amber-400 text-slate-950", bar: "bg-amber-400", glow: "from-amber-400/15" },
-                { ring: "border-slate-300/40", chip: "bg-slate-300 text-slate-950", bar: "bg-slate-300", glow: "from-slate-300/10" },
-                { ring: "border-orange-400/40", chip: "bg-orange-400 text-slate-950", bar: "bg-orange-400", glow: "from-orange-400/10" },
+                { m: "#ffc83d", text: "text-[#ffc83d]" },
+                { m: "#c3cdf0", text: "text-[#c3cdf0]" },
+                { m: "#ff8c4d", text: "text-[#ff8c4d]" },
               ];
               return (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:items-end">
+                <div className="grid grid-cols-1 sm:grid-cols-3 sm:[grid-template-columns:1fr_1.1fr_1fr] gap-3.5 mb-3.5 sm:items-end">
                   {order.map((i) => {
                     const t = its[i];
                     const p = t.channel.platform;
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
                     const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
+                    const m = tone[i].m;
                     const first = i === 0;
                     return (
-                      <div key={t.id} className={`relative overflow-hidden rounded-xl border bg-slate-900/80 bg-gradient-to-b ${tone[i].glow} to-transparent p-4 sm:p-5 ${tone[i].ring} ${first ? "sm:order-2 sm:pb-7 sm:pt-6" : i === 1 ? "sm:order-1" : "sm:order-3"}`}>
-                        <div className="flex items-start justify-between">
-                          <span className={`inline-flex h-7 min-w-7 px-2 items-center justify-center rounded-md text-sm font-extrabold ${tone[i].chip}`}>{i + 1}</span>
-                          <div className="flex items-center gap-2">
-                            {lv && (
-                              <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
-                                <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span>GYVAI
-                              </a>
-                            )}
-                            {boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}
-                          </div>
+                      <div key={t.id} className={`relative min-w-0 overflow-hidden rounded-xl border bg-slate-900/70 flex flex-col items-center gap-1.5 text-center px-4 ${first ? "pt-6 pb-5 sm:order-2" : `pt-[18px] pb-3.5 ${i === 1 ? "sm:order-1" : "sm:order-3"}`}`}
+                        style={{ borderColor: `color-mix(in srgb, ${m} 38%, transparent)`, backgroundImage: `radial-gradient(90% 75% at 50% 0, color-mix(in srgb, ${m} 26%, transparent), transparent)` }}>
+                        <span aria-hidden="true" className="absolute left-3.5 top-2 text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
+                        {lv && (
+                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
+                            <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span>GYVAI
+                          </a>
+                        )}
+                        <div className="rounded-full" style={{ boxShadow: `0 0 0 3px #0b1020, 0 0 0 5px ${m}, 0 0 30px color-mix(in srgb, ${m} 55%, transparent)` }}>
+                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className={`${first ? "w-[68px] h-[68px] text-xl" : "w-[54px] h-[54px] text-lg"} rounded-full`} />
                         </div>
-                        <div className="mt-3 flex flex-col items-center text-center">
-                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className={`${first ? "w-20 h-20 text-2xl" : "w-16 h-16 text-xl"} rounded-2xl`} />
-                          <div className="mt-3 flex items-center justify-center gap-1.5 max-w-full">
-                            <span className="truncate font-bold text-white text-base">{t.channel.displayName}</span>
-                            <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
-                            {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
-                          </div>
-                          <div className={`mt-2 font-extrabold tabular-nums text-white ${first ? "text-4xl" : "text-3xl"}`}>{t.score.toFixed(1)}<span className="ml-1 text-xs font-semibold text-slate-500">tšk.</span></div>
-                          <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div className={`h-full rounded-full ${tone[i].bar}`} style={{ width: `${Math.min(100, (t.score / top) * 100)}%` }} /></div>
-                          <div className="mt-3 flex w-full items-center justify-center gap-4 text-[11px] text-slate-400">
-                            <span><b className="text-slate-200 tabular-nums">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b> vid. žiūr.</span>
-                            <span className={t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`} <span className="text-slate-500 font-normal">7 d.</span></span>
-                          </div>
+                        <div className="mt-1.5 flex max-w-full items-center justify-center gap-1.5">
+                          <span className="truncate font-bold text-[15px] text-white tracking-tight">{t.channel.displayName}</span>
+                          <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
+                          {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
                         </div>
+                        <div className={`font-extrabold leading-none tracking-tight tabular-nums ${first ? "text-[28px]" : "text-[22px]"}`} style={{ color: m }}>{t.score.toFixed(1)}<span className="ml-1.5 text-xs font-medium tracking-normal text-slate-400">taškai</span></div>
+                        <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-slate-300">
+                          <span><b className="tabular-nums">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b> vid. žiūr.</span>
+                          <span className={t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`} <span className="font-normal text-slate-500">7 d.</span></span>
+                        </div>
+                        {boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}
                       </div>
                     );
                   })}
                 </div>
               );
             })()}
-            <div className="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
-              <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3.5 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <div className="col-span-1">Vieta</div><div className="col-span-3">Kūrėjas</div><div className="col-span-2 text-right">{boardTab === "rising" ? "Buvo (vid.)" : "Valandos (30 d.)"}</div><div className="col-span-2 text-right">Vid. Žiūrovai</div><div className="col-span-2 text-right">Augimas (7 d.)</div><div className="col-span-2 text-right">{boardTab === "rising" ? "Valandos (7 d.)" : "Taškai"}</div>
-              </div>
-              <div className="divide-y divide-slate-800/80">
-                {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
-                  : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
-                  : board.data.items.map((t, idx) => {
+            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-1 flex flex-col">
+              {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
+                : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
+                : (() => {
+                  const its = board.data.items;
+                  const topScore = Math.max(...its.map((x) => x.score), 0.1);
+                  const base = ((board.data.page ?? 1) - 1) * (board.data.pageSize ?? 10);
+                  const stat = "hidden sm:block text-right";
+                  const cap = "block text-[10px] text-slate-500 font-normal leading-tight";
+                  return its.map((t, idx) => {
                     if (podiumOn && idx < 3) return null;
                     const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
                     const p = t.channel.platform;
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
-                    const row = "flex flex-col items-center text-center text-xs sm:block sm:text-right";
-                    const pos = ((board.data?.page ?? 1) - 1) * (board.data?.pageSize ?? 10) + idx + 1;
-                    const medal = [
-                      "bg-amber-400/15 text-amber-300 border border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.25)]",
-                      "bg-slate-300/10 text-slate-200 border border-slate-300/40",
-                      "bg-orange-500/10 text-orange-300 border border-orange-400/40",
-                    ][pos - 1];
-                    const accent = ["bg-amber-400", "bg-slate-300", "bg-orange-400"][pos - 1];
-                    const rk = medal ?? "text-slate-500 font-semibold";
+                    const pos = base + idx + 1;
+                    const shown = podiumOn ? idx - 3 : idx;
                     return (
-                      <div key={t.id} className="relative grid grid-cols-6 sm:grid-cols-12 gap-x-2 gap-y-3 sm:gap-4 px-4 sm:px-6 py-4 items-center hover:bg-slate-800/40 transition-colors">
-                        {accent && <span aria-hidden="true" className={`absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full ${accent}`} />}
-                        <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
-                        <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
-                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span>{lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}<span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
+                      <div key={t.id} className="relative flex items-center gap-3 sm:gap-3.5 px-3 sm:px-3.5 py-2.5 rounded-lg hover:bg-white/[0.04] transition-colors">
+                        {shown > 0 && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-500/50 to-transparent" />}
+                        <div className="w-7 shrink-0 flex flex-col items-center"><span className={`text-sm font-extrabold tabular-nums ${pos <= 3 ? "text-amber-300" : "text-slate-400"}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
+                        <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-9 h-9 rounded-full text-xs" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="truncate font-semibold text-white text-sm">{t.channel.displayName}</span>
+                            <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
+                            {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
+                            {lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}
+                          </div>
+                          <small className="block truncate text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</small>
                         </div>
-                        <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Valandos</span><b className="font-semibold">{t.hours ? t.hours.toFixed(1) : "–"}</b></>)}</div>
-                        <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
-                        <div className={`col-span-2 ${row} font-semibold ${t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400" : "text-red-400"}`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Augimas</span><span>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`}</span></div>
-                        <div className={`col-span-2 ${row} text-indigo-300 font-semibold`}>
-                          <span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">{boardTab === "rising" ? "Valandos" : "Taškai"}</span>
-                          {boardTab === "rising" ? (
-                            <span>{t.hours.toFixed(1)}</span>
-                          ) : (
-                            <span className="block" title={`Auditorija ${t.partAudience.toFixed(1)} · Nuoseklumas ${t.partConsistency.toFixed(1)}`}>
-                              <span className="block">{t.score.toFixed(1)}</span>
-                              <span className="flex mt-1 h-1 w-16 sm:ml-auto rounded-full overflow-hidden bg-slate-800">
-                                <span className="bg-indigo-400" style={{ width: `${(t.partAudience / Math.max(t.score, 0.1)) * 100}%` }} />
-                                <span className="bg-emerald-400" style={{ width: `${(t.partConsistency / Math.max(t.score, 0.1)) * 100}%` }} />
-                              </span>
+                        <div className={`${stat} hidden lg:block w-16 text-slate-300`}><b className="font-semibold tabular-nums">{boardTab === "rising" ? (t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–") : (t.hours ? t.hours.toFixed(1) : "–")}</b><span className={cap}>{boardTab === "rising" ? "buvo" : "valandos"}</span></div>
+                        <div className={`${stat} w-16 text-slate-300`}><b className="font-semibold tabular-nums">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b><span className={cap}>vid. žiūr.</span></div>
+                        <div className={`${stat} w-14 font-semibold tabular-nums ${t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400" : "text-red-400"}`}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`}<span className={cap}>7 d.</span></div>
+                        {boardTab !== "rising" && (
+                          <span className="hidden md:block w-[120px] h-1 rounded bg-white/[0.08] overflow-hidden" title={`Auditorija ${t.partAudience.toFixed(1)} · Nuoseklumas ${t.partConsistency.toFixed(1)}`}>
+                            <span className="flex h-full rounded" style={{ width: `${Math.min(100, (t.score / topScore) * 100)}%` }}>
+                              <span className="bg-indigo-400" style={{ width: `${(t.partAudience / Math.max(t.score, 0.1)) * 100}%` }} />
+                              <span className="bg-emerald-400" style={{ width: `${(t.partConsistency / Math.max(t.score, 0.1)) * 100}%` }} />
                             </span>
-                          )}
-                        </div>
+                          </span>
+                        )}
+                        <div className="w-14 shrink-0 text-right text-[15px] font-extrabold tracking-tight tabular-nums text-indigo-300">{boardTab === "rising" ? t.hours.toFixed(1) : t.score.toFixed(1)}{boardTab === "rising" && <span className={cap}>valandos</span>}</div>
                       </div>
                     );
-                  })}
-              </div>
+                  });
+                })()}
             </div>
 
             <details className="mt-4 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs text-slate-400">
