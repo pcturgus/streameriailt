@@ -359,3 +359,10 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 }
 @media (prefers-reduced-motion: reduce) { .scroll-head-flake { animation: none; } }
 
+
+/* Antraštė: tamsesnė, kad slenkant turinys nesimaišytų, ir visada virš kortelių (3D) */
+.glass-header { z-index: 60; }
+@media (min-width: 640px) {
+  .glass-header { background: rgba(8, 10, 20, 0.9); }
+}
+.gs-live { contain: paint; }
