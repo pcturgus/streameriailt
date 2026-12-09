@@ -560,8 +560,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       <span className={PLAT[k].text}><Brand p={k} className="w-3.5 h-3.5" /></span>
                     ) : k === "rising" ? (
                       <span className="rise-icon text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /></span>
-                    ) : k === "new" ? (
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                     ) : null}
                     {l}
                   </button>
