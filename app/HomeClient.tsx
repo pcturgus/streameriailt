@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import CategoryPicker from "./CategoryPicker";
 import {
   Radio, Crown, Trophy, Film, Search, Play, Eye, X, ExternalLink,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
@@ -146,7 +145,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
   const [game, setGame] = useState(""); // pasirinkta kategorija (žaidimas); tuščia = visos
-  const [catOpen, setCatOpen] = useState(false);
   const [q, setQ] = useState("");
   const [modal, setModal] = useState<null | "login" | "connect" | "done">(null);
   const [clip, setClip] = useState<Clip | null>(null);
@@ -188,9 +186,10 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     for (const x of streams) {
       if (plat !== "all" && x.channel.platform !== plat) continue;
       if (s && !`${x.channel.displayName} ${x.title} ${x.game}`.toLowerCase().includes(s)) continue;
-      m.set(gameOf(x), (m.get(gameOf(x)) ?? 0) + 1);
+      m.set(gameOf(x), (m.get(gameOf(x)) ?? 0) + x.viewers);
     }
-    return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "lt"));
+    // žaidimai pagal bendrą žiūrovų skaičių
+    return [...m.entries()].map(([name, viewers]) => ({ name, viewers })).sort((a, b) => b.viewers - a.viewers || a.name.localeCompare(b.name, "lt"));
   }, [streams, plat, q]);
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -203,12 +202,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   }, [streams, plat, game, q]);
   const filtersOn = !!game || plat !== "all" || !!q.trim();
   const clearLive = () => { setGame(""); setPlat("all"); setQ(""); };
-  const topCats = useMemo(() => {
-    const top = gameCounts.slice(0, 7);
-    // pasirinkta kategorija visada matoma, net jei ne tarp populiariausių
-    if (game && !top.some((t) => t.name === game)) top.unshift({ name: game, count: gameCounts.find((g) => g.name === game)?.count ?? 0 });
-    return top;
-  }, [gameCounts, game]);
 
   const counts = (["TWITCH", "KICK", "YOUTUBE"] as Platform[]).map((p) => ({
     p, n: streams.filter((s) => s.channel.platform === p).length,
@@ -381,6 +374,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="pl-9 pr-4 py-2 bg-slate-900/90 border border-slate-800 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-60" />
               </div>
+              <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Kategorija" className="max-w-[16rem] bg-slate-900 border border-slate-800 text-xs text-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                <option value="">Visi</option>
+                {game && !gameCounts.some((g) => g.name === game) && <option value={game}>{game}</option>}
+                {gameCounts.map((g) => <option key={g.name} value={g.name}>{g.name} ({g.viewers.toLocaleString("lt-LT")} žiūr.)</option>)}
+              </select>
               <div className="flex max-w-full overflow-x-auto bg-slate-900 p-1 rounded-lg border border-slate-800 [scrollbar-width:none]">
                 {(["all", "TWITCH", "KICK", "YOUTUBE"] as const).map((k) => (
                   <button key={k} onClick={() => setPlat(k)} className={`shrink-0 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${plat === k ? (k === "all" ? "bg-indigo-600 text-white" : PLAT[k].active) : "text-slate-400 hover:text-white"}`}>
@@ -390,31 +388,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               </div>
             </div>
           </div>
-
-          {live.data && streams.length > 0 && (
-            <div className="mb-6">
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Kategorijos">
-                <button onClick={() => setGame("")} aria-pressed={game === ""} className={`shrink-0 rounded-full border px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-colors ${game === "" ? "border-indigo-500 bg-indigo-600 text-white" : "border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-600 hover:text-white"}`}>
-                  Visos <span className="ml-1 tabular-nums opacity-70">{gameCounts.reduce((a, g) => a + g.count, 0)}</span>
-                </button>
-                {topCats.map((c) => (
-                  <button key={c.name} onClick={() => setGame(game === c.name ? "" : c.name)} aria-pressed={game === c.name} className={`shrink-0 rounded-full border px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-colors ${game === c.name ? "border-indigo-500 bg-indigo-600 text-white" : "border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-600 hover:text-white"}`}>
-                    {c.name} <span className="ml-1 tabular-nums opacity-70">{c.count}</span>
-                  </button>
-                ))}
-                {gameCounts.length > 7 && (
-                  <button onClick={() => setCatOpen(true)} className="shrink-0 rounded-full border border-dashed border-slate-700 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-400 transition-colors hover:border-indigo-500 hover:text-white">
-                    Daugiau +{gameCounts.length - 7}
-                  </button>
-                )}
-                {filtersOn && (
-                  <button onClick={clearLive} className="ml-auto shrink-0 px-2 py-2 text-xs text-slate-400 underline underline-offset-2 hover:text-white">Išvalyti</button>
-                )}
-              </div>
-              {game && <p className="mt-2 text-xs text-slate-400">Rodoma: <span className="font-semibold text-slate-200">{game}</span> ({filtered.length} {filtered.length === 1 ? "transliacija" : "transliacijos"})</p>}
-            </div>
-          )}
-          <CategoryPicker open={catOpen} onClose={() => setCatOpen(false)} items={gameCounts} value={game} onPick={setGame} />
 
           {live.err && !live.data ? (
             <Empty title="Nepavyko gauti duomenų" text="Patikrinkite, ar veikia serveris (npm run dev) ir duomenų bazė." />
