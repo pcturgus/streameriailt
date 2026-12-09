@@ -27,14 +27,16 @@ const FAQ: [string, string][] = [
   ["Kaip pridėti savo kanalą?", "Prisijunkite su Twitch, Kick ar Google paskyra, ir jūsų kanalas bus pateiktas peržiūrai. Kilus klausimų, parašykite per puslapį Kontaktai."],
 ];
 
+// Tie patys kanalai ir ta pati tvarka kaip pagrindinio puslapio TOP reitinge (30 dienų)
 async function topChannels() {
   try {
-    return await prisma.channel.findMany({
-      where: { status: "APPROVED" },
-      orderBy: { followers: "desc" },
+    const rows = await prisma.ranking.findMany({
+      where: { period: "30d", channel: { status: "APPROVED" } },
+      orderBy: { rank: "asc" },
       take: 16,
-      select: { id: true, displayName: true, platform: true },
+      select: { channel: { select: { id: true, displayName: true, platform: true } } },
     });
+    return rows.map((r) => r.channel);
   } catch {
     return [];
   }
@@ -47,7 +49,7 @@ export default async function Page() {
     "@graph": [
       { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ...(channels.length
-        ? [{ "@type": "ItemList", name: "Populiariausi Lietuvos streameriai", itemListElement: channels.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.displayName, url: `${BASE}/k/${c.id}` })) }]
+        ? [{ "@type": "ItemList", name: "TOP Lietuvos streameriai pagal reitingą", itemListElement: channels.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.displayName, url: `${BASE}/k/${c.id}` })) }]
         : []),
     ],
   };
@@ -63,7 +65,7 @@ export default async function Page() {
           </p>
           {channels.length > 0 && (
             <>
-              <h3 className="mt-6 mb-2 text-sm font-semibold text-slate-300">Populiariausi Lietuvos streameriai</h3>
+              <h3 className="mt-6 mb-2 text-sm font-semibold text-slate-300">TOP Lietuvos streameriai pagal reitingą</h3>
               <ul className="flex flex-wrap gap-2">
                 {channels.map((c) => (
                   <li key={c.id}>
