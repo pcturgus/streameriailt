@@ -440,14 +440,14 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
                   const bdg = s.badges?.length ? <div className="gs-badges"><BadgeRow items={s.badges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
-                    <TiltA
+                    <TiltA tilt={3}
                       key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot}
                       layout
                       initial={{ opacity: 0, y: 70, scale: 0.85, filter: "blur(10px)" }}
                       whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { type: "spring", stiffness: 140, damping: 18, delay: (i % 5) * 0.07 + Math.floor(i / 5) * 0.05 } }}
                       viewport={{ once: true, margin: "-40px" }}
                       exit={{ opacity: 0, scale: 0.85, filter: "blur(6px)", transition: { duration: 0.2 } }}
-                      whileHover={{ y: -8, scale: 1.03, zIndex: 5 }}
+                      whileHover={{ y: -4, scale: 1.015, zIndex: 5 }}
                       transition={{ type: "spring", stiffness: 300, damping: 24 }}
                       className={`card glass${big ? " card-big" : ""}${isVip ? " vip-card" : " glow-border"}`}
                     >
@@ -540,7 +540,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       whileInView={{ opacity: 1, y: 0, rotate: 0, scale: 1, transition: { type: "spring", stiffness: 150, damping: 17, delay: (i % 4) * 0.08 } }}
                       viewport={{ once: true, margin: "-40px" }}
                       exit={{ opacity: 0, scale: 0.88, transition: { duration: 0.18 } }}
-                      whileHover={{ y: -8, scale: 1.03, zIndex: 5 }}
+                      whileHover={{ y: -4, scale: 1.015, zIndex: 5 }}
                       transition={{ type: "spring", stiffness: 300, damping: 24 }}
                       className="group glass-card spot-card glow-border rounded-xl overflow-hidden cursor-pointer"
                     >

@@ -304,7 +304,6 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 
 /* 3D kortelės: perspektyva ir „gylis“ */
 .gs-live .card, .glow-border, .spot-card { transform-style: preserve-3d; }
-.gs-live .card .info, .gs-live .card .chip { transform: translateZ(28px); }
 
 /* Šviesos dėmė, sekanti pelę */
 .spot-card { position: relative; }
@@ -365,4 +364,8 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 @media (min-width: 640px) {
   .glass-header { background: rgba(8, 10, 20, 0.9); }
 }
-.gs-live { contain: paint; }
+
+/* Iškrentantys sąrašai (filtrai): visiškai nepermatomi, kad tekstas būtų skaitomas */
+.ui-pop.glass-panel { background: #120d24; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.7); }
+/* Kortelės neturi išlįsti už savo ribų užvedus pelę */
+.gs-live .card { overflow: hidden; }
