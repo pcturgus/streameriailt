@@ -13,7 +13,7 @@ import type { BadgeInfo } from "@/lib/badges";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
-  login: string; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
+  id?: string; login: string; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
   verified: boolean; followers: number; stats?: { avgViewers: number }[];
 };
 type Stream = {
@@ -554,7 +554,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex max-w-full overflow-x-auto bg-slate-900 p-1 rounded-lg border border-slate-800 [scrollbar-width:none]">
-                {([["all", "Visi"], ["new", "Naujokai"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
+                {([["all", "Visi"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
                   <button key={k} onClick={() => { setBoardTab(k); setBoardPage(1); }} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all ${boardTab === k ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"}`}>
                     {k === "TWITCH" || k === "KICK" || k === "YOUTUBE" ? (
                       <span className={PLAT[k].text}><Brand p={k} className="w-3.5 h-3.5" /></span>
@@ -595,9 +595,10 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                     return (
                       <div key={t.id} className={`relative min-w-0 overflow-hidden rounded-xl border bg-slate-900/70 flex flex-col items-center gap-1.5 text-center px-4 ${first ? "pt-6 pb-5 sm:order-2" : `pt-[18px] pb-3.5 ${i === 1 ? "sm:order-1" : "sm:order-3"}`}`}
                         style={{ borderColor: `color-mix(in srgb, ${m} 38%, transparent)`, backgroundImage: `radial-gradient(90% 75% at 50% 0, color-mix(in srgb, ${m} 26%, transparent), transparent)` }}>
+                        {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1]" />}
                         <span aria-hidden="true" className="absolute left-3.5 top-2 text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
                         {lv && (
-                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
+                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-3 top-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
                             <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span>GYVAI
                           </a>
                         )}
@@ -639,6 +640,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                     const shown = podiumOn ? idx - 3 : idx;
                     return (
                       <div key={t.id} className="relative flex items-center gap-3 sm:gap-3.5 px-3 sm:px-3.5 py-2.5 rounded-lg hover:bg-white/[0.04] transition-colors">
+                        {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1] rounded-lg" />}
                         {shown > 0 && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-500/50 to-transparent" />}
                         <div className="w-7 shrink-0 flex flex-col items-center"><span className={`text-sm font-extrabold tabular-nums ${pos <= 3 ? "text-amber-300" : "text-slate-400"}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-9 h-9 rounded-full text-xs" />
@@ -647,7 +649,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                             <span className="truncate font-semibold text-white text-sm">{t.channel.displayName}</span>
                             <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
                             {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
-                            {lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}
+                            {lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="relative z-[2] shrink-0 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}
                           </div>
                           <small className="block truncate text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</small>
                         </div>
@@ -674,11 +676,10 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               <ul className="mt-3 space-y-1.5 leading-relaxed">
                 <li><b className="text-indigo-300">Auditorija (40 %)</b> – vidutinis žiūrovų skaičius transliacijos metu (tikras vidurkis pagal laiką).</li>
                 <li><b className="text-indigo-300">Apimtis (25 %)</b> – žiūrovai × transliacijos valandos, t. y. kiek iš viso laiko žmonės praleido žiūrėdami.</li>
-                <li><b className="text-emerald-300">Nuoseklumas (30 %)</b> – kaip reguliariai ir kiek laiko transliuojama. Naujokai vertinami pagal laiką nuo savo pirmos transliacijos, todėl jiems nereikia &bdquo;pasivyti&ldquo; viso mėnesio.</li>
+                <li><b className="text-emerald-300">Nuoseklumas (30 %)</b> – kaip reguliariai ir kiek laiko transliuojama.</li>
                 <li><b className="text-slate-300">Pikas (5 %)</b> – didžiausias žiūrovų skaičius, bet ne daugiau nei 3 × vidurkio.</li>
                 <li>Tas pats kūrėjas keliose platformose sujungiamas į vieną vietą. Staigūs vienos dienos šuoliai (pvz. raidai) apriboti, kad neapverstų reitingo.</li>
                 <li><b className="text-amber-300">Ženkliukai</b> – apdovanojimai šalia vardo gyvose transliacijose: mėnesio TOP, žiūrovų etapai, transliacijų serijos ir kiti. Užveskite pelę, kad pamatytumėte, už ką jie skirti.</li>
-                <li>Į „Naujokų“ skiltį patenka kūrėjai, prisijungę per pastarąsias 3 savaites, ir ten jiems reikia mažiau transliacijų, kad pasirodytų.</li>
               </ul>
             </details>
 
@@ -847,7 +848,7 @@ function Pager({ page, total, count, size, onChange }: { page: number; total: nu
 
 function Move({ rank, prev, isNew }: { rank: number; prev: number | null; isNew: boolean }) {
   const base = "mt-1 flex items-center gap-0.5 text-[10px] font-semibold leading-none tabular-nums";
-  if (isNew) {
+  if (isNew && false) {
     return (
       <span title="Naujas reitinge" className={`${base} text-amber-300`}>
         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" /><span className="max-sm:hidden">NAUJAS</span>
