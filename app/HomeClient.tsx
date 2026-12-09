@@ -30,7 +30,7 @@ type Clip = {
 };
 
 type Group = { key: string; primary: Stream; all: Stream[]; viewers: number };
-const LIVE_PAGE = 13; // kiek transliacijų viename puslapyje
+const LIVE_PAGE = 12; // kiek transliacijų viename puslapyje
 const CLIP_PAGE = 8; // kiek klipų viename puslapyje
 
 const BRAND: Record<Platform, string> = {
@@ -413,59 +413,35 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5 [grid-auto-flow:dense]">
+              <div className="gs-live"><div className="grid">
                 {pagedGroups.map((g, gi) => {
                   const s = g.primary;
                   const big = gi === 0 && pagedGroups.length >= 5;
                   const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
-                  const glow = (e: React.MouseEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
+                  const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
+                  const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
+                  const bdg = s.badges?.length ? <div className="gs-badges"><BadgeRow items={s.badges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
-                    <div key={g.key} onMouseMove={glow} className={`${isVip ? "vip-card " : ""}group relative min-w-0 overflow-hidden rounded-xl border border-slate-800/80 bg-slate-900/70 transition-colors hover:border-indigo-400/50 ${big ? "col-span-2 row-span-2 min-h-[210px] sm:min-h-[260px] flex" : "flex flex-col"}`}>
-                      <a href={s.channel.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.channel.displayName} – žiūrėti transliaciją`} className="absolute inset-0 z-[1]" />
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100 [background:radial-gradient(320px_circle_at_var(--mx,50%)_var(--my,50%),rgba(129,140,248,0.18),transparent_70%)]" />
-                      <div className={big ? "absolute inset-0" : "relative aspect-video"}>
-                        <Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className={`absolute inset-0 transition-transform duration-500 motion-safe:group-hover:scale-105`} />
-                        {big && <div className="absolute inset-x-0 bottom-0 top-[30%] bg-gradient-to-t from-slate-950/95 to-transparent" />}
-                        {!big && s.badges?.length ? <div className="absolute inset-x-2 bottom-2 z-[2]"><BadgeRow items={s.badges} w={42} max={2} /></div> : null}
-                      </div>
-                      <span className="pointer-events-none absolute top-2 left-2 z-[2] flex h-[22px] items-center gap-1.5 rounded-md bg-slate-950/85 px-1.5 text-[11px] font-semibold">
-                        {g.all.map((x) => (
-                          <span key={x.id} className={`flex items-center gap-1 ${PLAT[x.channel.platform].text}`}>
-                            <Brand p={x.channel.platform} className="w-3.5 h-3.5" />
-                            <span className={g.all.length === 1 ? "max-[480px]:hidden text-slate-100" : "hidden"}>{PLAT[x.channel.platform].label}</span>
-                          </span>
-                        ))}
+                    <a key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot} className={`card glass${big ? " card-big" : ""}${isVip ? " vip-card" : ""}`}>
+                      {big ? pic : <div className="shot">{pic}{bdg}</div>}
+                      <span className="chip chip-p">
+                        {g.all.map((x) => <span key={x.id} className={PLAT[x.channel.platform].text}><Brand p={x.channel.platform} className="w-3.5 h-3.5" /></span>)}
+                        {g.all.length === 1 && <span className="lbl">{PLAT[s.channel.platform].label}</span>}
                       </span>
-                      <span className="pointer-events-none absolute top-2 right-2 z-[2] flex h-[22px] items-center gap-1.5 rounded-md bg-slate-950/85 px-1.5 text-[11px] font-semibold tabular-nums text-slate-100" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}>
-                        <span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />{short(g.viewers)}
-                      </span>
-                      <div className={`pointer-events-none ${big ? "relative z-[2] mt-auto w-full p-4 sm:p-[18px] flex items-center gap-3.5" : "flex gap-2.5 p-2.5 sm:p-3"}`}>
-                        <span className="shrink-0 rounded-full ring-2 ring-red-500/80 ring-offset-2 ring-offset-slate-900">
-                          <Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className={`${big ? "w-11 h-11 text-sm" : "w-8 h-8 text-[11px]"} rounded-full`} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          {big && s.badges?.length ? <div className="mb-1.5 pointer-events-auto relative z-[3]"><BadgeRow items={s.badges} w={54} max={3} /></div> : null}
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <h4 className={`truncate font-bold text-white ${big ? "text-lg sm:text-[19px] tracking-tight" : "text-[13px]"}`}>{s.channel.displayName}</h4>
-                            {isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="w-2.5 h-2.5" />VIP</span>}
-                          </div>
-                          <h3 className={`truncate font-medium text-slate-200 ${big ? "text-[13.5px] mt-0.5" : "text-xs mt-px"}`}>{s.title}</h3>
-                          <p className={`truncate text-slate-400 ${big ? "text-xs" : "text-[11.5px]"}`}>{s.game}</p>
-                          {g.all.length > 1 && (
-                            <div className="pointer-events-auto relative z-[3] mt-1.5 flex flex-wrap gap-1.5">
-                              {g.all.map((x) => (
-                                <a key={x.id} href={x.channel.url} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-1 text-[10px] font-medium border border-slate-700/60 rounded px-1.5 py-0.5 hover:bg-slate-800 transition-colors ${PLAT[x.channel.platform].text}`}>
-                                  <Brand p={x.channel.platform} className="w-3 h-3" />{fmt(x.viewers)}
-                                </a>
-                              ))}
-                            </div>
-                          )}
+                      <span className="chip chip-v" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}><i className="dot" />{short(g.viewers)}</span>
+                      <div className="info">
+                        <span className="avatar is-live" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
+                        <div className="grow">
+                          {big && bdg}
+                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="w-2.5 h-2.5" />VIP</span>}</div>
+                          <div className="what">{s.title}</div>
+                          <div className="game">{s.game}</div>
                         </div>
                       </div>
-                    </div>
+                    </a>
                   );
                 })}
-              </div>
+              </div></div>
               {liveTotalPages > 1 && (
                 <Pager page={lp} total={liveTotalPages} count={groups.length} size={LIVE_PAGE} onChange={(n) => { setLivePage(n); document.getElementById("transliacijos")?.scrollIntoView({ behavior: "smooth" }); }} />
               )}
