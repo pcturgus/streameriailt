@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { AuroraBg, ScrollProgress } from "@/components/ui/aurora";
+import { Snow } from "@/components/ui/snow";
 
 const title = "Streameriai.Lt – Lietuvos streameriai: gyvos transliacijos, klipai ir reitingas";
 const description = "Kas dabar transliuoja Lietuvoje? Gyvos Twitch, Kick ir YouTube transliacijos, populiariausi savaitės klipai ir TOP lietuvių streamerių reitingas.";
@@ -35,6 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="antialiased selection:bg-indigo-500 selection:text-white font-sans">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <AuroraBg />
+        <Snow />
+        <ScrollProgress />
         {children}
       </body>
     </html>

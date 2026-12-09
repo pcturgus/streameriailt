@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { animate, motion, useMotionValue, useSpring } from "framer-motion";
 import {
-  Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown, Wrench,
+  Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown,
 } from "lucide-react";
 import type { VipSponsor } from "@/lib/vip";
 import VipModal from "./VipModal";
+import EventTicker from "@/components/EventTicker";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
@@ -37,45 +39,33 @@ function AnimatedCounter({ value, duration = 1200 }: { value: number | null; dur
     if (value === null) return;
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { setShown(value); fromRef.current = value; return; }
-    const from = fromRef.current;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / duration);
-      const v = from + (value - from) * (1 - Math.pow(1 - k, 3));
-      fromRef.current = v;
-      setShown(v);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // Framer Motion animate(): sklandus skaičiavimas su „ease-out“
+    const ctl = animate(fromRef.current, value, {
+      duration: duration / 1000,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => { fromRef.current = v; setShown(v); },
+    });
+    return () => ctl.stop();
   }, [value, duration]);
   if (value === null) return <span>–</span>;
   return <span>{fmt(shown)}</span>;
 }
 
-// Magnetinis mygtukas (juda tik per transform, be perpiešimo)
+// Magnetinis mygtukas: Framer Motion spyruoklės (juda tik transform)
 function MagneticLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const move = (e: React.MouseEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
-    const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
-    el.style.transition = "transform 120ms cubic-bezier(0.16,1,0.3,1), box-shadow 300ms ease";
-    el.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+  const x = useMotionValue(0), y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 260, damping: 18, mass: 0.6 });
+  const sy = useSpring(y, { stiffness: 260, damping: 18, mass: 0.6 });
+  const move = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set((e.clientX - (r.left + r.width / 2)) * 0.25);
+    y.set((e.clientY - (r.top + r.height / 2)) * 0.25);
   };
-  const leave = () => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.transition = "transform 450ms cubic-bezier(0.16,1,0.3,1), box-shadow 300ms ease";
-    el.style.transform = "translate3d(0,0,0)";
-  };
+  const leave = () => { x.set(0); y.set(0); };
   return (
-    <a ref={ref} href={href} onMouseMove={move} onMouseLeave={leave} className={className}>
+    <motion.a href={href} onMouseMove={move} onMouseLeave={leave} style={{ x: sx, y: sy }} whileTap={{ scale: 0.96 }} className={className}>
       {children}
-    </a>
+    </motion.a>
   );
 }
 
@@ -94,16 +84,19 @@ function GlassCard({ children, className = "", delay = 0, visible, glow = "rgba(
   };
   const leave = () => { if (spot.current) spot.current.style.opacity = "0"; };
   return (
-    <div
+    <motion.div
       ref={card}
       onMouseMove={move}
       onMouseLeave={leave}
-      style={{ transitionDelay: `${delay}ms`, transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
-      className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D101B]/90 sm:bg-[#0D101B]/80 sm:backdrop-blur-xl transition-all duration-700 hover:border-white/[0.18] ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"} ${className}`}
+      initial={{ opacity: 0, y: 24, scale: 0.97 }}
+      animate={visible ? { opacity: 1, y: 0, scale: 1 } : undefined}
+      transition={{ type: "spring", stiffness: 160, damping: 20, delay: delay / 1000 }}
+      whileHover={{ y: -3 }}
+      className={`group relative overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-white/[0.07] to-white/[0.015] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_40px_-24px_rgba(0,0,0,0.9)] max-sm:bg-[#0D101B]/90 sm:backdrop-blur-xl sm:backdrop-saturate-150 transition-colors duration-300 hover:border-white/[0.2] ${className}`}
     >
       <div ref={spot} aria-hidden="true" className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300" />
       <div className="relative z-10 h-full">{children}</div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -127,7 +120,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const avRef = useRef<LiveAvatar[]>([]);
   const turn = useRef(0);
   const section = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const bento = useRef<HTMLDivElement>(null);
   const glare = useRef<HTMLDivElement>(null);
 
@@ -168,182 +160,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
     return () => clearInterval(t);
   }, [vipCount]);
 
-  // Sniego animacija (Canvas). Nereaguoja į pelę, stoja kai skiltis nematoma ar kortelė paslėpta.
-  useEffect(() => {
-    const cv = canvas.current, sec = section.current;
-    if (!cv || !sec) return;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let width = 1, height = 1, raf = 0, running = false, inView = true;
-    let last = performance.now(), elapsed = 0;
-    let seed = 424243;
-    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-
-    type Flake = {
-      x: number; y: number; plane: "far" | "mid" | "near"; type: "micro" | "crystal6" | "dendrite" | "bokeh";
-      radius: number; fallSpeed: number; baseOpacity: number; rotation: number; spinSpeed: number;
-      phase: number; swayFreq: number; swayAmp: number; armMod: number[];
-    };
-    const create = (initialY: number | null): Flake => {
-      const roll = rand();
-      const plane: Flake["plane"] = roll < 0.34 ? "far" : roll > 0.91 ? "near" : "mid";
-      let type: Flake["type"] = "micro", radius = 1.4, fall = 24, op = 0.45, spin = (rand() - 0.5) * 0.7;
-      if (plane === "far") {
-        type = rand() > 0.75 ? "crystal6" : "micro"; radius = 0.85 + rand() * 1.15;
-        fall = 13 + rand() * 11; op = 0.16 + rand() * 0.24; spin = (rand() - 0.5) * 0.25;
-      } else if (plane === "mid") {
-        const s = rand();
-        type = s < 0.45 ? "crystal6" : s < 0.8 ? "dendrite" : "micro";
-        radius = type === "micro" ? 1.5 + rand() * 1.1 : 2.8 + rand() * 2.4;
-        fall = 21 + rand() * 16; op = 0.35 + rand() * 0.38;
-        spin = (rand() - 0.5) * (type === "micro" ? 0.2 : 0.85);
-      } else {
-        type = "bokeh"; radius = 5.5 + rand() * 4.5; fall = 38 + rand() * 20;
-        op = 0.08 + rand() * 0.11; spin = (rand() - 0.5) * 0.15;
-      }
-      return {
-        x: rand() * width, y: initialY !== null ? initialY : -12 - rand() * 40, plane, type, radius,
-        fallSpeed: fall, baseOpacity: op, rotation: rand() * Math.PI * 2, spinSpeed: spin,
-        phase: rand() * Math.PI * 2, swayFreq: 0.45 + rand() * 0.65,
-        swayAmp: plane === "near" ? 14 + rand() * 14 : plane === "far" ? 5 + rand() * 7 : 9 + rand() * 13,
-        armMod: Array.from({ length: 6 }, () => 0.78 + rand() * 0.42),
-      };
-    };
-
-    let flakes: Flake[] = [];
-    const populate = () => {
-      const mobile = width < 640;
-      const area = Math.max(width * height, 120000);
-      const count = Math.min(mobile ? 40 : 135, Math.max(18, Math.round(area / (mobile ? 30000 : 18500))));
-      const cols = Math.ceil(Math.sqrt(count * (width / Math.max(height, 1))));
-      const rows = Math.ceil(count / Math.max(cols, 1));
-      const cw = width / cols, ch = height / rows;
-      const arr: Flake[] = [];
-      for (let i = 0; i < count; i++) {
-        const f = create(rand() * height);
-        f.x = Math.max(0, Math.min(width, ((i % cols) + 0.5) * cw + (rand() - 0.5) * cw * 0.78));
-        f.y = Math.max(0, Math.min(height, (Math.floor(i / cols) + 0.5) * ch + (rand() - 0.5) * ch * 0.78));
-        arr.push(f);
-      }
-      const order = { far: 0, mid: 1, near: 2 };
-      arr.sort((a, b) => order[a.plane] - order[b.plane]);
-      flakes = arr;
-    };
-
-    const resize = () => {
-      const r = sec.getBoundingClientRect();
-      width = Math.max(1, Math.floor(r.width));
-      height = Math.max(1, Math.floor(r.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.floor(width * dpr);
-      cv.height = Math.floor(height * dpr);
-      cv.style.width = `${width}px`;
-      cv.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      populate();
-      if (reduce) draw();
-    };
-
-    const crystal = (f: Flake) => {
-      const r = f.radius;
-      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rotation);
-      ctx.strokeStyle = `rgba(226,238,255,${f.baseOpacity})`;
-      ctx.lineWidth = Math.max(0.65, r * 0.22); ctx.lineCap = "round";
-      for (let i = 0; i < 6; i++) {
-        ctx.save(); ctx.rotate((i * Math.PI) / 3);
-        const len = r * f.armMod[i];
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -len); ctx.stroke();
-        const bp = -len * 0.58, bl = len * 0.34;
-        ctx.beginPath();
-        ctx.moveTo(0, bp); ctx.lineTo(-bl * 0.72, bp - bl * 0.72);
-        ctx.moveTo(0, bp); ctx.lineTo(bl * 0.72, bp - bl * 0.72);
-        ctx.stroke(); ctx.restore();
-      }
-      ctx.restore();
-    };
-    const dendrite = (f: Flake) => {
-      const r = f.radius;
-      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rotation);
-      const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
-      g.addColorStop(0, `rgba(248,250,255,${Math.min(0.9, f.baseOpacity * 1.15)})`);
-      g.addColorStop(0.65, `rgba(219,234,254,${f.baseOpacity * 0.75})`);
-      g.addColorStop(1, "rgba(219,234,254,0)");
-      ctx.fillStyle = g; ctx.beginPath();
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2, mod = f.armMod[i % 6];
-        const rad = i % 2 === 0 ? r * mod : r * 0.48 * (2 - mod * 0.2);
-        const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath(); ctx.fill(); ctx.restore();
-    };
-    const soft = (f: Flake) => {
-      ctx.save();
-      const bokeh = f.type === "bokeh";
-      const g = bokeh
-        ? ctx.createRadialGradient(f.x, f.y, f.radius * 0.15, f.x, f.y, f.radius)
-        : ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 1.35);
-      if (bokeh) {
-        g.addColorStop(0, `rgba(224,242,254,${f.baseOpacity * 0.45})`);
-        g.addColorStop(0.75, `rgba(186,230,253,${f.baseOpacity})`);
-        g.addColorStop(1, "rgba(186,230,253,0)");
-      } else {
-        g.addColorStop(0, `rgba(255,255,255,${f.baseOpacity})`);
-        g.addColorStop(1, "rgba(255,255,255,0)");
-      }
-      ctx.fillStyle = g; ctx.beginPath();
-      ctx.arc(f.x, f.y, f.radius * (bokeh ? 1 : 1.35), 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    };
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-      for (const f of flakes) {
-        if (f.type === "crystal6") crystal(f); else if (f.type === "dendrite") dendrite(f); else soft(f);
-      }
-    };
-    const gust = (t: number, x: number, y: number) =>
-      Math.sin(t * 0.24 + y * 0.0025) * 14 + Math.cos(t * 0.53 - x * 0.003) * 6.5 + Math.sin(t * 1.35 + x * 0.012 + y * 0.009) * 3.2;
-
-    const frame = (now: number) => {
-      if (!running) return;
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now; elapsed += dt;
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
-        const wind = gust(elapsed, f.x, f.y);
-        const depth = f.plane === "far" ? 0.55 : f.plane === "near" ? 1.35 : 1;
-        const sway = Math.cos(elapsed * f.swayFreq + f.phase) * f.swayAmp * f.swayFreq;
-        f.x += (sway + wind * depth) * dt;
-        f.y += Math.max(8, f.fallSpeed - Math.abs(wind) * 0.14) * dt;
-        f.rotation += (f.spinSpeed + wind * 0.018) * dt;
-        const m = f.radius * 3 + 24;
-        if (f.x > width + m) f.x = -m; else if (f.x < -m) f.x = width + m;
-        if (f.y > height + m) { const n = create(-m - rand() * 20); n.x = rand() * width; flakes[i] = n; }
-      }
-      draw();
-      raf = requestAnimationFrame(frame);
-    };
-    const start = () => {
-      if (reduce || running || !inView || document.hidden) return;
-      running = true; last = performance.now(); raf = requestAnimationFrame(frame);
-    };
-    const stop = () => { running = false; cancelAnimationFrame(raf); };
-
-    resize();
-    start();
-    window.addEventListener("resize", resize);
-    const onVis = () => (document.hidden ? stop() : start());
-    document.addEventListener("visibilitychange", onVis);
-    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (inView) start(); else stop(); });
-    io.observe(sec);
-    return () => {
-      stop(); io.disconnect();
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, []);
-
   // 3D pasvirimas dešiniajam Bento blokui (per refs – be perpiešimų)
   const tiltMove = (e: React.MouseEvent) => {
     const el = bento.current;
@@ -381,57 +197,51 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
 
   return (
     <>
-    <section ref={section} className="relative w-full py-6 sm:py-7 lg:py-8 bg-[#06070D] overflow-hidden">
-      {/* Atmosferinis fonas */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.22]"
-        style={{
-          backgroundImage: "linear-gradient(to right, rgba(129,140,248,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(129,140,248,0.08) 1px, transparent 1px)",
-          backgroundSize: "52px 52px",
-          maskImage: "radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)",
-          WebkitMaskImage: "radial-gradient(ellipse 85% 75% at 50% 45%, #000 35%, transparent 100%)",
-        }}
-      />
-      {/* Plona skiriamoji linija po bannerio */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-      {/* Švelnus perėjimas į puslapio foną (be aštrios ribos) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#0B0F17]" />
-      {/* Aurora sferos – tik dideliuose ekranuose (telefonuose didelis blur lėtina) */}
-      <div aria-hidden="true" className="hb-orb pointer-events-none absolute -top-36 -left-24 h-[460px] w-[460px] rounded-full bg-indigo-600/20 blur-[130px] max-sm:hidden" />
-      <div aria-hidden="true" className="hb-orb pointer-events-none absolute top-1/4 right-1/4 h-[340px] w-[340px] rounded-full bg-violet-600/15 blur-[120px] max-sm:hidden" />
-      <div aria-hidden="true" className="hb-orb pointer-events-none absolute -bottom-32 right-12 h-[380px] w-[380px] rounded-full bg-emerald-500/10 blur-[130px] max-sm:hidden" />
-
-      {/* Sniegas */}
-      <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] h-full w-full" />
+    <section ref={section} className="relative w-full py-6 sm:py-7 lg:py-8 overflow-hidden">
+      {/* Bannerio fonas dabar bendras visam puslapiui (AuroraBg), todėl čia jokių atskirų dėmių ar tinklelio – nėra ribos.
+          Apačioje – tokia pati švytinti skiriamoji linija kaip tarp kitų sekcijų. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[2]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <motion.div initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
+            className="h-px bg-gradient-to-r from-transparent via-fuchsia-400/60 to-transparent shadow-[0_0_12px_rgba(232,121,249,0.6)]" />
+        </div>
+      </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           {/* KAIRĖ */}
           <div className="lg:col-span-6 flex flex-col items-start text-left">
-            <div style={reveal(0)} className={`relative inline-flex rounded-full p-[1.5px] overflow-hidden mb-3.5 transition-all duration-700 ${rv}`}>
+            <div style={reveal(0)} className={`relative flex w-full max-w-[34rem] rounded-full p-[1.5px] overflow-hidden mb-3.5 transition-all duration-700 ${rv}`}>
               <span
                 aria-hidden="true"
                 className="hb-beam pointer-events-none absolute inset-[-150%]"
                 style={{ background: "conic-gradient(from 0deg, transparent 0deg, transparent 260deg, #818CF8 310deg, #38BDF8 340deg, transparent 360deg)" }}
               />
-              <div className="relative flex items-center gap-2.5 rounded-full bg-[#0C0F1D]/95 px-3.5 py-1">
-                <span className="relative flex h-2.5 w-2.5">
+              <div className="relative flex w-full min-w-0 items-center gap-2.5 rounded-full bg-[#0C0F1D]/95 px-3.5 py-1">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500 shadow-[0_0_8px_#6366f1]" />
                 </span>
-                <span className="text-xs sm:text-sm font-medium tracking-wide text-indigo-200">Oficiali Lietuvos Turinio Kūrėjų Platforma</span>
+                <EventTicker />
               </div>
             </div>
 
-            <h1 style={reveal(110)} className={`text-2xl sm:text-3xl xl:text-[2.25rem] font-extrabold tracking-tight leading-[1.1] mb-3 transition-all duration-700 ${rv}`}>
-              <span className="block text-[#F8FAFC]">Atraskite ir Sekite Lietuvos</span>
-              <span
-                className="hb-aurora block mt-1.5 bg-gradient-to-r from-[#A78BFA] via-[#818CF8] via-[#38BDF8] to-[#C084FC] bg-clip-text text-transparent pb-1"
-                style={{ filter: "drop-shadow(0 0 24px rgba(129,140,248,0.28))" }}
+            <h1 className="text-3xl sm:text-4xl xl:text-[2.9rem] font-extrabold tracking-tight leading-[1.08] mb-3 [perspective:600px]">
+              <span className="block text-[#F8FAFC]">
+                {"Atraskite ir Sekite Lietuvos".split(" ").map((w, i) => (
+                  <motion.span key={i} className="inline-block mr-[0.25em] origin-bottom"
+                    initial={{ opacity: 0, y: 40, rotateX: -80 }} animate={visible ? { opacity: 1, y: 0, rotateX: 0 } : undefined}
+                    transition={{ type: "spring", stiffness: 160, damping: 14, delay: 0.1 + i * 0.09 }}>{w}</motion.span>
+                ))}
+              </span>
+              <motion.span
+                className="hb-aurora block mt-1.5 bg-gradient-to-r from-[#818CF8] via-[#60A5FA] via-[#38BDF8] to-[#6366F1] bg-clip-text text-transparent pb-1"
+                style={{ filter: "drop-shadow(0 0 28px rgba(96,165,250,0.45))" }}
+                initial={{ opacity: 0, scale: 0.8, filter: "blur(14px)" }} animate={visible ? { opacity: 1, scale: 1, filter: "blur(0px) drop-shadow(0 0 28px rgba(96,165,250,0.45))" } : undefined}
+                transition={{ type: "spring", stiffness: 110, damping: 14, delay: 0.55 }}
               >
                 Tiesiogines Transliacijas
-              </span>
+              </motion.span>
             </h1>
 
             <p style={reveal(220)} className={`max-w-xl text-sm text-slate-400 leading-relaxed mb-3.5 transition-all duration-700 ${rv}`}>
@@ -440,13 +250,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
               turinio kūrėjus Lietuvoje. Realaus laiko analitika, reitingai ir bendruomenė.
             </p>
 
-            <div
-              style={reveal(275)}
-              className={`mb-3.5 inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-gradient-to-r from-amber-500/[0.11] via-amber-400/[0.07] to-orange-500/[0.11] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.12)] transition-all duration-700 hover:border-amber-300/55 hover:shadow-[0_0_26px_rgba(251,191,36,0.24)] ${rv}`}
-            >
-              <Wrench className="hb-wrench w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
-              <span>BETA VERSIJA</span>
-            </div>
 
             <div style={reveal(330)} className={`flex flex-wrap items-center gap-4 transition-all duration-700 ${rv}`}>
               <MagneticLink
@@ -459,13 +262,14 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                 <ChevronRight className="w-4 h-4 text-indigo-200 transition-transform duration-300 group-hover:translate-x-1" />
               </MagneticLink>
 
-              <a
+              <motion.a
                 href="#reitingas"
-                className="group inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-slate-200 transition-all duration-300 hover:border-amber-400/35 hover:bg-white/[0.08] hover:text-white"
+                whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
+                className="group inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm font-medium text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:backdrop-blur-xl transition-colors duration-300 hover:border-amber-400/35 hover:bg-white/[0.09] hover:text-white"
               >
                 <Trophy className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
                 <span>Top Reitingai</span>
-              </a>
+              </motion.a>
             </div>
           </div>
 

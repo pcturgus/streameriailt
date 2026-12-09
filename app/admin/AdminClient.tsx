@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import ScheduleEditor from "@/components/ScheduleEditor";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GlassSelect } from "@/components/ui/glass-select";
 import { parseSchedule, serializeSchedule } from "@/lib/vipSchedule";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
@@ -47,9 +51,9 @@ const ST: Record<Status, { label: string; cls: string }> = {
   REJECTED: { label: "Užblokuotas", cls: "bg-red-500/10 text-red-400 border-red-500/30" },
   PENDING: { label: "Laukia", cls: "bg-amber-500/10 text-amber-400 border-amber-500/30" },
 };
-const inp = "bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500";
+const inp = "glass-input rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none";
 const btn = "px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-colors whitespace-nowrap";
-const card = "rounded-xl bg-slate-900/60 border border-slate-800";
+const card = "glass-card rounded-xl";
 
 function ago(iso: string | null): string {
   if (!iso) return "–";
@@ -104,8 +108,8 @@ function Pg({ page, totalPages, total, set }: { page: number; totalPages: number
     <div className="flex items-center justify-between mt-3 text-xs text-slate-400">
       <span>Puslapis {page} iš {totalPages} ({total})</span>
       <div className="flex gap-1">
-        <button disabled={page <= 1} onClick={() => set(page - 1)} className="px-3 py-1.5 rounded-md border border-slate-800 bg-slate-900 disabled:opacity-40">‹ Atgal</button>
-        <button disabled={page >= totalPages} onClick={() => set(page + 1)} className="px-3 py-1.5 rounded-md border border-slate-800 bg-slate-900 disabled:opacity-40">Toliau ›</button>
+        <button disabled={page <= 1} onClick={() => set(page - 1)} className="glass-input px-3 py-1.5 rounded-md hover:bg-white/[0.08] transition-colors disabled:opacity-40">‹ Atgal</button>
+        <button disabled={page >= totalPages} onClick={() => set(page + 1)} className="glass-input px-3 py-1.5 rounded-md hover:bg-white/[0.08] transition-colors disabled:opacity-40">Toliau ›</button>
       </div>
     </div>
   );
@@ -124,7 +128,7 @@ function Bars({ title, unit, color, data }: { title: string; unit: string; color
   const max = Math.max(1, ...data.map((d) => d.v));
   const last = data[data.length - 1]?.v ?? 0;
   return (
-    <div className="rounded-lg bg-slate-950/50 border border-slate-800 p-3">
+    <div className="rounded-lg bg-white/[0.03] border border-white/[0.08] p-3">
       <div className="flex items-baseline justify-between gap-2">
         <div className="text-[11px] font-semibold text-slate-300">{title}</div>
         <div className="text-[11px] text-slate-500">šiandien: <span className="text-slate-200 font-semibold">{fmt(last)}</span></div>
@@ -189,7 +193,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
         <p className="text-[11px] text-slate-500 mb-3">Kiekvienas darbas užsirašo, kada paskutinį kartą pasileido ir ar pavyko. Raudona – nepavyko, geltona – seniai nepasileido.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {d.health.map((h) => (
-            <div key={h.job} className="rounded-lg bg-slate-950/50 border border-slate-800 p-3">
+            <div key={h.job} className="rounded-lg bg-white/[0.03] border border-white/[0.08] p-3">
               <div className={`flex items-center gap-2 text-xs font-semibold ${HS[h.status].text}`}><span className={`w-2 h-2 rounded-full ${HS[h.status].dot}`} />{h.label}</div>
               <div className="text-[11px] text-slate-400 mt-1.5">{HS[h.status].label}</div>
               <div className="text-[11px] text-slate-500">Paskutinį kartą pavyko: {ago(h.lastOkAt)}</div>
@@ -208,7 +212,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
         <div className={`${card} p-4`}>
           <h3 className="text-sm font-semibold text-white mb-3">Reikia dėmesio – netrukus bus pašalinti ({d.expiring.length})</h3>
           {d.expiring.length === 0 ? <p className="text-xs text-slate-500">Nėra kanalų, kuriems liko mažiau nei 3 dienos.</p> : (
-            <ul className="divide-y divide-slate-800/80">
+            <ul className="divide-y divide-white/[0.06]">
               {d.expiring.map((c) => (
                 <li key={c.id} className="py-2.5 flex items-center gap-3">
                   <Avatar c={c} />
@@ -225,7 +229,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
 
         <div className={`${card} p-4`}>
           <h3 className="text-sm font-semibold text-white mb-3">Naujausi kanalai</h3>
-          <ul className="divide-y divide-slate-800/80">
+          <ul className="divide-y divide-white/[0.06]">
             {d.newest.map((c) => (
               <li key={c.id} className="py-2.5 flex items-center gap-3">
                 <Avatar c={c} />
@@ -310,9 +314,9 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
         <p className="text-[11px] text-slate-500 mb-2">Po vieną nuorodą ar @vardą eilutėje (iki 25). Platforma atpažįstama iš nuorodos; paprastiems vardams pasirinkite ją dešinėje.</p>
         <textarea value={bulkText} onChange={(e) => setBulkText(e.target.value)} rows={4} placeholder={"https://twitch.tv/vardas\nhttps://kick.com/kitas\nhttps://youtube.com/@kanalas"} className={`${inp} w-full font-mono`} />
         <div className="flex flex-wrap items-center gap-2 mt-2">
-          <select value={bulkPlat} onChange={(e) => setBulkPlat(e.target.value)} className={inp} aria-label="Platforma paprastiems vardams">
+          <GlassSelect value={bulkPlat} onChange={(e) => setBulkPlat(e.target.value)} className={inp} aria-label="Platforma paprastiems vardams">
             <option value="">Platforma pagal nuorodą</option><option value="TWITCH">Paprasti vardai: Twitch</option><option value="KICK">Paprasti vardai: Kick</option><option value="YOUTUBE">Paprasti vardai: YouTube</option>
-          </select>
+          </GlassSelect>
           <button disabled={busy || !bulkText.trim()} className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Pridedama..." : "Pridėti"}</button>
           {bulkRes && <button type="button" onClick={() => setBulkRes(null)} className="text-[11px] text-slate-500 hover:text-slate-300">Paslėpti rezultatus</button>}
         </div>
@@ -327,10 +331,10 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
 
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={filt(setQ)} placeholder="Ieškoti pagal vardą..." className={`${inp} flex-1 min-w-44`} />
-        <select value={plat} onChange={filt(setPlat)} className={inp}><option value="">Visos platformos</option><option value="TWITCH">Twitch</option><option value="KICK">Kick</option><option value="YOUTUBE">YouTube</option></select>
-        <select value={status} onChange={filt(setStatus)} className={inp}><option value="">Visi statusai</option><option value="APPROVED">Aktyvūs</option><option value="EXPIRED">Pašalinti</option><option value="REJECTED">Užblokuoti</option><option value="PENDING">Laukiantys</option></select>
-        <select value={filter} onChange={filt(setFilter)} className={inp}><option value="">Visi kanalai</option><option value="live">Tik gyvai dabar</option><option value="expiring">Netrukus bus pašalinti</option><option value="verified">Patvirtinti ✓</option><option value="owned">Su prisijungusiu savininku</option></select>
-        <select value={sort} onChange={filt(setSort)} className={inp}><option value="new">Naujausi</option><option value="old">Seniausi</option><option value="activated">Neseniai aktyvuoti</option><option value="name">Pagal vardą</option></select>
+        <GlassSelect value={plat} onChange={filt(setPlat)} className={inp}><option value="">Visos platformos</option><option value="TWITCH">Twitch</option><option value="KICK">Kick</option><option value="YOUTUBE">YouTube</option></GlassSelect>
+        <GlassSelect value={status} onChange={filt(setStatus)} className={inp}><option value="">Visi statusai</option><option value="APPROVED">Aktyvūs</option><option value="EXPIRED">Pašalinti</option><option value="REJECTED">Užblokuoti</option><option value="PENDING">Laukiantys</option></GlassSelect>
+        <GlassSelect value={filter} onChange={filt(setFilter)} className={inp}><option value="">Visi kanalai</option><option value="live">Tik gyvai dabar</option><option value="expiring">Netrukus bus pašalinti</option><option value="verified">Patvirtinti ✓</option><option value="owned">Su prisijungusiu savininku</option></GlassSelect>
+        <GlassSelect value={sort} onChange={filt(setSort)} className={inp}><option value="new">Naujausi</option><option value="old">Seniausi</option><option value="activated">Neseniai aktyvuoti</option><option value="name">Pagal vardą</option></GlassSelect>
         <a href="/api/admin/channels/export" className={`${inp} flex items-center hover:border-slate-600`}>Eksportuoti CSV</a>
       </div>
 
@@ -352,7 +356,7 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
           <span>{data ? `${fmt(data.total)} kanalų` : "Kraunama..."}</span>
         </div>
         {!data ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Kanalų nerasta</div> : (
-          <ul className="divide-y divide-slate-800/80">
+          <ul className="divide-y divide-white/[0.06]">
             {items.map((c) => (
               <li key={c.id} className={`px-4 py-3 flex items-start gap-3 hover:bg-slate-800/30 ${sel.includes(c.id) ? "bg-indigo-500/5" : ""}`}>
                 <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} aria-label={`Pažymėti ${c.displayName}`} className="mt-3 accent-indigo-500" />
@@ -458,37 +462,37 @@ function ClipsTab({ refreshKey, notify }: Shared) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <select value={days} onChange={(e) => setDays(e.target.value)} className={inp} aria-label="Laikotarpis">
+        <GlassSelect value={days} onChange={(e) => setDays(e.target.value)} className={inp} aria-label="Laikotarpis">
           <option value="1">Paskutinės 24 val.</option><option value="3">Paskutinės 3 d.</option><option value="7">Paskutinės 7 d.</option>
-        </select>
-        <select value={game} onChange={(e) => setGame(e.target.value)} className={`${inp} max-w-52`} aria-label="Žaidimas">
+        </GlassSelect>
+        <GlassSelect value={game} onChange={(e) => setGame(e.target.value)} className={`${inp} max-w-52`} aria-label="Žaidimas">
           <option value="">Visi žaidimai</option>
           {meta?.games.map((g) => <option key={g.name} value={g.name}>{g.name === "__none" ? "Be žaidimo" : g.name} ({g.n})</option>)}
-        </select>
-        <select value={channel} onChange={(e) => setChannel(e.target.value)} className={`${inp} max-w-52`} aria-label="Streameris">
+        </GlassSelect>
+        <GlassSelect value={channel} onChange={(e) => setChannel(e.target.value)} className={`${inp} max-w-52`} aria-label="Streameris">
           <option value="">Visi streameriai</option>
           {meta?.channels.map((c) => <option key={c.login} value={c.login}>{c.name} ({c.n})</option>)}
-        </select>
-        <select value={minViews} onChange={(e) => setMinViews(e.target.value)} className={inp} aria-label="Mažiausiai peržiūrų">
+        </GlassSelect>
+        <GlassSelect value={minViews} onChange={(e) => setMinViews(e.target.value)} className={inp} aria-label="Mažiausiai peržiūrų">
           <option value="">Bet kiek peržiūrų</option><option value="10">10+</option><option value="25">25+</option><option value="50">50+</option><option value="100">100+</option><option value="500">500+</option>
-        </select>
-        <select value={posted} onChange={(e) => setPosted(e.target.value)} className={inp} aria-label="Paskelbimas">
+        </GlassSelect>
+        <GlassSelect value={posted} onChange={(e) => setPosted(e.target.value)} className={inp} aria-label="Paskelbimas">
           <option value="">Visi (paskelbti ir ne)</option><option value="0">Dar nepaskelbti</option><option value="1">Jau paskelbti</option>
-        </select>
+        </GlassSelect>
         {filtersOn && <button onClick={() => { setQ(""); setHidden(false); setSort("views"); setGame(""); setChannel(""); setDays("7"); setMinViews(""); setPosted(""); }} className={small}>Išvalyti filtrus</button>}
       </div>
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal pavadinimą ar kanalą..." className={`${inp} flex-1 min-w-48`} />
-        <select value={sort} onChange={(e) => setSort(e.target.value as "views" | "new")} className={inp}>
+        <GlassSelect value={sort} onChange={(e) => setSort(e.target.value as "views" | "new")} className={inp}>
           <option value="views">Populiariausi</option><option value="new">Naujausi</option>
-        </select>
+        </GlassSelect>
         <label className={`${inp} flex items-center gap-2 cursor-pointer`}><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} className="accent-indigo-500" />Tik paslėpti</label>
       </div>
       <p className="text-[11px] text-slate-500">
         {clips && meta ? `Rodoma ${clips.length} iš ${meta.total} klipų` : "Kraunama..."} · rodomi tik pastarųjų 7 dienų klipai (tiek, kiek yra svetainėje). Senesni ištrinami automatiškai.
       </p>
 
-      <div className={`${card} divide-y divide-slate-800/80`}>
+      <div className={`${card} divide-y divide-white/[0.06]`}>
         {!clips ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : clips.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Klipų nėra</div> : clips.map((c) => {
           const mp4 = clipMp4(c);
           return (
@@ -525,8 +529,9 @@ function ClipsTab({ refreshKey, notify }: Shared) {
       )}
 
       {play && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4" onClick={() => setPlay(null)}>
-          <div className="w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-50 flex items-center justify-center bg-[#05030d]/85 sm:backdrop-blur-md p-4" onClick={() => setPlay(null)}>
+          <motion.div initial={{ opacity: 0, scale: 0.94, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            className="glass-panel w-full max-w-3xl rounded-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="relative aspect-video bg-black">
               {play.embedUrl ? (
                 <iframe src={`${play.embedUrl}${play.embedUrl.includes("?") ? "&" : "?"}parent=${window.location.hostname}`} allowFullScreen title={play.title} className="absolute inset-0 w-full h-full" />
@@ -546,8 +551,8 @@ function ClipsTab({ refreshKey, notify }: Shared) {
                 <button onClick={() => setPlay(null)} className={small}>Uždaryti</button>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
     </div>
   );
@@ -621,9 +626,9 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
         <p className="text-[11px] text-slate-500 mb-3">Rėmėjas rodomas pagrindiniame baneryje nuo pradžios datos iki pabaigos ir pats išsijungia. Vardas ir nuotrauka paimami iš platformos.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Nuoroda ar vardas (pvz. https://twitch.tv/vardas)" className={`${inp} sm:col-span-2`} />
-          <select value={platform} onChange={(e) => setPlatform(e.target.value)} className={inp} aria-label="Platforma paprastam vardui">
+          <GlassSelect value={platform} onChange={(e) => setPlatform(e.target.value)} className={inp} aria-label="Platforma paprastam vardui">
             <option value="">Platforma pagal nuorodą</option><option value="TWITCH">Paprastas vardas: Twitch</option><option value="KICK">Paprastas vardas: Kick</option><option value="YOUTUBE">Paprastas vardas: YouTube</option>
-          </select>
+          </GlassSelect>
           <div className="flex gap-2">
             <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" placeholder="Dienų" aria-label="Trukmė dienomis" className={`${inp} w-24`} />
             <input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} aria-label="Pradžios data (tuščia = nuo dabar)" className={`${inp} flex-1`} />
@@ -634,7 +639,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
         <button disabled={busy || !input.trim()} className="mt-3 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Pridedama..." : "Pridėti"}</button>
       </form>
 
-      <div className={`${card} divide-y divide-slate-800/80`}>
+      <div className={`${card} divide-y divide-white/[0.06]`}>
         {!items ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">VIP rėmėjų dar nėra – svetainėje rodoma „VIP vieta laisva“.</div> : items.map((v) => (
           <div key={v.id} className="p-3 flex flex-wrap items-center gap-3">
             <Avatar c={v} />
@@ -690,7 +695,7 @@ function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   return (
     <div className="space-y-3">
       <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti vartotojo..." className={`${inp} w-full sm:w-72`} />
-      <div className={`${card} divide-y divide-slate-800/80`}>
+      <div className={`${card} divide-y divide-white/[0.06]`}>
         {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Vartotojų nerasta</div> : d.items.map((u) => (
           <div key={u.id} className="flex flex-wrap items-center gap-3 p-3">
             <Avatar c={u} />
@@ -802,15 +807,15 @@ function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti žinutėse ar vardo..." className={`${inp} flex-1 min-w-48`} />
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={inp} aria-label="Būsena">
+        <GlassSelect value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={inp} aria-label="Būsena">
           <option value="open">Neišspręstos</option>
           <option value="unread">Neperskaitytos</option>
           <option value="resolved">Išspręstos</option>
           <option value="all">Visos</option>
-        </select>
+        </GlassSelect>
       </div>
       <p className="text-[11px] text-slate-500">{d ? `${d.total} žinučių · neperskaitytų: ${d.unread}` : "Kraunama..."}</p>
-      <div className={`${card} divide-y divide-slate-800/80`}>
+      <div className={`${card} divide-y divide-white/[0.06]`}>
         {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{status === "all" ? "Žinučių nėra" : "Šioje skiltyje žinučių nėra"}</div> : d.items.map((m) => (
           <div key={m.id} className={`p-3 ${m.readAt ? "" : "bg-indigo-500/[0.06]"}`}>
             <div className="flex items-start gap-3">
@@ -863,12 +868,12 @@ function LogsTab({ refreshKey }: Shared) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Ieškoti (kanalas, adminas, veiksmas)..." className={`${inp} flex-1 min-w-44`} />
-        <select value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} className={inp} aria-label="Veiksmo tipas">
+        <GlassSelect value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} className={inp} aria-label="Veiksmo tipas">
           <option value="">Visi veiksmai</option>
           {(d?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
+        </GlassSelect>
       </div>
-      <div className={`${card} divide-y divide-slate-800/80`}>
+      <div className={`${card} divide-y divide-white/[0.06]`}>
         {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Įrašų nerasta</div> : d.items.map((l) => (
           <div key={l.id} className="px-4 py-2.5 text-xs flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span className="text-slate-500 w-28 shrink-0" title={new Date(l.createdAt).toLocaleString("lt-LT")}>{ago(l.createdAt)}</span>
@@ -922,9 +927,9 @@ function BadgesPanel({ channelId, notify }: { channelId: string; notify: Notify 
         </ul>
       )}
       <div className="mt-2 flex flex-wrap gap-2 items-center">
-        <select value={code} onChange={(e) => setCode(e.target.value)} className={`${inp} min-w-0 flex-1`}>
+        <GlassSelect value={code} onChange={(e) => setCode(e.target.value)} className={`${inp} min-w-0 flex-1`}>
           {opts.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
-        </select>
+        </GlassSelect>
         <input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="galioja dienų (pvz. 31)" className={`${inp} w-44`} inputMode="numeric" />
         <button onClick={grant} disabled={!code} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10 disabled:opacity-40`}>Skirti</button>
       </div>
@@ -967,11 +972,12 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
 
   const c = d?.channel;
   const row = (l: string, v: React.ReactNode) => (
-    <div className="flex justify-between gap-4 py-1.5 border-b border-slate-800/60 text-xs"><span className="text-slate-500">{l}</span><span className="text-slate-200 text-right break-all">{v}</span></div>
+    <div className="flex justify-between gap-4 py-1.5 border-b border-white/[0.06] text-xs"><span className="text-slate-500">{l}</span><span className="text-slate-200 text-right break-all">{v}</span></div>
   );
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70" onClick={onClose}>
-      <aside onClick={(e) => e.stopPropagation()} className="w-full sm:w-[28rem] h-full overflow-y-auto bg-slate-900 border-l border-slate-800 p-5 shadow-2xl">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex justify-end bg-[#05030d]/70 sm:backdrop-blur-sm" onClick={onClose}>
+      <motion.aside initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 320, damping: 34 }}
+        onClick={(e) => e.stopPropagation()} className="glass-panel w-full sm:w-[28rem] h-full overflow-y-auto !rounded-none !border-y-0 !border-r-0 p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-white">Kanalo informacija</h3>
           <button onClick={onClose} aria-label="Uždaryti" className="text-slate-400 hover:text-white text-lg leading-none">✕</button>
@@ -1023,8 +1029,8 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
             </div>
           </>
         )}
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
   );
 }
 
@@ -1056,38 +1062,49 @@ export default function AdminClient({ name }: { name: string }) {
 
   const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["vip", "VIP"], ["users", "Vartotojai"], ["messages", "Žinutės"], ["logs", "Žurnalas"]];
   return (
-    <main className="min-h-screen bg-[#0B0F17] text-slate-100">
+    <MotionConfig reducedMotion="user">
+    <main className="min-h-screen text-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        <div className="flex items-center justify-between mb-5">
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="glass-panel rounded-2xl px-5 py-4 flex items-center justify-between mb-5">
           <div>
             <h1 className="text-2xl font-extrabold text-white">Admin panelė</h1>
             <p className="text-xs text-slate-500 mt-1">Prisijungta kaip {name}</p>
           </div>
           <div className="flex items-center gap-4">
-            <button onClick={bump} className="text-xs text-slate-400 hover:text-white">↻ Atnaujinti</button>
-            <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Į svetainę</a>
+            <Button variant="glass" size="sm" onClick={bump}>↻ Atnaujinti</Button>
+            <a href="/" className="text-xs text-indigo-300 hover:text-white transition-colors">← Į svetainę</a>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="flex gap-1 mb-5 border-b border-slate-800 overflow-x-auto [scrollbar-width:none]">
-          {tabs.map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 text-xs font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${tab === k ? "border-indigo-500 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>{l}{k === "messages" && unread > 0 && <span className="ml-1.5 rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unread}</span>}</button>
-          ))}
-        </div>
+        <Tabs value={tab} group="admin" onValueChange={(v) => setTab(v as Tab)} className="mb-5">
+          <TabsList aria-label="Admin skiltys" className="w-full sm:w-fit">
+            {tabs.map(([k, l]) => (
+              <TabsTrigger key={k} value={k} className="whitespace-nowrap px-4">{l}{k === "messages" && unread > 0 && <span className="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.6)]">{unread}</span>}</TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-        {tab === "overview" && <OverviewTab {...shared} />}
-        {tab === "channels" && <ChannelsTab {...shared} />}
-        {tab === "clips" && <ClipsTab {...shared} />}
-        {tab === "vip" && <VipTab {...shared} />}
-        {tab === "users" && <UsersTab {...shared} />}
-        {tab === "messages" && <MessagesTab {...shared} />}
-        {tab === "logs" && <LogsTab {...shared} />}
+        <AnimatePresence mode="wait">
+          <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
+            {tab === "overview" && <OverviewTab {...shared} />}
+            {tab === "channels" && <ChannelsTab {...shared} />}
+            {tab === "clips" && <ClipsTab {...shared} />}
+            {tab === "vip" && <VipTab {...shared} />}
+            {tab === "users" && <UsersTab {...shared} />}
+            {tab === "messages" && <MessagesTab {...shared} />}
+            {tab === "logs" && <LogsTab {...shared} />}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {drawer && <Drawer id={drawer} onClose={closeDrawer} notify={notify} bump={bump} />}
-      {toast && (
-        <div className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-lg text-xs border shadow-xl ${toast.ok ? "bg-emerald-950 border-emerald-500/40 text-emerald-200" : "bg-red-950 border-red-500/40 text-red-200"}`}>{toast.text}</div>
-      )}
+      <AnimatePresence>{drawer && <Drawer key={drawer} id={drawer} onClose={closeDrawer} notify={notify} bump={bump} />}</AnimatePresence>
+      <AnimatePresence>
+        {toast && (
+          <motion.div key={toast.text} initial={{ opacity: 0, y: 20, x: "-50%", scale: 0.95 }} animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }} exit={{ opacity: 0, y: 12, x: "-50%" }} transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            className={`fixed bottom-4 left-1/2 z-[60] px-4 py-2.5 rounded-xl text-xs border sm:backdrop-blur-xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)] ${toast.ok ? "bg-emerald-950/85 border-emerald-500/40 text-emerald-200" : "bg-red-950/85 border-red-500/40 text-red-200"}`}>{toast.text}</motion.div>
+        )}
+      </AnimatePresence>
     </main>
+    </MotionConfig>
   );
 }

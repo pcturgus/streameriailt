@@ -10,6 +10,14 @@ import { vipKey, type VipSponsor } from "@/lib/vip";
 import HeroBanner from "./HeroBanner";
 import BadgeRow from "@/components/BadgeSticker";
 import type { BadgeInfo } from "@/lib/badges";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Reveal } from "@/components/ui/reveal";
+import { TiltA, TiltDiv } from "@/components/ui/tilt";
+import { CardFlash, RollingNumber } from "@/components/LiveFx";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
@@ -38,10 +46,11 @@ const BRAND: Record<Platform, string> = {
   KICK: "M1.333 0h21.334V24H1.333V0zm14.28 6.012h-3.21v3.818L8.683 6.012H5.068v11.976h3.615v-3.818l3.72 3.818h3.21l-4.733-4.858 4.733-7.136z",
   YOUTUBE: "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
 };
-const PLAT: Record<Platform, { label: string; text: string; active: string }> = {
-  TWITCH: { label: "Twitch", text: "text-purple-400", active: "bg-[#9146FF] text-white" },
-  KICK: { label: "Kick", text: "text-emerald-400", active: "bg-[#53FC18] text-black" },
-  YOUTUBE: { label: "YouTube", text: "text-red-400", active: "bg-[#FF0000] text-white" },
+const ALL = "__all"; // Radix Select neleidžia tuščios reikšmės
+const PLAT: Record<Platform, { label: string; text: string; active: string; pill: string }> = {
+  TWITCH: { label: "Twitch", text: "text-purple-400", active: "bg-[#9146FF] text-white", pill: "bg-[#9146FF]" },
+  KICK: { label: "Kick", text: "text-emerald-400", active: "bg-[#53FC18] text-black", pill: "bg-[#53FC18]" },
+  YOUTUBE: { label: "YouTube", text: "text-red-400", active: "bg-[#FF0000] text-white", pill: "bg-[#FF0000]" },
 };
 
 function Brand({ p, className = "w-4 h-4" }: { p: Platform; className?: string }) {
@@ -148,6 +157,15 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const [q, setQ] = useState("");
   const [modal, setModal] = useState<null | "login" | "connect" | "done">(null);
   const [clip, setClip] = useState<Clip | null>(null);
+  const [clipReady, setClipReady] = useState(false); // iframe įkeliamas tik pasibaigus išsiplėtimo animacijai
+  useEffect(() => {
+    setClipReady(false);
+    if (!clip) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setClip(null); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [clip]);
   const [cPeriod, setCPeriod] = useState<1 | 3 | 7>(7);
   const [cGame, setCGame] = useState("");
   const [cQ, setCQ] = useState("");
@@ -156,6 +174,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const [already, setAlready] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [livePage, setLivePage] = useState(1);
+  const [navHover, setNavHover] = useState<string | null>(null);
   const [clipPage, setClipPage] = useState(1);
   useEffect(() => { setLivePage(1); }, [plat, game, q]);
   // Filtrai išlieka perkrovus puslapį
@@ -171,11 +190,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   }, [plat, game]);
   useEffect(() => { setClipPage(1); }, [cPeriod, cGame, cQ, cSort]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setModal(null); setClip(null); } };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const streams = live.data?.streams ?? [];
   const podiumOn = !!board.data && boardTab !== "rising" && (board.data.page ?? 1) === 1 && board.data.items.length >= 3;
@@ -265,10 +279,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const clipPages = Math.max(1, Math.ceil(clipsAll.length / CLIP_PAGE));
   const cp = Math.min(clipPage, clipPages);
 
-  useEffect(() => {
-    document.body.style.overflow = modal !== null || clip !== null ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [modal, clip]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -292,8 +302,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const field = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500";
 
   return (
-    <div className="relative min-h-screen bg-[#0B0F17] text-slate-100">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] pointer-events-none z-0 bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,rgba(79,70,229,0.16),transparent)]" />
+    <MotionConfig reducedMotion="user">
+    <div className="relative min-h-screen text-slate-100">
       {/* Labai silpni fono švytėjimai, kad puslapis už banerio neatrodytų tuščias (telefonuose išjungta) */}
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none z-0 max-sm:hidden">
         <div className="absolute top-[14%] -left-48 h-[520px] w-[520px] rounded-full bg-indigo-600/[0.08] blur-[140px]" />
@@ -304,19 +314,21 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
       </div>
 
       {/* HEADER */}
-      <header className="sticky top-0 z-40 bg-[#0B0F17]/95 sm:bg-[#0B0F17]/80 sm:backdrop-blur-xl border-b border-slate-800/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <header className="glass-header sticky top-0 z-40">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <a href="#" className="flex items-center gap-2.5 group">
               <img src="/logo.png" alt="Streameriai.Lt" width={40} height={40} className="w-10 h-10 object-contain drop-shadow-[0_0_10px_rgba(124,58,237,0.6)] group-hover:scale-105 transition-transform" />
               <span className="text-base sm:text-lg font-bold tracking-tight text-white">Streameriai<span className="text-indigo-400">.Lt</span></span>
+              <span title="Svetainė dar tobulinama" className="-ml-1 self-start mt-1 rounded-md border border-amber-400/40 bg-amber-500/10 px-1.5 py-px text-[9px] font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.25)]">Beta</span>
             </a>
             
           </div>
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 lg:absolute lg:left-1/2 lg:-translate-x-1/2">
             {NAV.map(([href, label, Icon, c]) => (
-              <a key={href} href={href} className="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition-all flex items-center gap-2">
-                <Icon className={`w-3.5 h-3.5 ${c}`} />{label}
+              <a key={href} href={href} onMouseEnter={() => setNavHover(href)} onMouseLeave={() => setNavHover(null)} className="relative px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-colors flex items-center gap-2">
+                {navHover === href && <motion.span layoutId="nav-hover" className="absolute inset-0 rounded-lg bg-white/[0.07] border border-white/10" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                <span className="relative flex items-center gap-2"><Icon className={`w-3.5 h-3.5 ${c}`} />{label}</span>
               </a>
             ))}
           </nav>
@@ -331,9 +343,9 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.reload(); }} className="text-xs text-slate-400 hover:text-white transition-colors">Atsijungti</button>
               </div>
             ) : (
-              <button onClick={() => setModal("login")} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-sm shadow-indigo-600/30 transition-all active:scale-[.98]">
-              <UserCheck className="w-3.5 h-3.5" />Prisijungti
-            </button>
+              <Button onClick={() => setModal("login")}>
+                <UserCheck className="w-3.5 h-3.5" />Prisijungti
+              </Button>
             )}
           </div>
         </div>
@@ -375,27 +387,32 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         {/* LIVE */}
         <section id="transliacijos" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-            <div>
+            <Reveal>
               <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" /><h2 className="text-2xl font-bold text-white tracking-tight">Tiesioginės Transliacijos</h2></div>
               <p className="text-xs text-slate-400 mt-1">Transliacijos vykstančios šiuo metu iš įvairių platformų</p>
-            </div>
+            </Reveal>
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-full sm:w-auto">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="pl-9 pr-4 py-2 bg-slate-900/90 border border-slate-800 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-60" />
+                <Search className="w-3.5 h-3.5 absolute z-10 pointer-events-none left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="glass-input h-9 pl-9 pr-4 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none transition-colors w-full sm:w-60" />
               </div>
-              <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Kategorija" className="max-w-[16rem] bg-slate-900 border border-slate-800 text-xs text-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 cursor-pointer">
-                <option value="">Visi</option>
-                {game && !gameCounts.some((g) => g.name === game) && <option value={game}>{game}</option>}
-                {gameCounts.map((g) => <option key={g.name} value={g.name}>{g.name} ({g.viewers.toLocaleString("lt-LT")} žiūr.)</option>)}
-              </select>
-              <div className="flex max-w-full overflow-x-auto bg-slate-900 p-1 rounded-lg border border-slate-800 [scrollbar-width:none]">
-                {(["all", "TWITCH", "KICK", "YOUTUBE"] as const).map((k) => (
-                  <button key={k} onClick={() => setPlat(k)} className={`shrink-0 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${plat === k ? (k === "all" ? "bg-indigo-600 text-white" : PLAT[k].active) : "text-slate-400 hover:text-white"}`}>
-                    {k !== "all" && <Brand p={k} className="w-3.5 h-3.5" />}{k === "all" ? "Visi" : PLAT[k].label}
-                  </button>
-                ))}
-              </div>
+              <Select value={game || ALL} onValueChange={(v) => setGame(v === ALL ? "" : v)}>
+                <SelectTrigger aria-label="Kategorija" className="w-full sm:w-auto sm:min-w-[9rem] max-w-[16rem]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Visos kategorijos</SelectItem>
+                  {game && !gameCounts.some((g) => g.name === game) && <SelectItem value={game}>{game}</SelectItem>}
+                  {gameCounts.map((g) => <SelectItem key={g.name} value={g.name}>{g.name} ({g.viewers.toLocaleString("lt-LT")} žiūr.)</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Tabs value={plat} group="live-plat" onValueChange={(v) => setPlat(v as typeof plat)}>
+                <TabsList aria-label="Platforma">
+                  {(["all", "TWITCH", "KICK", "YOUTUBE"] as const).map((k) => (
+                    <TabsTrigger key={k} value={k} activeClassName={k === "all" ? "bg-indigo-600" : PLAT[k].pill} className={plat === k && k === "KICK" ? "!text-black" : undefined}>
+                      {k !== "all" && <Brand p={k} className="w-3.5 h-3.5" />}{k === "all" ? "Visi" : PLAT[k].label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
           </div>
 
@@ -413,8 +430,9 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             </div>
           ) : (
             <>
-              <div className="gs-live"><div className="grid">
-                {pagedGroups.map((g) => {
+              <div className="gs-live"><motion.div layout className="grid">
+                <AnimatePresence mode="popLayout">
+                {pagedGroups.map((g, i) => {
                   const s = g.primary;
                   const big: boolean = false;
                   const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
@@ -422,15 +440,26 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
                   const bdg = s.badges?.length ? <div className="gs-badges"><BadgeRow items={s.badges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
-                    <a key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot} className={`card glass${big ? " card-big" : ""}${isVip ? " vip-card" : ""}`}>
+                    <TiltA
+                      key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot}
+                      layout
+                      initial={{ opacity: 0, y: 70, scale: 0.85, filter: "blur(10px)" }}
+                      whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { type: "spring", stiffness: 140, damping: 18, delay: (i % 5) * 0.07 + Math.floor(i / 5) * 0.05 } }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      exit={{ opacity: 0, scale: 0.85, filter: "blur(6px)", transition: { duration: 0.2 } }}
+                      whileHover={{ y: -8, scale: 1.03, zIndex: 5 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                      className={`card glass${big ? " card-big" : ""}${isVip ? " vip-card" : " glow-border"}`}
+                    >
                       {big ? pic : <div className="shot">{pic}{bdg}</div>}
                       <span className="chip chip-p">
                         {g.all.map((x) => <span key={x.id} className={PLAT[x.channel.platform].text}><Brand p={x.channel.platform} className="w-3.5 h-3.5" /></span>)}
                         {g.all.length === 1 && <span className="lbl">{PLAT[s.channel.platform].label}</span>}
                       </span>
-                      <span className="chip chip-v" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}><i className="dot" />{short(g.viewers)}</span>
+                      <span className="chip chip-v" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}><i className="dot" /><RollingNumber value={g.viewers} format={short} /></span>
+                      <CardFlash value={g.viewers} />
                       <div className="info">
-                        <span className="avatar is-live" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
+                        <span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
                         <div className="grow">
                           {big && bdg}
                           <div className="who"><b>{s.channel.displayName}</b>{isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="w-2.5 h-2.5" />VIP</span>}</div>
@@ -438,10 +467,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                           <div className="game">{s.game}</div>
                         </div>
                       </div>
-                    </a>
+                    </TiltA>
                   );
                 })}
-              </div></div>
+                </AnimatePresence>
+              </motion.div></div>
               {liveTotalPages > 1 && (
                 <Pager page={lp} total={liveTotalPages} count={groups.length} size={LIVE_PAGE} onChange={(n) => { setLivePage(n); document.getElementById("transliacijos")?.scrollIntoView({ behavior: "smooth" }); }} />
               )}
@@ -450,31 +480,40 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         </section>
 
         {/* CLIPS */}
-        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><motion.div initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} className="h-px bg-gradient-to-r from-transparent via-fuchsia-400/60 to-transparent shadow-[0_0_12px_rgba(232,121,249,0.6)]" /></div>
         <section id="klipai" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
+          <Reveal className="mb-8">
             <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2"><Film className="w-5 h-5 text-indigo-400" />Populiariausi Savaitės Klipai</h2>
             <p className="text-xs text-slate-400 mt-1">Įsimintiniausi momentai iš Lietuvos streamų. Kol kas rodomi Twitch klipai, Kick klipai bus pridėti vėliau.</p>
-          </div>
+          </Reveal>
           {clipsApi.data && clipsApi.data.clips.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 mb-5">
-              <div className="inline-flex bg-slate-900/70 border border-slate-800 rounded-lg p-0.5" role="group" aria-label="Laikotarpis">
-                {([[1, "24 val."], [3, "3 d."], [7, "7 d."]] as const).map(([d, l]) => (
-                  <button key={d} onClick={() => setCPeriod(d)} aria-pressed={cPeriod === d} className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${cPeriod === d ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
-                ))}
-              </div>
-              <select value={cGame} onChange={(e) => setCGame(e.target.value)} aria-label="Žaidimas" className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 max-w-[11rem] focus:outline-none focus:border-indigo-500">
-                <option value="">Visi žaidimai</option>
-                {clipGamesScoped.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
-                {cGame && !clipGamesScoped.some(([g]) => g === cGame) && <option value={cGame}>{cGame} (0)</option>}
-              </select>
+              <Tabs value={String(cPeriod)} group="clip-period" onValueChange={(v) => setCPeriod(Number(v) as 1 | 3 | 7)}>
+                <TabsList aria-label="Laikotarpis">
+                  {([[1, "24 val."], [3, "3 d."], [7, "7 d."]] as const).map(([d, l]) => (
+                    <TabsTrigger key={d} value={String(d)}>{l}</TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              <Select value={cGame || ALL} onValueChange={(v) => setCGame(v === ALL ? "" : v)}>
+                <SelectTrigger aria-label="Žaidimas" className="min-w-[8rem] max-w-[13rem]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>Visi žaidimai</SelectItem>
+                  {clipGamesScoped.map(([g, n]) => <SelectItem key={g} value={g}>{g} ({n})</SelectItem>)}
+                  {cGame && !clipGamesScoped.some(([g]) => g === cGame) && <SelectItem value={cGame}>{cGame} (0)</SelectItem>}
+                </SelectContent>
+              </Select>
               <div className="relative flex-1 min-w-40 max-w-xs">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input value={cQ} onChange={(e) => setCQ(e.target.value)} placeholder="Streameris ar pavadinimas" aria-label="Paieška klipuose" className="w-full bg-slate-900/70 border border-slate-800 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute z-10 pointer-events-none left-3 top-1/2 -translate-y-1/2" />
+                <input value={cQ} onChange={(e) => setCQ(e.target.value)} placeholder="Streameris ar pavadinimas" aria-label="Paieška klipuose" className="glass-input h-9 w-full rounded-lg pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:outline-none" />
               </div>
-              <select value={cSort} onChange={(e) => setCSort(e.target.value as "views" | "new")} aria-label="Rikiavimas" className="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
-                <option value="views">Populiariausi</option><option value="new">Naujausi</option>
-              </select>
+              <Select value={cSort} onValueChange={(v) => setCSort(v as "views" | "new")}>
+                <SelectTrigger aria-label="Rikiavimas" className="min-w-[8.5rem]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="views">Populiariausi</SelectItem>
+                  <SelectItem value="new">Naujausi</SelectItem>
+                </SelectContent>
+              </Select>
               {clipsFiltered && <button onClick={() => { setCPeriod(7); setCGame(""); setCQ(""); setCSort("views"); }} className="text-xs text-slate-400 hover:text-white underline underline-offset-2">Išvalyti</button>}
               <span className="ml-auto text-[11px] text-slate-500">{!clipsFiltered && clipsInScope.length > clipsAll.length ? `${clipsAll.length} iš ${clipsInScope.length} klipų (iki 2 iš kanalo)` : `${clipsAll.length} klipų`}</span>
             </div>
@@ -491,25 +530,41 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             )
             : (
               <>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {clipsAll.slice((cp - 1) * CLIP_PAGE, cp * CLIP_PAGE).map((c) => (
-                    <div key={c.id} onClick={() => setClip(c)} className="group bg-slate-900/60 border border-slate-800 hover:border-slate-700 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1">
+                <motion.div layout className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <AnimatePresence mode="popLayout">
+                  {clipsAll.slice((cp - 1) * CLIP_PAGE, cp * CLIP_PAGE).map((c, i) => (
+                    <TiltDiv
+                      key={c.id} onClick={() => setClip(c)}
+                      layout
+                      initial={{ opacity: 0, y: 60, rotate: i % 2 ? 3 : -3, scale: 0.88 }}
+                      whileInView={{ opacity: 1, y: 0, rotate: 0, scale: 1, transition: { type: "spring", stiffness: 150, damping: 17, delay: (i % 4) * 0.08 } }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      exit={{ opacity: 0, scale: 0.88, transition: { duration: 0.18 } }}
+                      whileHover={{ y: -8, scale: 1.03, zIndex: 5 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                      className="group glass-card spot-card glow-border rounded-xl overflow-hidden cursor-pointer"
+                    >
                       <div className="relative aspect-video">
-                        <Thumb src={c.thumbnailUrl} seed={c.channel.displayName + "clip"} className="absolute inset-0" />
-                        <div className="absolute inset-0 flex items-center justify-center"><span className="w-8 h-8 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><Play className="w-4 h-4 ml-0.5" fill="currentColor" /></span></div>
+                        {clip?.id === c.id ? <div className="absolute inset-0 bg-black/40" /> : (
+                          <motion.div layoutId={`clip-${c.id}`} className="absolute inset-0 overflow-hidden" style={{ borderRadius: 0 }}>
+                            <Thumb src={c.thumbnailUrl} seed={c.channel.displayName + "clip"} className="absolute inset-0" />
+                          </motion.div>
+                        )}
+                        <div className="absolute inset-0 flex items-center justify-center"><span className="w-9 h-9 rounded-full bg-white/15 border border-white/25 backdrop-blur-md text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-indigo-500/80 transition-all"><Play className="w-4 h-4 ml-0.5" fill="currentColor" /></span></div>
                         <span className="absolute bottom-1.5 right-1.5 bg-slate-950/90 text-slate-200 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-800">{dur(c.durationSec)}</span>
                       </div>
                       <div className="p-2.5">
                         <h3 className="font-semibold text-white text-[11px] line-clamp-1 group-hover:text-indigo-400 transition-colors">{c.title}</h3>
                         <p className="text-[10px] text-slate-500 mt-0.5 truncate">{c.gameName ?? "Kita"} · {agoLt(c.createdAt)}</p>
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-800/80">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mt-2 pt-2 border-t border-white/[0.07]">
                           <span className="font-medium text-slate-300 truncate">@{c.channel.displayName}</span>
                           <span className="clip-views shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-1.5 pr-2 py-0.5 font-semibold tabular-nums"><Eye className="clip-eye w-3 h-3 text-indigo-300" />{short(c.views)}</span>
                         </div>
                       </div>
-                    </div>
+                    </TiltDiv>
                   ))}
-                </div>
+                  </AnimatePresence>
+                </motion.div>
                 {clipPages > 1 && (
                   <Pager page={cp} total={clipPages} count={clipsAll.length} size={CLIP_PAGE} onChange={(n) => { setClipPage(n); document.getElementById("klipai")?.scrollIntoView({ behavior: "smooth" }); }} />
                 )}
@@ -518,30 +573,32 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         </section>
 
         {/* LEADERBOARD */}
-        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><motion.div initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} className="h-px bg-gradient-to-r from-transparent via-fuchsia-400/60 to-transparent shadow-[0_0_12px_rgba(232,121,249,0.6)]" /></div>
         <section id="reitingas" className="py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-              <div>
+              <Reveal>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-md mb-2"><Trophy className="w-3.5 h-3.5" />Oficialus Reitingas</div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">TOP Streameriai Lietuvoje</h2>
                 <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą. Tai ilgalaikis reitingas, o ne dabartiniai žiūrovai – šiuo metu transliuojantys pažymėti raudonu „GYVAI“."}</p>
-              </div>
+              </Reveal>
               <div className="text-xs text-slate-500 font-medium">Duomenys sinchronizuojami per oficialias API sąsajas</div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex max-w-full overflow-x-auto bg-slate-900 p-1 rounded-lg border border-slate-800 [scrollbar-width:none]">
+              <Tabs value={boardTab} group="board" onValueChange={(v) => { setBoardTab(v as typeof boardTab); setBoardPage(1); }}>
+              <TabsList aria-label="Reitingo skiltis">
                 {([["all", "Visi"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => { setBoardTab(k); setBoardPage(1); }} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold transition-all ${boardTab === k ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"}`}>
+                  <TabsTrigger key={k} value={k} className="whitespace-nowrap">
                     {k === "TWITCH" || k === "KICK" || k === "YOUTUBE" ? (
                       <span className={PLAT[k].text}><Brand p={k} className="w-3.5 h-3.5" /></span>
                     ) : k === "rising" ? (
                       <span className="rise-icon text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /></span>
                     ) : null}
                     {l}
-                  </button>
+                  </TabsTrigger>
                 ))}
-              </div>
+              </TabsList>
+              </Tabs>
               {boardTab !== "rising" && (
                 <div className="flex items-center gap-3 text-[11px] text-slate-500">
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-indigo-400" />Auditorija</span>
@@ -568,7 +625,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                     const m = tone[i].m;
                     const first = i === 0;
                     return (
-                      <div key={t.id} className={`relative min-w-0 overflow-hidden rounded-xl border bg-slate-900/70 flex flex-col items-center gap-1.5 text-center px-4 ${first ? "pt-6 pb-5 sm:order-2" : `pt-[18px] pb-3.5 ${i === 1 ? "sm:order-1" : "sm:order-3"}`}`}
+                      <TiltDiv key={t.id} tilt={7}
+                        initial={{ opacity: 0, y: 120, scale: 0.7 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: "-60px" }}
+                        transition={{ type: "spring", stiffness: 110, damping: 13, delay: first ? 0.45 : i === 1 ? 0.15 : 0.3 }}
+                        whileHover={{ y: -6, scale: 1.02 }}
+                        className={`glass-podium spot-card${first ? " podium-first" : ""} relative min-w-0 overflow-hidden rounded-xl border flex flex-col items-center gap-1.5 text-center px-4 ${first ? "pt-6 pb-5 sm:order-2" : `pt-[18px] pb-3.5 ${i === 1 ? "sm:order-1" : "sm:order-3"}`}`}
                         style={{ borderColor: `color-mix(in srgb, ${m} 38%, transparent)`, backgroundImage: `radial-gradient(90% 75% at 50% 0, color-mix(in srgb, ${m} 26%, transparent), transparent)` }}>
                         {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1]" />}
                         <span aria-hidden="true" className="absolute left-3.5 top-2 text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
@@ -591,13 +652,13 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                           <span className={t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`} <span className="font-normal text-slate-500">7 d.</span></span>
                         </div>
                         {boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}
-                      </div>
+                      </TiltDiv>
                     );
                   })}
                 </div>
               );
             })()}
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-1 flex flex-col">
+            <div className="glass-card rounded-xl p-1 flex flex-col">
               {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
                 : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
                 : (() => {
@@ -614,7 +675,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                     const pos = base + idx + 1;
                     const shown = podiumOn ? idx - 3 : idx;
                     return (
-                      <div key={t.id} className="relative flex items-center gap-3 sm:gap-3.5 px-3 sm:px-3.5 py-2.5 rounded-lg hover:bg-white/[0.04] transition-colors">
+                      <motion.div key={t.id}
+                        initial={{ opacity: 0, x: -60 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: "-20px" }}
+                        transition={{ type: "spring", stiffness: 160, damping: 20, delay: Math.max(0, shown) * 0.06 }}
+                        whileHover={{ x: 6 }}
+                        className="relative flex items-center gap-3 sm:gap-3.5 px-3 sm:px-3.5 py-2.5 rounded-lg hover:bg-white/[0.06] transition-colors">
                         {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1] rounded-lg" />}
                         {shown > 0 && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-500/50 to-transparent" />}
                         <div className="w-7 shrink-0 flex flex-col items-center"><span className={`text-sm font-extrabold tabular-nums ${pos <= 3 ? "text-amber-300" : "text-slate-400"}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
@@ -640,13 +705,13 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                           </span>
                         )}
                         <div className="w-14 shrink-0 text-right text-[15px] font-extrabold tracking-tight tabular-nums text-indigo-300">{boardTab === "rising" ? t.hours.toFixed(1) : t.score.toFixed(1)}{boardTab === "rising" && <span className={cap}>valandos</span>}</div>
-                      </div>
+                      </motion.div>
                     );
                   });
                 })()}
             </div>
 
-            <details className="mt-4 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs text-slate-400">
+            <details className="mt-4 glass-card rounded-xl px-4 py-3 text-xs text-slate-400">
               <summary className="cursor-pointer select-none font-semibold text-slate-300">Kaip skaičiuojamas reitingas?</summary>
               <ul className="mt-3 space-y-1.5 leading-relaxed">
                 <li><b className="text-indigo-300">Auditorija (40 %)</b> – vidutinis žiūrovų skaičius transliacijos metu (tikras vidurkis pagal laiką).</li>
@@ -672,7 +737,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             )}
           </div>
         </section>
-        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div className="h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" /></div>
+        <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><motion.div initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} className="h-px bg-gradient-to-r from-transparent via-fuchsia-400/60 to-transparent shadow-[0_0_12px_rgba(232,121,249,0.6)]" /></div>
       <section id="discord" className="px-4 sm:px-6 lg:px-8 py-16">
           <div className="max-w-7xl mx-auto relative overflow-hidden rounded-2xl border border-[#5865F2]/40 bg-gradient-to-br from-[#5865F2]/20 via-slate-900/70 to-slate-900/70 p-6 sm:p-8 lg:p-10">
             {/* fono efektai: švelnus švytėjimas, lėtas šviesos praslinkimas, didelė blyški ikona */}
@@ -707,7 +772,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
       </main>
 
       {seo}
-      <footer className="relative z-10 bg-slate-950 py-12">
+      <footer className="relative z-10 bg-black/40 sm:backdrop-blur-xl py-12">
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-600/50 to-transparent" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-slate-500">
           <div className="flex items-center gap-2"><span className="font-bold text-slate-300 text-sm">Streameriai.Lt</span><span className="text-slate-600">|</span><span>© 2026 Streameriai.Lt</span></div>
@@ -716,18 +781,23 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
       </footer>
 
       {/* MODALS */}
-      {modal && (
-        <div onClick={() => setModal(null)} className="fixed inset-0 z-50 bg-slate-950/85 sm:bg-slate-950/80 sm:backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl">
-            <button onClick={() => setModal(null)} aria-label="Uždaryti" className="absolute top-3 right-3 text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+      <Dialog open={modal !== null} onOpenChange={(o) => { if (!o) setModal(null); }}>
+        <DialogContent aria-describedby={undefined}>
             {modal === "login" && (
               <>
-                <div className="text-center mb-6"><h3 className="text-base font-bold text-white">Prisijungti prie Paskyros</h3><p className="text-xs text-slate-400 mt-1">Prisijunkite su savo kanalo paskyra – kanalas bus užregistruotas automatiškai</p></div>
+                <div className="text-center mb-6">
+                  <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500/30 to-violet-600/20 border border-white/15 shadow-[0_10px_30px_-10px_rgba(124,58,237,0.7)]"><img src="/logo.png" alt="" className="h-9 w-9 object-contain" /></div>
+                  <DialogTitle>Prisijungti prie Paskyros</DialogTitle><DialogDescription>Prisijunkite su savo kanalo paskyra – kanalas bus užregistruotas automatiškai</DialogDescription>
+                </div>
                 <div className="space-y-2.5">
-                  {(["TWITCH", "KICK", "YOUTUBE"] as Platform[]).map((p) => {
-                    const cls = `w-full py-2.5 px-4 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 transition-all ${p === "KICK" ? "bg-[#53FC18] text-black" : p === "TWITCH" ? "bg-[#9146FF] text-white hover:bg-[#7c2bf1]" : "bg-[#FF0000] text-white"}`;
+                  {(["TWITCH", "KICK", "YOUTUBE"] as Platform[]).map((p, i) => {
+                    const cls = `w-full h-11 px-4 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${p === "KICK" ? "bg-[#53FC18] text-black" : p === "TWITCH" ? "bg-[#9146FF] text-white" : "bg-[#FF0000] text-white"}`;
                     return (
-                      <a key={p} href={`/api/auth/${p === "YOUTUBE" ? "google" : p.toLowerCase()}`} className={cls}><Brand p={p} />Prisijungti su {PLAT[p].label}</a>
+                      <motion.a key={p} href={`/api/auth/${p === "YOUTUBE" ? "google" : p.toLowerCase()}`} className={cls}
+                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.08 + i * 0.06 } }}
+                        whileHover={{ scale: 1.02, y: -1 }} whileTap={{ scale: 0.98 }}>
+                        <Brand p={p} />Prisijungti su {PLAT[p].label}
+                      </motion.a>
                     );
                   })}
                 </div>
@@ -735,45 +805,53 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             )}
             {modal === "connect" && (
               <>
-                <div className="mb-6"><h3 className="text-base font-bold text-white">Prijungti Kanalą</h3><p className="text-xs text-slate-400 mt-1">Kanalas pridedamas iš karto. Jei {EXPIRE_DAYS} dienų nestreaminsite, jis bus pašalintas ir teks jį pridėti iš naujo.</p></div>
+                <div className="mb-6"><DialogTitle>Prijungti Kanalą</DialogTitle><p className="text-xs text-slate-400 mt-1">Kanalas pridedamas iš karto. Jei {EXPIRE_DAYS} dienų nestreaminsite, jis bus pašalintas ir teks jį pridėti iš naujo.</p></div>
                 <form onSubmit={submit} className="space-y-4">
                   <div><label className="block text-xs font-medium text-slate-300 mb-1">Kanalo pavadinimas (nebūtina)</label><input name="name" placeholder="pvz. Gameris_LT" className={field} /></div>
                   <div><label className="block text-xs font-medium text-slate-300 mb-1">Pagrindinė platforma</label><select name="platform" className={field}><option value="TWITCH">Twitch.tv</option><option value="KICK">Kick.com</option><option value="YOUTUBE">YouTube</option></select></div>
                   <div><label className="block text-xs font-medium text-slate-300 mb-1">Kanalo nuoroda</label><input name="url" type="url" required placeholder="https://twitch.tv/kanalas" className={field} /></div>
                   {formErr && <p className="text-xs text-red-400">{formErr}</p>}
-                  <button disabled={busy} className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-semibold text-xs rounded-lg shadow-md transition-all">{busy ? "Pridedama..." : "Pridėti Kanalą"}</button>
+                  <Button disabled={busy} className="w-full h-10">{busy ? "Pridedama..." : "Pridėti Kanalą"}</Button>
                 </form>
               </>
             )}
             {modal === "done" && (
-              <div className="text-center py-4"><div className="mx-auto w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4"><BadgeCheck className="w-5 h-5" /></div><h3 className="text-base font-bold text-white">{already ? "Šis kanalas jau yra svetainėje" : "Kanalas pridėtas"}</h3><p className="text-xs text-slate-400 mt-1">{already ? "Jis rodomas kataloge, kai transliuoja. Kad gautumėte patvirtinimo varnelę, prisijunkite su savo paskyra (Prisijungti viršuje)." : <>Jis atsiras kataloge, kai pradėsite transliuoti. Jei {EXPIRE_DAYS} dienų nestreaminsite, kanalas bus pašalintas ir teks jį pridėti iš naujo.</>}</p></div>
+              <div className="text-center py-4"><div className="mx-auto w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4"><BadgeCheck className="w-5 h-5" /></div><DialogTitle>{already ? "Šis kanalas jau yra svetainėje" : "Kanalas pridėtas"}</DialogTitle><p className="text-xs text-slate-400 mt-1">{already ? "Jis rodomas kataloge, kai transliuoja. Kad gautumėte patvirtinimo varnelę, prisijunkite su savo paskyra (Prisijungti viršuje)." : <>Jis atsiras kataloge, kai pradėsite transliuoti. Jei {EXPIRE_DAYS} dienų nestreaminsite, kanalas bus pašalintas ir teks jį pridėti iš naujo.</>}</p></div>
             )}
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {clip && (
-        <div onClick={() => setClip(null)} className="fixed inset-0 z-50 bg-slate-950/95 sm:bg-slate-950/90 sm:backdrop-blur-md flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-2xl overflow-hidden relative shadow-2xl">
-            <button onClick={() => setClip(null)} aria-label="Uždaryti" className="absolute top-3 right-3 z-10 text-slate-300 hover:text-white"><X className="w-4 h-4" /></button>
-            <div className="relative aspect-video bg-black">
-              {clip.embedUrl ? (
-                <iframe src={`${clip.embedUrl}&parent=${window.location.hostname}`} allowFullScreen title={clip.title} className="absolute inset-0 w-full h-full" />
-              ) : (
-                <>
-                  <Thumb src={clip.thumbnailUrl} seed={clip.channel.displayName + "clip"} className="absolute inset-0" />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-indigo-400"><Play className="w-12 h-12" fill="currentColor" /></div>
-                </>
-              )}
-            </div>
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div><h3 className="font-semibold text-white text-sm">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-400">@{clip.channel.displayName}</strong>{clip.gameName ? <> · {clip.gameName}</> : null} · {agoLt(clip.createdAt)}</p></div>
-              <span className="clip-views shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-2 pr-2.5 py-1 text-xs font-semibold tabular-nums"><Eye className="clip-eye w-3.5 h-3.5 text-indigo-300" />{fmt(clip.views)}</span>
+      {/* Klipas „išauga“ iš kortelės (Framer Motion bendras layoutId) ir uždarius susitraukia atgal */}
+      <AnimatePresence>
+        {clip && (
+          <div key="clip-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={clip.title}>
+            <motion.div className="absolute inset-0 bg-[#05030d]/80 sm:backdrop-blur-md" onClick={() => setClip(null)}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+            <div className="relative w-full max-w-3xl">
+              <motion.div layoutId={`clip-${clip.id}`} className="relative aspect-video overflow-hidden bg-black shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.12)]"
+                style={{ borderRadius: 18 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}
+                onLayoutAnimationComplete={() => setClipReady(true)}>
+                <Thumb src={clip.thumbnailUrl} seed={clip.channel.displayName + "clip"} className="absolute inset-0" />
+                {clipReady && clip.embedUrl && (
+                  <motion.iframe initial={{ opacity: 0 }} animate={{ opacity: 1 }} src={`${clip.embedUrl}&parent=${window.location.hostname}`} allowFullScreen title={clip.title} className="absolute inset-0 w-full h-full" />
+                )}
+                {!clip.embedUrl && <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-indigo-300"><Play className="w-12 h-12" fill="currentColor" /></div>}
+              </motion.div>
+              <motion.div className="glass-panel mt-3 rounded-2xl p-4 flex items-center justify-between gap-3"
+                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15 } }} exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}>
+                <div className="min-w-0"><h3 className="font-semibold text-white text-sm truncate">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-300">@{clip.channel.displayName}</strong>{clip.gameName ? <> · {clip.gameName}</> : null} · {agoLt(clip.createdAt)}</p></div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="clip-views inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-2 pr-2.5 py-1 text-xs font-semibold tabular-nums"><Eye className="clip-eye w-3.5 h-3.5 text-indigo-300" />{fmt(clip.views)}</span>
+                  <button onClick={() => setClip(null)} aria-label="Uždaryti" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white"><X className="w-4 h-4" /></button>
+                </div>
+              </motion.div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
+
     </div>
+    </MotionConfig>
   );
 }
 

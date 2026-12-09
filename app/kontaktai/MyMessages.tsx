@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 
 type Bubble = { fromAdmin: boolean; body: string; at: string };
 type Item = { id: string; category: string; createdAt: string; resolved: boolean; canReply: boolean; unseen: boolean; thread: Bubble[] };
@@ -30,9 +32,9 @@ function Followup({ id, onSent }: { id: string; onSent: () => void }) {
   }
   return (
     <form onSubmit={send} className="mt-3">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Rašykite atsakymą..." className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Rašykite atsakymą..." className="glass-input w-full rounded-lg px-3 py-2 text-sm text-white focus:outline-none" />
       <div className="mt-1.5 flex items-center gap-3">
-        <button type="submit" disabled={busy || text.trim().length < 2} className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500 text-white hover:bg-indigo-400 disabled:opacity-50">{busy ? "Siunčiama..." : "Siųsti"}</button>
+        <Button type="submit" size="sm" disabled={busy || text.trim().length < 2}>{busy ? "Siunčiama..." : "Siųsti"}</Button>
         {err && <span className="text-xs text-red-400">{err}</span>}
         <span className="ml-auto text-[11px] text-slate-500 tabular-nums">{text.length} / 2000</span>
       </div>
@@ -61,20 +63,24 @@ export default function MyMessages() {
     <section className="mt-10">
       <h2 className="text-lg font-bold text-white mb-3">Jūsų žinutės</h2>
       <div className="space-y-3">
-        {items.map((m) => (
-          <div key={m.id} className={`rounded-xl border p-4 ${m.unseen ? "border-emerald-500/50 bg-emerald-500/[0.06]" : "border-slate-800 bg-slate-900/60"}`}>
+        {items.map((m, mi) => (
+          <motion.div key={m.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: Math.min(mi, 6) * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
+            className={`glass-card rounded-xl p-4 ${m.unseen ? "!border-emerald-500/50 !bg-emerald-500/[0.07]" : ""}`}>
             <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{CAT[m.category] ?? m.category}</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-white/[0.07] border border-white/10 text-slate-300">{CAT[m.category] ?? m.category}</span>
               <span>{fmt(m.createdAt)}</span>
               {m.resolved ? <span className="ml-auto text-emerald-300 font-semibold">Išspręsta</span> : m.unseen ? <span className="ml-auto text-emerald-300 font-semibold">Naujas atsakymas</span> : null}
             </div>
             <div className="mt-2 space-y-2">
+              <AnimatePresence initial={false}>
               {m.thread.map((t, i) => (
-                <div key={i} className={`max-w-[94%] rounded-lg border p-3 ${t.fromAdmin ? "ml-auto border-indigo-500/30 bg-indigo-500/[0.07]" : "border-slate-800 bg-slate-950/60"}`}>
+                <motion.div key={i} layout initial={{ opacity: 0, x: t.fromAdmin ? 16 : -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                  className={`max-w-[94%] rounded-2xl border p-3 ${t.fromAdmin ? "ml-auto rounded-br-md border-indigo-400/30 bg-gradient-to-br from-indigo-500/[0.16] to-violet-500/[0.08]" : "rounded-bl-md border-white/10 bg-white/[0.04]"}`}>
                   <div className={`text-[11px] font-semibold ${t.fromAdmin ? "text-indigo-300" : "text-slate-400"}`}>{t.fromAdmin ? "Administratorius" : "Jūs"} · {fmt(t.at)}</div>
                   <p className="mt-1 text-sm text-slate-100 whitespace-pre-wrap break-words">{t.body}</p>
-                </div>
+                </motion.div>
               ))}
+              </AnimatePresence>
             </div>
             {m.resolved ? (
               <p className="mt-3 text-[11px] text-slate-500">Pokalbis išspręstas. Jei reikia, parašykite naują žinutę viršuje.</p>
@@ -83,7 +89,7 @@ export default function MyMessages() {
             ) : (
               <p className="mt-3 text-[11px] text-slate-500">Dar laukiama atsakymo.</p>
             )}
-          </div>
+          </motion.div>
         ))}
       </div>
     </section>

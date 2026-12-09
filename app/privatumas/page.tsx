@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Reveal } from "@/components/ui/reveal";
+import { MotionRoot } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
   title: "Privatumo politika – Streameriai.Lt",
@@ -6,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 function H({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-lg font-semibold text-white mt-10 mb-3">{children}</h2>;
+  return <Reveal><h2 className="text-lg font-semibold text-white mt-10 mb-3 flex items-center gap-2.5"><span aria-hidden="true" className="h-4 w-1 rounded-full bg-gradient-to-b from-indigo-400 to-violet-500" />{children}</h2></Reveal>;
 }
 function P({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-slate-300 leading-relaxed mb-3">{children}</p>;
@@ -17,11 +19,15 @@ function L({ children }: { children: React.ReactNode }) {
 
 export default function Privatumas() {
   return (
-    <main className="min-h-screen bg-[#0B0F17] text-slate-100">
+    <MotionRoot>
+    <main className="min-h-screen text-slate-100">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
-        <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Grįžti į Streameriai.Lt</a>
-        <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Privatumo politika</h1>
-        <p className="text-xs text-slate-500 mb-8">Paskutinį kartą atnaujinta: 2026 m. gruodžio 8 d.</p>
+        <a href="/" className="glass-input inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-indigo-300 hover:text-white transition-colors">← Grįžti į Streameriai.Lt</a>
+        <div className="glass-panel mt-6 rounded-2xl px-5 py-6 sm:px-8 sm:py-8">
+        <Reveal>
+          <h1 className="text-3xl font-extrabold text-white mb-2">Privatumo politika</h1>
+          <p className="text-xs text-slate-500 mb-2">Paskutinį kartą atnaujinta: 2026 m. gruodžio 8 d.</p>
+        </Reveal>
 
         <H>1. Kas mes esame</H>
         <P>
@@ -99,7 +105,9 @@ export default function Privatumas() {
           Streameriai.Lt administratorius. Rašykite per{" "}
           <a href="/kontaktai" className="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">kontaktų formą</a>.
         </P>
+        </div>
       </div>
     </main>
+    </MotionRoot>
   );
 }

@@ -215,3 +215,147 @@ html { -webkit-text-size-adjust: 100%; }
 @media (max-width: 1150px) { .gs-live .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gs-live .card-big { grid-column: span 2; } }
 @media (max-width: 860px) { .gs-live .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gs-live .card-big { grid-column: 1 / -1; min-height: 260px; } }
 @media (max-width: 600px) { .gs-live .grid { gap: 10px; } .gs-live .card-big { min-height: 210px; } .gs-live .card-big .info { padding: 14px; gap: 12px; } .gs-live .card:not(.card-big) .info { padding: 9px; gap: 8px; } .gs-live .card:not(.card-big) .chip-p .lbl { display: none; } .gs-live .shot .gs-badges { left: 6px; right: 6px; bottom: 6px; } }
+
+/* ============ GLASSMORPHISM + shadcn/ui (2026-12) ============ */
+/* Stiklo paviršiai: permatomas fonas, sulieta užnugarė, šviesus viršutinis kraštas.
+   backdrop-filter įjungiamas tik nuo 640 px – telefonuose jis sunkus, ten paliekamas tamsus permatomas fonas. */
+.glass-header {
+  background: rgba(11, 15, 23, 0.97);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px -18px rgba(0, 0, 0, 0.8);
+}
+.glass-panel {
+  background: linear-gradient(160deg, rgba(40, 30, 80, 0.72), rgba(14, 10, 32, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 30px 80px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(124, 58, 237, 0.08);
+}
+.glass-input {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.glass-input:focus, .glass-input:focus-visible { border-color: rgba(129, 140, 248, 0.7); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18); }
+.glass-card {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 30px -18px rgba(0, 0, 0, 0.8);
+  transition: border-color .25s, box-shadow .25s;
+}
+@media (hover: hover) { .glass-card:hover { border-color: rgba(185, 138, 255, 0.45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 40px -16px rgba(124, 58, 237, 0.45); } }
+.glass-podium { background-color: rgba(255, 255, 255, 0.035); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 40px -24px rgba(0, 0, 0, 0.9); }
+
+/* Gyvų transliacijų kortelės: stiklas + šviesos atspindys viršuje */
+.gs-live .glass {
+  background: linear-gradient(165deg, rgba(48, 34, 92, 0.55), rgba(20, 14, 42, 0.7));
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 34px -20px rgba(0, 0, 0, 0.9);
+}
+.gs-live .card { will-change: transform; }
+@media (hover: hover) { .gs-live .card:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 22px 44px -18px rgba(139, 92, 246, 0.55); } }
+.gs-live .chip { background: rgba(10, 6, 24, 0.55); border: 1px solid rgba(255, 255, 255, 0.12); }
+
+@media (min-width: 640px) {
+  .glass-header { background: rgba(11, 15, 23, 0.55); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+  .glass-panel { background: linear-gradient(160deg, rgba(40, 30, 80, 0.55), rgba(14, 10, 32, 0.7)); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); }
+  .glass-input { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .glass-card, .glass-podium { backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  .gs-live .chip { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+}
+
+/* shadcn/ui dialogų ir meniu atsidarymas (Radix data-state) */
+@keyframes ui-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ui-zoom-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes ui-zoom-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@keyframes ui-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.ui-overlay[data-state="open"] { animation: ui-fade-in .2s ease-out; }
+.ui-overlay[data-state="closed"] { animation: ui-fade-out .15s ease-in; }
+.ui-dialog[data-state="open"] { animation: ui-zoom-in .32s cubic-bezier(.16, 1, .3, 1); }
+.ui-dialog[data-state="closed"] { animation: ui-zoom-out .16s ease-in; }
+.ui-pop[data-state="open"] { animation: ui-pop-in .16s cubic-bezier(.2, .8, .2, 1); transform-origin: var(--radix-select-content-transform-origin); }
+@media (prefers-reduced-motion: reduce) { .ui-overlay, .ui-dialog, .ui-pop { animation: none !important; } }
+
+/* Vidinių puslapių fonas: švelnūs violetiniai švytėjimai po stiklu (kad stiklas turėtų ką „sulieti“) */
+.page-glow { position: relative; isolation: isolate; }
+.page-glow::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(50rem 30rem at 10% -5%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(40rem 30rem at 95% 20%, rgba(139, 92, 246, 0.12), transparent 60%),
+    radial-gradient(45rem 30rem at 30% 100%, rgba(14, 165, 233, 0.07), transparent 60%);
+}
+.glass-input::placeholder { color: rgb(100 116 139); }
+textarea.glass-input, input.glass-input, select.glass-input { color: #fff; }
+select.glass-input option { background: #120d24; color: #e2e8f0; }
+
+/* ============ RYŠKESNĖ VERSIJA: spalvingas fonas, 3D kortelės ============ */
+html { background: #070912; }
+body { background: transparent !important; } /* kitaip body fonas uždengia spalvingą sluoksnį */
+.page-glow::before { display: none; }
+
+/* Permatomesnis stiklas, kad matytųsi spalvingas fonas */
+@media (min-width: 640px) {
+  .gs-live .glass { background: linear-gradient(165deg, rgba(60, 40, 120, 0.32), rgba(20, 14, 42, 0.42)); backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); }
+  .glass-card { background: linear-gradient(165deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)); backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); }
+  .glass-panel { background: linear-gradient(160deg, rgba(60, 40, 120, 0.4), rgba(14, 10, 32, 0.5)); }
+  .glass-header { background: rgba(7, 9, 18, 0.35); }
+}
+.glass-card, .gs-live .glass, .glass-panel { border-color: rgba(255, 255, 255, 0.14); }
+
+/* 3D kortelės: perspektyva ir „gylis“ */
+.gs-live .card, .glow-border, .spot-card { transform-style: preserve-3d; }
+.gs-live .card .info, .gs-live .card .chip { transform: translateZ(28px); }
+
+/* Šviesos dėmė, sekanti pelę */
+.spot-card { position: relative; }
+.spot-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(216, 180, 254, 0.22), transparent 70%);
+}
+@media (hover: hover) { .spot-card:hover::after { opacity: 1; } }
+
+/* Judantis vaivorykštinis rėmelis užvedus pelę */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ang-spin { to { --ang: 360deg; } }
+.glow-border::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 5;
+  background: conic-gradient(from var(--ang), #8b5cf6, #22d3ee, #f472b6, #facc15, #8b5cf6);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity .35s; animation: ang-spin 3.5s linear infinite;
+}
+@media (hover: hover) {
+  .glow-border:hover::before { opacity: 1; }
+  .glow-border:hover { box-shadow: 0 25px 60px -18px rgba(168, 85, 247, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) !important; }
+}
+
+/* 1-os vietos podiumas: pulsuojantis auksinis švytėjimas */
+@keyframes podium-pulse { 0%, 100% { box-shadow: 0 0 0 1px rgba(255, 200, 61, 0.35), 0 0 30px -5px rgba(255, 200, 61, 0.35); } 50% { box-shadow: 0 0 0 1px rgba(255, 200, 61, 0.6), 0 0 60px -5px rgba(255, 200, 61, 0.6); } }
+.podium-first { animation: podium-pulse 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .glow-border::before, .podium-first { animation: none; } }
+
+/* Slinkimo juostelė viršuje: judinama tik transform (kompozitoriuje), be JavaScript, kur naršyklė palaiko */
+.scroll-bar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 3px; pointer-events: none;
+  transform-origin: 0 50%; transform: scaleX(0); will-change: transform; contain: strict;
+  background: linear-gradient(to right, #8b5cf6, #e879f9, #22d3ee);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-bar { animation: scroll-bar-grow linear both; animation-timeline: scroll(root block); }
+}
+@keyframes scroll-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Snaigė juostelės gale – juda tik transform (scroll-driven), sukasi CSS animacija */
+.scroll-head { position: fixed; top: -6px; left: 0; z-index: 101; width: 18px; height: 18px; pointer-events: none; will-change: transform; transform: translateX(0); display: grid; place-items: center; }
+.scroll-head-flake { display: block; font-size: 15px; line-height: 1; color: #e0f2fe; text-shadow: 0 0 6px #a5f3fc, 0 0 12px #c084fc; animation: head-spin 6s linear infinite; }
+@keyframes head-spin { to { transform: rotate(360deg); } }
+@keyframes scroll-head-move { from { transform: translateX(0); } to { transform: translateX(calc(100vw - 18px)); } }
+/* „Į viršų“ žiedas pildosi slenkant */
+.scroll-ring { stroke-dashoffset: 100; }
+@keyframes scroll-ring-fill { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@supports (animation-timeline: scroll()) {
+  .scroll-head { animation: scroll-head-move linear both; animation-timeline: scroll(root block); }
+  .scroll-ring { animation: scroll-ring-fill linear both; animation-timeline: scroll(root block); }
+}
+@media (prefers-reduced-motion: reduce) { .scroll-head-flake { animation: none; } }
+

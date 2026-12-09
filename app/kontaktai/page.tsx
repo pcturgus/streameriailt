@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { currentUser } from "@/lib/session";
 import ContactForm from "./ContactForm";
 import MyMessages from "./MyMessages";
+import { Reveal } from "@/components/ui/reveal";
+import { MotionRoot, PressLink } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
   title: "Kontaktai – Streameriai.Lt",
@@ -20,28 +22,32 @@ export default async function Kontaktai({ searchParams }: { searchParams: Promis
   const { tema } = await searchParams;
   const user = await currentUser().catch(() => null);
   return (
-    <main className="min-h-screen bg-[#0B0F17] text-slate-100">
+    <MotionRoot>
+    <main className="min-h-screen text-slate-100">
       <div className="max-w-xl mx-auto px-4 sm:px-6 py-12">
-        <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Grįžti į Streameriai.Lt</a>
-        <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Kontaktai</h1>
-        <p className="text-sm text-slate-400 mb-8">Turite klausimą, norite pridėti ar pašalinti kanalą, įsigyti VIP vietą ar pranešti apie klaidą? Parašykite mums ir atsakysime kuo greičiau.</p>
+        <a href="/" className="glass-input inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-indigo-300 hover:text-white transition-colors">← Grįžti į Streameriai.Lt</a>
+        <Reveal>
+          <h1 className="text-3xl font-extrabold text-white mt-6 mb-2">Kontaktai</h1>
+          <p className="text-sm text-slate-400 mb-8">Turite klausimą, norite pridėti ar pašalinti kanalą, įsigyti VIP vietą ar pranešti apie klaidą? Parašykite mums ir atsakysime kuo greičiau.</p>
+        </Reveal>
         {user ? (
           <>
             <ContactForm name={user.displayName} initialCategory={tema} />
             <MyMessages />
           </>
         ) : (
-          <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-5">
+          <Reveal delay={0.1} className="glass-panel rounded-2xl p-5">
             <p className="text-sm text-slate-300 mb-1">Kad apsaugotume nuo šlamšto, žinutes gali rašyti tik prisijungę vartotojai.</p>
             <p className="text-xs text-slate-500 mb-4">Prisijunkite su savo platforma, tada grįžkite į šį puslapį.</p>
             <div className="flex flex-wrap gap-2">
               {LOGIN.map(([href, label, cls]) => (
-                <a key={href} href={href} className={`px-4 py-2 rounded-lg text-xs font-semibold ${cls}`}>Prisijungti su {label}</a>
+                <PressLink key={href} href={href} className={`px-4 py-2.5 rounded-xl text-xs font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${cls}`}>Prisijungti su {label}</PressLink>
               ))}
             </div>
-          </div>
+          </Reveal>
         )}
       </div>
     </main>
+    </MotionRoot>
   );
 }

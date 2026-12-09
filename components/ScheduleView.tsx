@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
+import { motion } from "framer-motion";
 import { DAYS_SHORT, parseSchedule } from "@/lib/vipSchedule";
 
 // Šiandienos diena pagal Lietuvos laiką (0 = pirmadienis). Skaičiuojama naršyklėje, nes puslapis keshuojamas.
@@ -31,14 +32,15 @@ export default function ScheduleView({ raw }: { raw: string }) {
           const slot = s.days[i];
           const isToday = i === today;
           return (
-            <div key={d} className={`rounded-lg border px-0.5 py-1.5 text-center sm:px-1 sm:py-2 ${slot ? "border-amber-400/35 bg-amber-500/[0.09]" : "border-slate-800 bg-slate-900/40"} ${isToday ? "ring-2 ring-amber-300/70" : ""}`}>
+            <motion.div key={d} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.4, delay: i * 0.04 }}
+              className={`rounded-lg border px-0.5 py-1.5 text-center sm:px-1 sm:py-2 ${slot ? "border-amber-400/35 bg-amber-500/[0.09]" : "border-white/[0.07] bg-white/[0.025]"} ${isToday ? "ring-2 ring-amber-300/70 shadow-[0_0_18px_rgba(252,211,77,0.25)]" : ""}`}>
               <div className={`text-[10px] font-bold uppercase sm:text-xs ${slot ? "text-amber-200" : "text-slate-500"}`}>{d}</div>
               {slot ? (
                 <div className="mt-1 text-[10px] leading-tight text-white tabular-nums sm:text-xs"><div>{slot.from}</div><div className="text-slate-400">{slot.to}</div></div>
               ) : (
                 <div className="mt-1 text-[10px] text-slate-700 sm:text-xs">–</div>
               )}
-            </div>
+            </motion.div>
           );
         })}
       </div>

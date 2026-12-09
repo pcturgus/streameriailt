@@ -6,6 +6,8 @@ import { BadgeGrid } from "@/components/BadgeSticker";
 import { Crown } from "lucide-react";
 import ScheduleView from "@/components/ScheduleView";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
+import { Reveal } from "@/components/ui/reveal";
+import { GrowBar, MotionRoot, PressLink, Stagger, StaggerItem, StaggerLink } from "@/components/ui/motion";
 
 export const revalidate = 60; // puslapis keshuojamas minutei
 
@@ -55,18 +57,19 @@ export default async function ChannelPage({ params }: Props) {
   const live = (await getLive()).find((s) => s.channelId === id) ?? null;
   const pl = PL[ch.platform];
 
-  const card = "p-4 rounded-xl bg-slate-900/60 border border-slate-800";
+  const card = "glass-card p-4 rounded-xl";
   return (
-    <main className="min-h-screen bg-[#0B0F17] text-slate-100">
+    <MotionRoot>
+    <main className="min-h-screen text-slate-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        <a href="/" className="text-xs text-indigo-400 hover:text-indigo-300">← Streameriai.Lt</a>
+        <a href="/" className="glass-input inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-indigo-300 hover:text-white transition-colors">← Streameriai.Lt</a>
 
-        <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        <Reveal className="glass-panel mt-6 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
           {ch.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ch.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-24 h-24 rounded-2xl object-cover border border-slate-700" />
+            <img src={ch.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-24 h-24 rounded-2xl object-cover border border-white/15 shadow-[0_10px_30px_-10px_rgba(124,58,237,0.7)]" />
           ) : (
-            <div className="w-24 h-24 rounded-2xl bg-slate-800 flex items-center justify-center text-3xl font-bold text-white">{ch.displayName[0]}</div>
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500/40 to-violet-700/30 border border-white/15 flex items-center justify-center text-3xl font-bold text-white">{ch.displayName[0]}</div>
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-extrabold text-white truncate">
@@ -74,15 +77,15 @@ export default async function ChannelPage({ params }: Props) {
             </h1>
             <p className={`text-sm mt-1 ${pl.text}`}>{pl.label}{ch.followers ? ` · ${fmt(ch.followers)} sekėjų` : ""}</p>
           </div>
-          <a href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors">
+          <PressLink href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 text-white text-sm font-semibold shadow-[0_10px_28px_-10px_rgba(99,102,241,0.8),inset_0_1px_0_rgba(255,255,255,0.25)]">
             Atidaryti {pl.label}
-          </a>
-        </div>
+          </PressLink>
+        </Reveal>
 
         <BadgeGrid items={badgeInfos} />
 
         {vip && (vip.about || vip.schedule || vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (
-          <section className="mt-6 rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-500/[0.07] to-transparent p-4 sm:p-5">
+          <Reveal className="glass-card mt-6 rounded-xl !border-amber-400/25 bg-gradient-to-br from-amber-500/[0.08] to-transparent p-4 sm:p-5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300"><Crown className="w-4 h-4" />Apie kanalą</div>
             {vip.about && <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{vip.about}</p>}
             {vip.schedule && <ScheduleView raw={vip.schedule} />}
@@ -102,38 +105,39 @@ export default async function ChannelPage({ params }: Props) {
                 )}
               </div>
             )}
-          </section>
+          </Reveal>
         )}
 
         {live && (
-          <div className="mt-6 p-4 rounded-xl border border-red-500/30 bg-red-500/5 flex items-center gap-3">
+          <Reveal className="glass-card mt-6 p-4 rounded-xl !border-red-500/35 !bg-red-500/[0.07] flex items-center gap-3">
             <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-semibold text-red-300">GYVAI DABAR · {fmt(live.viewers)} žiūrovų</div>
               <div className="text-sm text-white truncate">{live.title}</div>
               <div className="text-xs text-slate-400 truncate">{live.game}</div>
             </div>
-            <a href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg px-3 py-2">Žiūrėti</a>
-          </div>
+            <a href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg px-3 py-2 shadow-[0_8px_20px_-8px_rgba(239,68,68,0.8)]">Žiūrėti</a>
+          </Reveal>
         )}
 
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className={card}><div className="text-2xl font-bold text-white">{rank ? `#${rank.rank}` : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Reitingo vieta{rank ? ` iš ${rankTotal}` : ""}</div></div>
-          <div className={card}><div className="text-2xl font-bold text-indigo-300">{rank ? rank.score.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Taškai</div></div>
-          <div className={card}><div className="text-2xl font-bold text-white">{rank?.avgViewers ? fmt(rank.avgViewers) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Vid. žiūrovai (30 d.)</div></div>
-          <div className={card}><div className="text-2xl font-bold text-white">{hours ? hours.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Valandos (30 d.){peak ? ` · pikas ${fmt(peak)}` : ""}</div></div>
-        </div>
+        <Stagger className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{rank ? `#${rank.rank}` : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Reitingo vieta{rank ? ` iš ${rankTotal}` : ""}</div></StaggerItem>
+          <StaggerItem lift className={card}><div className="text-2xl font-bold text-indigo-300">{rank ? rank.score.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Taškai</div></StaggerItem>
+          <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{rank?.avgViewers ? fmt(rank.avgViewers) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Vid. žiūrovai (30 d.)</div></StaggerItem>
+          <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{hours ? hours.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Valandos (30 d.){peak ? ` · pikas ${fmt(peak)}` : ""}</div></StaggerItem>
+        </Stagger>
 
         <section className="mt-8">
-          <h2 className="text-lg font-semibold text-white mb-3">Žiūrovai per 30 dienų</h2>
+          <Reveal><h2 className="text-lg font-semibold text-white mb-3">Žiūrovai per 30 dienų</h2></Reveal>
           <div className={`${card} pt-6`}>
             <div className="flex items-end gap-1 h-28">
               {bars.map((b, i) => (
-                <div
+                <GrowBar
                   key={i}
+                  delay={i * 0.015}
                   title={`${b.label}: ${b.v ? fmt(b.v) : "netransliavo"}`}
-                  className={`flex-1 rounded-sm ${b.v ? "bg-indigo-500/70" : "bg-slate-800"}`}
-                  style={{ height: `${b.v ? Math.max(6, (b.v / max) * 100) : 4}%` }}
+                  className={`flex-1 rounded-t-[3px] ${b.v ? "bg-gradient-to-t from-indigo-600/70 to-violet-400/90 shadow-[0_0_12px_rgba(139,92,246,0.35)]" : "bg-white/[0.06]"}`}
+                  height={`${b.v ? Math.max(6, (b.v / max) * 100) : 4}%`}
                 />
               ))}
             </div>
@@ -142,27 +146,28 @@ export default async function ChannelPage({ params }: Props) {
         </section>
 
         <section className="mt-8">
-          <h2 className="text-lg font-semibold text-white mb-3">Klipai</h2>
+          <Reveal><h2 className="text-lg font-semibold text-white mb-3">Klipai</h2></Reveal>
           {clips.length === 0 ? (
             <p className="text-sm text-slate-500">Klipų kol kas nėra.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Stagger className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {clips.map((c) => (
-                <a key={c.id} href={c.platform === "TWITCH" ? `https://clips.twitch.tv/${c.platformId}` : ch.url} target="_blank" rel="noopener noreferrer" className="group rounded-xl overflow-hidden border border-slate-800 bg-slate-900/60 hover:border-slate-700 transition-colors">
-                  <div className="relative aspect-video bg-slate-800">
+                <StaggerLink key={c.id} href={c.platform === "TWITCH" ? `https://clips.twitch.tv/${c.platformId}` : ch.url} target="_blank" rel="noopener noreferrer" className="group glass-card block rounded-xl overflow-hidden">
+                  <div className="relative aspect-video bg-white/[0.04] overflow-hidden">
                     {c.thumbnailUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.thumbnailUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                      <img src={c.thumbnailUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     )}
-                    <span className="absolute bottom-2 right-2 bg-slate-950/90 text-slate-200 text-[10px] font-semibold px-2 py-0.5 rounded">{dur(c.durationSec)}</span>
+                    <span className="absolute bottom-2 right-2 bg-black/55 backdrop-blur-md border border-white/15 text-slate-100 text-[10px] font-semibold px-2 py-0.5 rounded">{dur(c.durationSec)}</span>
                   </div>
                   <div className="p-3"><div className="text-xs font-semibold text-white line-clamp-1 group-hover:text-indigo-300">{c.title}</div><div className="text-[11px] text-slate-500 mt-1">{fmt(c.views)} peržiūrų</div></div>
-                </a>
+                </StaggerLink>
               ))}
-            </div>
+            </Stagger>
           )}
         </section>
       </div>
     </main>
+    </MotionRoot>
   );
 }

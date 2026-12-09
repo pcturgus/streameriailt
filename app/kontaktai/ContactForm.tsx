@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const CATS = [
   ["channel", "Kanalas (pridėti, pašalinti, problema)"],
@@ -35,22 +38,23 @@ export default function ContactForm({ name, initialCategory }: { name: string; i
 
   if (done) {
     return (
-      <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-5">
+      <motion.div initial={{ opacity: 0, scale: 0.96, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="glass-panel rounded-2xl !border-emerald-500/35 p-5">
         <p className="text-sm font-semibold text-emerald-300">Žinutė išsiųsta</p>
         <p className="text-xs text-slate-300 mt-1">Ačiū, {name}. Atsakymą pamatysite šiame puslapyje, skiltyje „Jūsų žinutės“, o svetainės viršuje atsiras ženkliukas.</p>
         <button onClick={() => setDone(false)} className="mt-4 text-xs text-indigo-300 hover:text-indigo-200 underline underline-offset-2">Rašyti dar vieną</button>
-      </div>
+      </motion.div>
     );
   }
-  const field = "w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500";
+  const field = "glass-input w-full rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none";
   return (
-    <form onSubmit={submit} className="rounded-xl bg-slate-900/60 border border-slate-800 p-5 space-y-4">
+    <motion.form onSubmit={submit} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }} className="glass-panel rounded-2xl p-5 space-y-4">
       <p className="text-xs text-slate-500">Rašote kaip <strong className="text-slate-300">{name}</strong></p>
       <div>
         <label htmlFor="cat" className="block text-xs text-slate-400 mb-1.5">Tema</label>
-        <select id="cat" value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
-          {CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger id="cat" className="w-full h-10 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>{CATS.map(([v, l]) => <SelectItem key={v} value={v} className="text-sm">{l}</SelectItem>)}</SelectContent>
+        </Select>
       </div>
       <div>
         <label htmlFor="msg" className="block text-xs text-slate-400 mb-1.5">Žinutė</label>
@@ -60,8 +64,8 @@ export default function ContactForm({ name, initialCategory }: { name: string; i
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Svetainė<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
       </div>
-      {err && <p role="alert" className="text-xs text-red-300">{err}</p>}
-      <button disabled={busy || message.trim().length < 10} className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors">{busy ? "Siunčiama..." : "Siųsti"}</button>
-    </form>
+      <AnimatePresence>{err && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} role="alert" className="text-xs text-red-300">{err}</motion.p>}</AnimatePresence>
+      <Button size="lg" disabled={busy || message.trim().length < 10}>{busy ? "Siunčiama..." : "Siųsti"}</Button>
+    </motion.form>
   );
 }
