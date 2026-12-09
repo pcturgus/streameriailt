@@ -30,7 +30,7 @@ type Clip = {
 };
 
 type Group = { key: string; primary: Stream; all: Stream[]; viewers: number };
-const LIVE_PAGE = 12; // kiek transliacijų viename puslapyje
+const LIVE_PAGE = 15; // kiek transliacijų viename puslapyje
 const CLIP_PAGE = 8; // kiek klipų viename puslapyje
 
 const BRAND: Record<Platform, string> = {
@@ -414,9 +414,9 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           ) : (
             <>
               <div className="gs-live"><div className="grid">
-                {pagedGroups.map((g, gi) => {
+                {pagedGroups.map((g) => {
                   const s = g.primary;
-                  const big = gi === 0 && pagedGroups.length >= 5;
+                  const big: boolean = false;
                   const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
                   const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
                   const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
