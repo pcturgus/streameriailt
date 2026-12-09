@@ -178,6 +178,16 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   }, []);
 
   const streams = live.data?.streams ?? [];
+  const podiumOn = !!board.data && boardTab !== "rising" && (board.data.page ?? 1) === 1 && board.data.items.length >= 3;
+  const liveBy = useMemo(() => {
+    const m = new Map<string, { href: string; viewers: number }>();
+    for (const x of streams) {
+      const k = identity(x.channel.login || x.channel.displayName);
+      const cur = m.get(k);
+      if (!cur || x.viewers > cur.viewers) m.set(k, { href: x.channel.url, viewers: x.viewers });
+    }
+    return m;
+  }, [streams]);
   const gameOf = (x: Stream) => x.game?.trim() || "Kita";
   // Kategorijų skaičiai pagal platformą ir paiešką (be pačios kategorijos filtro)
   const gameCounts = useMemo(() => {
@@ -538,7 +548,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-md mb-2"><Trophy className="w-3.5 h-3.5" />Oficialus Reitingas</div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">TOP Streameriai Lietuvoje</h2>
-                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą."}</p>
+                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą. Tai ilgalaikis reitingas, o ne dabartiniai žiūrovai – šiuo metu transliuojantys pažymėti raudonu „GYVAI“."}</p>
               </div>
               <div className="text-xs text-slate-500 font-medium">Duomenys sinchronizuojami per oficialias API sąsajas</div>
             </div>
@@ -564,6 +574,58 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 </div>
               )}
             </div>
+            {(() => {
+              const its = board.data?.items ?? [];
+              const showPodium = !!board.data && boardTab !== "rising" && (board.data.page ?? 1) === 1 && its.length >= 3;
+              if (!showPodium) return null;
+              const top = Math.max(its[0].score, 0.1);
+              const order = [1, 0, 2];
+              const tone = [
+                { ring: "border-amber-400/50 shadow-[0_0_30px_rgba(251,191,36,0.18)]", chip: "bg-amber-400 text-slate-950", bar: "bg-amber-400", glow: "from-amber-400/15" },
+                { ring: "border-slate-300/40", chip: "bg-slate-300 text-slate-950", bar: "bg-slate-300", glow: "from-slate-300/10" },
+                { ring: "border-orange-400/40", chip: "bg-orange-400 text-slate-950", bar: "bg-orange-400", glow: "from-orange-400/10" },
+              ];
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:items-end">
+                  {order.map((i) => {
+                    const t = its[i];
+                    const p = t.channel.platform;
+                    const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
+                    const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
+                    const first = i === 0;
+                    return (
+                      <div key={t.id} className={`relative overflow-hidden rounded-xl border bg-slate-900/80 bg-gradient-to-b ${tone[i].glow} to-transparent p-4 sm:p-5 ${tone[i].ring} ${first ? "sm:order-2 sm:pb-7 sm:pt-6" : i === 1 ? "sm:order-1" : "sm:order-3"}`}>
+                        <div className="flex items-start justify-between">
+                          <span className={`inline-flex h-7 min-w-7 px-2 items-center justify-center rounded-md text-sm font-extrabold ${tone[i].chip}`}>{i + 1}</span>
+                          <div className="flex items-center gap-2">
+                            {lv && (
+                              <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
+                                <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span>GYVAI
+                              </a>
+                            )}
+                            {boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-col items-center text-center">
+                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className={`${first ? "w-20 h-20 text-2xl" : "w-16 h-16 text-xl"} rounded-2xl`} />
+                          <div className="mt-3 flex items-center justify-center gap-1.5 max-w-full">
+                            <span className="truncate font-bold text-white text-base">{t.channel.displayName}</span>
+                            <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
+                            {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
+                          </div>
+                          <div className={`mt-2 font-extrabold tabular-nums text-white ${first ? "text-4xl" : "text-3xl"}`}>{t.score.toFixed(1)}<span className="ml-1 text-xs font-semibold text-slate-500">tšk.</span></div>
+                          <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div className={`h-full rounded-full ${tone[i].bar}`} style={{ width: `${Math.min(100, (t.score / top) * 100)}%` }} /></div>
+                          <div className="mt-3 flex w-full items-center justify-center gap-4 text-[11px] text-slate-400">
+                            <span><b className="text-slate-200 tabular-nums">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b> vid. žiūr.</span>
+                            <span className={t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`} <span className="text-slate-500 font-normal">7 d.</span></span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             <div className="bg-slate-900/80 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
               <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-3.5 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 <div className="col-span-1">Vieta</div><div className="col-span-3">Kūrėjas</div><div className="col-span-2 text-right">{boardTab === "rising" ? "Buvo (vid.)" : "Valandos (30 d.)"}</div><div className="col-span-2 text-right">Vid. Žiūrovai</div><div className="col-span-2 text-right">Augimas (7 d.)</div><div className="col-span-2 text-right">{boardTab === "rising" ? "Valandos (7 d.)" : "Taškai"}</div>
@@ -572,6 +634,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
                   : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
                   : board.data.items.map((t, idx) => {
+                    if (podiumOn && idx < 3) return null;
+                    const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
                     const p = t.channel.platform;
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
                     const row = "flex flex-col items-center text-center text-xs sm:block sm:text-right";
@@ -589,7 +653,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         <div className="col-span-1"><span className={`w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-bold ${rk}`}>{pos}</span>{boardTab === "all" && <Move rank={t.rank} prev={t.prevRank} isNew={t.isNew} />}</div>
                         <div className="col-span-5 sm:col-span-3 flex items-center gap-3 min-w-0">
                           <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className="w-10 h-10 rounded-lg text-sm" />
-                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span><span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
+                          <div><div className="flex items-center gap-2"><span className="font-semibold text-white text-sm">{t.channel.displayName}</span>{lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}<span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>{alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}</div><span className="text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</span></div>
                         </div>
                         <div className={`max-sm:hidden col-span-2 ${row} text-slate-300`}>{boardTab === "rising" ? (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Buvo (vid.)</span><b className="font-semibold">{t.prevAvgViewers ? fmt(t.prevAvgViewers) : "–"}</b></>) : (<><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Valandos</span><b className="font-semibold">{t.hours ? t.hours.toFixed(1) : "–"}</b></>)}</div>
                         <div className={`col-span-2 ${row} text-slate-300`}><span className="sm:hidden text-[10px] uppercase tracking-wide text-slate-500 mb-0.5">Vid. žiūrovai</span><b className="font-semibold">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b></div>
