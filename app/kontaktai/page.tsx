@@ -6,6 +6,7 @@ import MyMessages from "./MyMessages";
 export const metadata: Metadata = {
   title: "Kontaktai – Streameriai.Lt",
   description: "Parašykite Streameriai.Lt administratoriui: kanalo pridėjimas, pašalinimas, VIP ar klaidos pranešimas.",
+  robots: { index: false, follow: true }, // kad paieškoje pirmas rodytųsi pagrindinis puslapis
 };
 export const dynamic = "force-dynamic";
 

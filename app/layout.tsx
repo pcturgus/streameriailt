@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const title = "Streameriai.Lt – Lietuvos turinio kūrėjų platforma";
-const description = "Gyvos Twitch, Kick ir YouTube transliacijos, TOP kanalai ir geriausi klipai iš Lietuvos.";
+const title = "Streameriai.Lt – Lietuvos streameriai: gyvos transliacijos, klipai ir reitingas";
+const description = "Kas dabar transliuoja Lietuvoje? Gyvos Twitch, Kick ir YouTube transliacijos, populiariausi savaitės klipai ir TOP lietuvių streamerių reitingas.";
 
 const SITE_URL = "https://streameriai.lt";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title,
+  title: { default: title, template: "%s" },
   description,
   alternates: { canonical: "/" },
   openGraph: { title, description, url: "/", locale: "lt_LT", type: "website", siteName: "Streameriai.Lt" },
@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#0B0F17" };
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", name: "Streameriai.Lt", url: SITE_URL, inLanguage: "lt", description },
+    { "@type": "WebSite", name: "Streameriai.Lt", alternateName: ["Streameriai", "streameriai.lt"], url: SITE_URL, inLanguage: "lt", description },
     { "@type": "Organization", name: "Streameriai.Lt", url: SITE_URL, logo: `${SITE_URL}/logo.png` },
   ],
 };
