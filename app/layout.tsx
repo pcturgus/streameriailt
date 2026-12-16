@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuroraBg, ScrollProgress } from "@/components/ui/aurora";
 import { Snow } from "@/components/ui/snow";
+import { Analytics } from "@vercel/analytics/next";
 
 const title = "Streameriai.Lt – Lietuvos streameriai: gyvos transliacijos, klipai ir reitingas";
 const description = "Kas dabar transliuoja Lietuvoje? Gyvos Twitch, Kick ir YouTube transliacijos, populiariausi savaitės klipai ir TOP lietuvių streamerių reitingas.";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Snow />
         <ScrollProgress />
         {children}
+        <Analytics />
       </body>
     </html>
   );
