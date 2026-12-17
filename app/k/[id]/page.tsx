@@ -5,9 +5,10 @@ import { getChannelPage, getLive } from "@/lib/publicData";
 import { BadgeGrid } from "@/components/BadgeSticker";
 import { Crown } from "lucide-react";
 import ScheduleView from "@/components/ScheduleView";
+import ViewersChart from "@/components/ViewersChart";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 import { Reveal } from "@/components/ui/reveal";
-import { GrowBar, MotionRoot, PressLink, Stagger, StaggerItem, StaggerLink } from "@/components/ui/motion";
+import { MotionRoot, PressLink, Stagger, StaggerItem, StaggerLink } from "@/components/ui/motion";
 
 export const revalidate = 60; // puslapis keshuojamas minutei
 
@@ -130,18 +131,7 @@ export default async function ChannelPage({ params }: Props) {
         <section className="mt-8">
           <Reveal><h2 className="text-lg font-semibold text-white mb-3">Žiūrovai per 30 dienų</h2></Reveal>
           <div className={`${card} pt-6`}>
-            <div className="flex items-end gap-1 h-28">
-              {bars.map((b, i) => (
-                <GrowBar
-                  key={i}
-                  delay={i * 0.015}
-                  title={`${b.label}: ${b.v ? fmt(b.v) : "netransliavo"}`}
-                  className={`flex-1 rounded-t-[3px] ${b.v ? "bg-gradient-to-t from-indigo-600/70 to-violet-400/90 shadow-[0_0_12px_rgba(139,92,246,0.35)]" : "bg-white/[0.06]"}`}
-                  height={`${b.v ? Math.max(6, (b.v / max) * 100) : 4}%`}
-                />
-              ))}
-            </div>
-            <div className="flex justify-between text-[10px] text-slate-500 mt-2"><span>{bars[0].label}</span><span>{bars[29].label}</span></div>
+            <ViewersChart bars={bars} max={max} />
           </div>
         </section>
 
