@@ -12,7 +12,7 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
   // shadcn/ui dialogas (Radix): pats užrakina slinkimą, tvarko Escape ir fokusą
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg p-0 !border-amber-400/30 shadow-[0_0_60px_rgba(251,191,36,0.14),0_30px_80px_-20px_rgba(0,0,0,0.85)]">
+      <DialogContent className="max-w-lg md:max-w-4xl p-0 !border-amber-400/30 shadow-[0_0_60px_rgba(251,191,36,0.14),0_30px_80px_-20px_rgba(0,0,0,0.85)]">
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-amber-500/15 blur-[80px]" />
         <div className="relative p-4 sm:p-5">
           <div className="vm-crown flex h-12 w-12 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 text-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.2)]">
@@ -21,6 +21,8 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
           <DialogTitle className="mt-3 text-xl font-extrabold">Tapkite VIP rėmėju</DialogTitle>
           <DialogDescription className="text-sm">Jūsų kanalas matomas pirmame ekrane kiekvienam svetainės lankytojui.</DialogDescription>
 
+          <div className="md:mt-1 md:grid md:grid-cols-[1.45fr_1fr] md:items-start md:gap-6">
+          <div>
           <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-amber-300">Ką gaunate</h3>
           <motion.ul className="mt-2 space-y-2" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.12 } } }}>
             <motion.li variants={{ hidden: { opacity: 0, x: -14 }, show: { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.2, 0.8, 0.2, 1] } } }} className="glass-card flex gap-3 rounded-xl p-2.5">
@@ -63,7 +65,9 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
               </div>
             </motion.li>
           </motion.ul>
+          </div>
 
+          <div>
           <div className="vm-price relative mt-4 flex items-end justify-between gap-3 overflow-hidden rounded-xl border border-amber-400/25 bg-gradient-to-br from-amber-500/10 to-orange-500/5 p-4">
             <span aria-hidden="true" className="vm-shine pointer-events-none absolute inset-y-0 left-0 w-1/3" />
             <div>
@@ -80,13 +84,15 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
             <li><span className="mr-2 font-bold text-amber-300">3.</span>Sutarus aktyvuojame jūsų VIP vietą.</li>
           </ol>
 
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2">
             <a href="/kontaktai?tema=vip" className="vm-cta relative overflow-hidden inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-bold text-black transition-all hover:brightness-110">
               <span aria-hidden="true" className="vm-shine vm-shine-fast pointer-events-none absolute inset-y-0 left-0 w-1/3" /><MessageSquare className="relative h-4 w-4" /><span className="relative">Parašyti administratoriui</span>
             </a>
             <a href={discordUrl} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10">
               <DiscordIcon className="mr-2 h-4 w-4" />Discord
             </a>
+          </div>
+          </div>
           </div>
           <p className="mt-3 text-center text-[11px] text-slate-500">Rašyti per svetainę gali prisijungę vartotojai. Atsakymą matysite puslapyje Kontaktai.</p>
         </div>
