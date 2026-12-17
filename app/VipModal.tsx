@@ -6,7 +6,7 @@ import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/
 import { DAYS_SHORT } from "@/lib/vipSchedule";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-export const VIP_PRICE_EUR = 30; // mėnesio kaina; keisti čia
+export const VIP_PRICE_EUR = 15; // mėnesio kaina; keisti čia
 
 export default function VipModal({ open, onClose, discordUrl }: { open: boolean; onClose: () => void; discordUrl: string }) {
   // shadcn/ui dialogas (Radix): pats užrakina slinkimą, tvarko Escape ir fokusą
