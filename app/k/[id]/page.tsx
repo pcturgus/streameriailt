@@ -72,12 +72,12 @@ export default async function ChannelPage({ params }: Props) {
             <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500/40 to-violet-700/30 border border-white/15 flex items-center justify-center text-3xl font-bold text-white">{ch.displayName[0]}</div>
           )}
           <div className="min-w-0 flex-1">
-            <h1 className="text-3xl font-extrabold text-white truncate">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white truncate">
               {ch.displayName} {vip && <span className="vip-chip align-middle ml-1 !text-[11px] !px-2 !py-1" title="VIP rėmėjas"><Crown className="w-3.5 h-3.5" />VIP</span>} {ch.verified && <span className="text-indigo-400 text-xl align-middle" title="Patvirtintas kanalas">✓</span>}
             </h1>
             <p className={`text-sm mt-1 ${pl.text}`}>{pl.label}{ch.followers ? ` · ${fmt(ch.followers)} sekėjų` : ""}</p>
           </div>
-          <PressLink href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 text-white text-sm font-semibold shadow-[0_10px_28px_-10px_rgba(99,102,241,0.8),inset_0_1px_0_rgba(255,255,255,0.25)]">
+          <PressLink href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 max-sm:w-full inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 text-white text-sm font-semibold shadow-[0_10px_28px_-10px_rgba(99,102,241,0.8),inset_0_1px_0_rgba(255,255,255,0.25)]">
             Atidaryti {pl.label}
           </PressLink>
         </Reveal>

@@ -334,11 +334,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           </nav>
           <div className="flex items-center gap-3">
             {me.data?.user ? (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 sm:gap-2.5">
                 <Avatar name={me.data.user.displayName} src={me.data.user.avatarUrl} className="w-8 h-8 rounded-full text-xs" />
                 <span className="hidden sm:block text-xs font-semibold text-slate-200 max-w-[8rem] truncate">{me.data.user.displayName}</span>
-                {(me.data.unseenReplies ?? 0) > 0 && <a href="/kontaktai" className="text-xs font-semibold text-emerald-200 hover:text-emerald-100 border border-emerald-500/40 bg-emerald-500/10 rounded-md px-2 py-1 whitespace-nowrap">Atsakymas ({me.data.unseenReplies})</a>}
-                {me.data.hasVip && <a href="/vip" className="text-xs font-semibold text-amber-200 hover:text-amber-100 border border-amber-500/40 bg-amber-500/10 rounded-md px-2 py-1 whitespace-nowrap">VIP kortelė</a>}
+                {(me.data.unseenReplies ?? 0) > 0 && <a href="/kontaktai" className="text-xs font-semibold text-emerald-200 hover:text-emerald-100 border border-emerald-500/40 bg-emerald-500/10 rounded-md px-1.5 sm:px-2 py-1 whitespace-nowrap">Atsakymas ({me.data.unseenReplies})</a>}
+                {me.data.hasVip && <a href="/vip" className="text-xs font-semibold text-amber-200 hover:text-amber-100 border border-amber-500/40 bg-amber-500/10 rounded-md px-1.5 sm:px-2 py-1 whitespace-nowrap">VIP<span className="hidden sm:inline"> kortelė</span></a>}
                 {me.data.user.isAdmin && <a href="/admin" className="max-sm:hidden text-xs font-semibold text-indigo-300 hover:text-indigo-200 border border-indigo-500/40 rounded-md px-2 py-1">Admin</a>}
                 <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.reload(); }} className="text-xs text-slate-400 hover:text-white transition-colors">Atsijungti</button>
               </div>
@@ -394,7 +394,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-full sm:w-auto">
                 <Search className="w-3.5 h-3.5 absolute z-10 pointer-events-none left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="glass-input h-9 pl-9 pr-4 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none transition-colors w-full sm:w-60" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="glass-input h-9 pl-9 pr-4 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none transition-colors w-full sm:w-60" />
               </div>
               <Select value={game || ALL} onValueChange={(v) => setGame(v === ALL ? "" : v)}>
                 <SelectTrigger aria-label="Kategorija" className="w-full sm:w-auto sm:min-w-[9rem] sm:max-w-[16rem]"><SelectValue /></SelectTrigger>
@@ -505,7 +505,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               </Select>
               <div className="relative flex-1 min-w-40 max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-500 absolute z-10 pointer-events-none left-3 top-1/2 -translate-y-1/2" />
-                <input value={cQ} onChange={(e) => setCQ(e.target.value)} placeholder="Streameris ar pavadinimas" aria-label="Paieška klipuose" className="glass-input h-9 w-full rounded-lg pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:outline-none" />
+                <input value={cQ} onChange={(e) => setCQ(e.target.value)} placeholder="Streameris ar pavadinimas" aria-label="Paieška klipuose" className="glass-input h-9 w-full rounded-lg pl-8 pr-3 text-xs text-white placeholder:text-slate-400 focus:outline-none" />
               </div>
               <Select value={cSort} onValueChange={(v) => setCSort(v as "views" | "new")}>
                 <SelectTrigger aria-label="Rikiavimas" className="min-w-[8.5rem]"><SelectValue /></SelectTrigger>
@@ -580,19 +580,19 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               <Reveal>
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-md mb-2"><Trophy className="w-3.5 h-3.5" />Oficialus Reitingas</div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">TOP Streameriai Lietuvoje</h2>
-                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : "Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą. Tai ilgalaikis reitingas, o ne dabartiniai žiūrovai – šiuo metu transliuojantys pažymėti raudonu „GYVAI“."}</p>
+                <p className="text-xs text-slate-400 mt-1">{boardTab === "rising" ? "Kanalai, kurių vidutinis žiūrovų skaičius per pastarąsias 7 dienas labiausiai išaugo, palyginti su ankstesnėmis 7 dienomis." : boardTab === "new" ? "Nauji kūrėjai, prisijungę per pastarąsias 3 savaites. Vertinami pagal tas pačias taisykles, bet greičiau patenka į sąrašą." : <>Pastarųjų 30 dienų reitingas pagal žiūrovų skaičių, žiūrėtas valandas ir transliacijų nuoseklumą. <span className="max-sm:hidden">Tas pats kūrėjas keliose platformose skaičiuojamas kaip vienas. Atnaujinamas kas valandą. Tai ilgalaikis reitingas, o ne dabartiniai žiūrovai – šiuo metu transliuojantys pažymėti raudonu „GYVAI“.</span></>}</p>
               </Reveal>
               <div className="text-xs text-slate-500 font-medium">Duomenys sinchronizuojami per oficialias API sąsajas</div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <Tabs value={boardTab} group="board" onValueChange={(v) => { setBoardTab(v as typeof boardTab); setBoardPage(1); }}>
-              <TabsList aria-label="Reitingo skiltis">
+              <TabsList aria-label="Reitingo skiltis" className="w-full sm:w-auto">
                 {([["all", "Visi"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
-                  <TabsTrigger key={k} value={k} className="whitespace-nowrap">
+                  <TabsTrigger key={k} value={k} className="whitespace-nowrap max-sm:flex-1 max-sm:px-2 max-sm:text-[11px] max-sm:gap-1">
                     {k === "TWITCH" || k === "KICK" || k === "YOUTUBE" ? (
-                      <span className={PLAT[k].text}><Brand p={k} className="w-3.5 h-3.5" /></span>
+                      <span className={`${PLAT[k].text} max-sm:hidden`}><Brand p={k} className="w-3.5 h-3.5" /></span>
                     ) : k === "rising" ? (
-                      <span className="rise-icon text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /></span>
+                      <span className="rise-icon text-emerald-400 max-sm:hidden"><TrendingUp className="w-3.5 h-3.5" /></span>
                     ) : null}
                     {l}
                   </TabsTrigger>
