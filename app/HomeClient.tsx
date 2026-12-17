@@ -397,17 +397,17 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti pagal vardą ar žaidimą..." className="glass-input h-9 pl-9 pr-4 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none transition-colors w-full sm:w-60" />
               </div>
               <Select value={game || ALL} onValueChange={(v) => setGame(v === ALL ? "" : v)}>
-                <SelectTrigger aria-label="Kategorija" className="w-full sm:w-auto sm:min-w-[9rem] max-w-[16rem]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Kategorija" className="w-full sm:w-auto sm:min-w-[9rem] sm:max-w-[16rem]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>Visos kategorijos</SelectItem>
                   {game && !gameCounts.some((g) => g.name === game) && <SelectItem value={game}>{game}</SelectItem>}
                   {gameCounts.map((g) => <SelectItem key={g.name} value={g.name}>{g.name} ({g.viewers.toLocaleString("lt-LT")} žiūr.)</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Tabs value={plat} group="live-plat" onValueChange={(v) => setPlat(v as typeof plat)}>
-                <TabsList aria-label="Platforma">
+              <Tabs value={plat} group="live-plat" className="w-full sm:w-auto" onValueChange={(v) => setPlat(v as typeof plat)}>
+                <TabsList aria-label="Platforma" className="w-full sm:w-auto">
                   {(["all", "TWITCH", "KICK", "YOUTUBE"] as const).map((k) => (
-                    <TabsTrigger key={k} value={k} activeClassName={k === "all" ? "bg-indigo-600" : PLAT[k].pill} className={plat === k && k === "KICK" ? "!text-black" : undefined}>
+                    <TabsTrigger key={k} value={k} activeClassName={k === "all" ? "bg-indigo-600" : PLAT[k].pill} className={`max-sm:flex-1 ${plat === k && k === "KICK" ? "!text-black" : ""}`}>
                       {k !== "all" && <Brand p={k} className="w-3.5 h-3.5" />}{k === "all" ? "Visi" : PLAT[k].label}
                     </TabsTrigger>
                   ))}
@@ -616,7 +616,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 { m: "#ff8c4d", text: "text-[#ff8c4d]" },
               ];
               return (
-                <div className="grid grid-cols-1 sm:grid-cols-3 sm:[grid-template-columns:1fr_1.1fr_1fr] gap-3.5 mb-3.5 sm:items-end">
+                <div className="grid grid-cols-3 [grid-template-columns:1fr_1.12fr_1fr] gap-2 sm:gap-3.5 mb-3.5 items-end">
                   {order.map((i) => {
                     const t = its[i];
                     const p = t.channel.platform;
@@ -629,25 +629,25 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         initial={{ opacity: 0, y: 120, scale: 0.7 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: "-60px" }}
                         transition={{ type: "spring", stiffness: 110, damping: 13, delay: first ? 0.45 : i === 1 ? 0.15 : 0.3 }}
                         whileHover={{ y: -6, scale: 1.02 }}
-                        className={`glass-podium spot-card${first ? " podium-first" : ""} relative min-w-0 overflow-hidden rounded-xl border flex flex-col items-center gap-1.5 text-center px-4 ${first ? "pt-6 pb-5 sm:order-2" : `pt-[18px] pb-3.5 ${i === 1 ? "sm:order-1" : "sm:order-3"}`}`}
+                        className={`glass-podium spot-card${first ? " podium-first" : ""} relative min-w-0 overflow-hidden rounded-xl border flex flex-col items-center gap-1.5 text-center px-2 sm:px-4 ${first ? "pt-8 pb-3 sm:pt-6 sm:pb-5 order-2" : `pt-7 pb-3 sm:pt-[18px] sm:pb-3.5 ${i === 1 ? "order-1" : "order-3"}`}`}
                         style={{ borderColor: `color-mix(in srgb, ${m} 38%, transparent)`, backgroundImage: `radial-gradient(90% 75% at 50% 0, color-mix(in srgb, ${m} 26%, transparent), transparent)` }}>
                         {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1]" />}
-                        <span aria-hidden="true" className="absolute left-3.5 top-2 text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
+                        <span aria-hidden="true" className="absolute left-2 sm:left-3.5 top-1 sm:top-2 text-3xl sm:text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
                         {lv && (
-                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-3 top-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
-                            <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span>GYVAI
+                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-1.5 top-1.5 sm:right-3 sm:top-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
+                            <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span><span className="hidden sm:inline">GYVAI</span>
                           </a>
                         )}
                         <div className="rounded-full" style={{ boxShadow: `0 0 0 3px #0b1020, 0 0 0 5px ${m}, 0 0 30px color-mix(in srgb, ${m} 55%, transparent)` }}>
-                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className={`${first ? "w-[68px] h-[68px] text-xl" : "w-[54px] h-[54px] text-lg"} rounded-full`} />
+                          <Avatar name={t.channel.displayName} src={t.channel.avatarUrl} className={`${first ? "w-[54px] h-[54px] sm:w-[68px] sm:h-[68px] text-lg sm:text-xl" : "w-11 h-11 sm:w-[54px] sm:h-[54px] text-base sm:text-lg"} rounded-full`} />
                         </div>
-                        <div className="mt-1.5 flex max-w-full items-center justify-center gap-1.5">
-                          <span className="truncate font-bold text-[15px] text-white tracking-tight">{t.channel.displayName}</span>
+                        <div className="mt-1.5 flex max-w-full items-center justify-center gap-1 sm:gap-1.5">
+                          <span className="truncate font-bold text-[12px] sm:text-[15px] text-white tracking-tight">{t.channel.displayName}</span>
                           <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
-                          {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
+                          {alts.map((a) => <span key={a} className={`${PLAT[a].text} hidden sm:inline`}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
                         </div>
-                        <div className={`font-extrabold leading-none tracking-tight tabular-nums ${first ? "text-[28px]" : "text-[22px]"}`} style={{ color: m }}>{t.score.toFixed(1)}<span className="ml-1.5 text-xs font-medium tracking-normal text-slate-400">taškai</span></div>
-                        <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-slate-300">
+                        <div className={`font-extrabold leading-none tracking-tight tabular-nums ${first ? "text-[24px] sm:text-[28px]" : "text-[19px] sm:text-[22px]"}`} style={{ color: m }}>{t.score.toFixed(1)}<span className="ml-1.5 hidden sm:inline text-xs font-medium tracking-normal text-slate-400">taškai</span></div>
+                        <div className="hidden sm:flex flex-wrap justify-center gap-x-3 gap-y-0.5 text-xs text-slate-300">
                           <span><b className="tabular-nums">{t.avgViewers ? fmt(t.avgViewers) : "–"}</b> vid. žiūr.</span>
                           <span className={t.growthPct === null ? "text-slate-500" : t.growthPct >= 0 ? "text-emerald-400 font-semibold" : "text-red-400 font-semibold"}>{t.growthPct === null ? "–" : `${t.growthPct >= 0 ? "+" : ""}${t.growthPct.toFixed(1)}%`} <span className="font-normal text-slate-500">7 d.</span></span>
                         </div>
