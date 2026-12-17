@@ -585,7 +585,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               <div className="text-xs text-slate-500 font-medium">Duomenys sinchronizuojami per oficialias API sąsajas</div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <Tabs value={boardTab} group="board" onValueChange={(v) => { setBoardTab(v as typeof boardTab); setBoardPage(1); }}>
+              <Tabs value={boardTab} group="board" className="max-sm:w-full" onValueChange={(v) => { setBoardTab(v as typeof boardTab); setBoardPage(1); }}>
               <TabsList aria-label="Reitingo skiltis" className="w-full sm:w-auto">
                 {([["all", "Visi"], ["TWITCH", "Twitch"], ["KICK", "Kick"], ["YOUTUBE", "YouTube"], ["rising", "Kylančios"]] as const).map(([k, l]) => (
                   <TabsTrigger key={k} value={k} className="whitespace-nowrap max-sm:flex-1 max-sm:px-2 max-sm:text-[11px] max-sm:gap-1">
