@@ -174,17 +174,6 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
     if (acc === "og") A(3, dy + 7);
     x += 6;
   }
-  // blizgesio juosta
-  const period = 16;
-  const ph = ((t + (st.seed % 1000) * 0.016) % period) / period;
-  const sx = Math.floor(-8 + (ph / 0.6) * (W + 12));
-  if (ph < 0.6) {
-    for (let y = 1; y < H - 1; y++) {
-      const xx = sx + Math.floor((H - y) * 0.9);
-      cx.fillStyle = "rgba(255,255,255,.38)"; cx.fillRect(xx, y, 2, 1);
-      cx.fillStyle = "rgba(255,255,255,.18)"; cx.fillRect(xx + 2, y, 2, 1);
-    }
-  }
   // kibirkštys (retesni – daugiau)
   const leg = d.rarity === "legend", epic = d.rarity === "epic";
   if (rnd(st) < (leg ? 0.04 : epic ? 0.025 : 0.015) && st.sp.length < (leg ? 5 : 3)) {
