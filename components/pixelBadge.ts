@@ -175,10 +175,10 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
     x += 6;
   }
   // blizgesio juosta
-  const period = 7;
-  const ph = ((t + (st.seed % 1000) * 0.007) % period) / period;
-  const sx = Math.floor(-8 + ph * 1.6 * (W + 8));
-  if (ph < 0.62) {
+  const period = 16;
+  const ph = ((t + (st.seed % 1000) * 0.016) % period) / period;
+  const sx = Math.floor(-8 + (ph / 0.6) * (W + 12));
+  if (ph < 0.6) {
     for (let y = 1; y < H - 1; y++) {
       const xx = sx + Math.floor((H - y) * 0.9);
       cx.fillStyle = "rgba(255,255,255,.38)"; cx.fillRect(xx, y, 2, 1);
