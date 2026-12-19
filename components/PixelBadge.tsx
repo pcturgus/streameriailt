@@ -18,7 +18,7 @@ function tick() {
     if (cx) drawPixelBadge(cx, it.code, t, it.st);
   });
 }
-function start() { if (timer === null) timer = window.setInterval(tick, 50); }
+function start() { if (timer === null) timer = window.setInterval(tick, 80); }
 function stop() { if (timer !== null && items.size === 0) { window.clearInterval(timer); timer = null; } }
 
 export function PixelBadge({ code, scale = 2, name }: { code: string; scale?: number; name?: string }) {

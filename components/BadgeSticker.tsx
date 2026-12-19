@@ -6,7 +6,7 @@ import { BADGES, BADGE_ORDER, RARITY_LABEL, durationText, pickInfos, scopeText, 
 import { PixelBadge } from "@/components/PixelBadge";
 
 // Ženkliukai piešiami pikseliais (žr. PixelBadge.tsx). w – tik dydžio užuomina: didesnis w = didesnis ženkliukas
-const scaleFor = (w: number) => (w >= 100 ? 2 : w >= 54 ? 1.75 : 1.5);
+const scaleFor = (w: number) => (w >= 100 ? 2 : w >= 54 ? 1.25 : 1);
 
 export function BadgeSticker({ code, w = 80 }: { code: string; w?: number }) {
   const def = BADGES[code];

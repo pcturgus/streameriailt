@@ -124,7 +124,7 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
   let main = base[0], dark = base[1], light = base[2];
   let ic: Cols = IC[d.pal] ?? IC.gold;
   if (d.pal === "rainbow") {
-    const h = (t * 40) % 360;
+    const h = (t * 10) % 360;
     main = hsl(h, 70, 50); dark = hsl(h, 65, 24); light = hsl(h, 85, 70);
     ic = { a: "#ffffff", b: dark, c: "#ffffff" };
   }
@@ -139,8 +139,8 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
   cx.fillStyle = shade(dark, 0.7); cx.fillRect(ICW - 1, 1, 1, H - 2);
   cx.fillStyle = light; cx.fillRect(2, 1, ICW - 3, 1);
   // ikona
-  const by = d.fx === "bob" && Math.floor(t * 2.2) % 2 !== 0 ? -1 : 0;
-  const flick = Math.floor(t * 6) % 2 === 0;
+  const by = d.fx === "bob" && Math.floor(t * 0.7) % 2 !== 0 ? -1 : 0;
+  const flick = Math.floor(t * 1.1) % 2 === 0;
   const bm = ICON[d.icon] ?? ICON.crown;
   for (let y = 0; y < 8; y++) {
     const row = bm[y] ?? "";
@@ -150,14 +150,14 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
       let col = ch === "w" ? "#fff" : ch === "b" ? ic.b : ch === "c" ? ic.c : ic.a;
       if (d.fx === "flicker" && ch === "c" && flick) col = "#ffffff";
       if (d.fx === "flicker" && d.icon === "flame" && ch === "a" && flick) col = "#ffd27a";
-      if (d.fx === "pulse" && ch === "a" && Math.floor(t * 3) % 2 === 0) col = "#ff93a3";
+      if (d.fx === "pulse" && ch === "a" && Math.floor(t * 0.9) % 2 === 0) col = "#ff93a3";
       const yy = 3 + y + by;
       if (yy < 1 || yy > H - 2) continue;
       px(3 + x, yy, col);
     }
   }
   // tekstas
-  const pulse = d.fx === "pulse" && Math.floor(t * 3) % 2 === 0;
+  const pulse = d.fx === "pulse" && Math.floor(t * 0.9) % 2 === 0;
   const white = pulse ? "#fff4c2" : "#ffffff";
   let x = ICW + 2;
   const dy = 4;
@@ -175,8 +175,8 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
     x += 6;
   }
   // blizgesio juosta
-  const period = 3.2;
-  const ph = ((t + st.seed * 0.0001) % period) / period;
+  const period = 7;
+  const ph = ((t + (st.seed % 1000) * 0.007) % period) / period;
   const sx = Math.floor(-8 + ph * 1.6 * (W + 8));
   if (ph < 0.62) {
     for (let y = 1; y < H - 1; y++) {
@@ -187,13 +187,13 @@ export function drawPixelBadge(cx: CanvasRenderingContext2D, code: string, t: nu
   }
   // kibirkštys (retesni – daugiau)
   const leg = d.rarity === "legend", epic = d.rarity === "epic";
-  if (rnd(st) < (leg ? 0.12 : epic ? 0.08 : 0.05) && st.sp.length < (leg ? 7 : 4)) {
+  if (rnd(st) < (leg ? 0.04 : epic ? 0.025 : 0.015) && st.sp.length < (leg ? 5 : 3)) {
     st.sp.push({ x: 2 + Math.floor(rnd(st) * (W - 4)), y: 1 + Math.floor(rnd(st) * (H - 2)), l: 0 });
   }
   for (let i = st.sp.length - 1; i >= 0; i--) {
     const s = st.sp[i];
     if (!s) continue;
-    s.l += 1;
+    s.l += 0.25;
     if (s.l > 16) { st.sp.splice(i, 1); continue; }
     const al = s.l < 8 ? s.l / 8 : (16 - s.l) / 8;
     cx.fillStyle = `rgba(255,255,255,${(al * 0.95).toFixed(2)})`;
