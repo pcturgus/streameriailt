@@ -1,6 +1,7 @@
 import { reportRun } from "../lib/health";
 import { PrismaClient, Platform } from "@prisma/client";
 import { EXPIRE_DAYS } from "../lib/config";
+import { pushNotifications, type NotifyRow } from "../lib/notify";
 
 try {
   process.loadEnvFile();
@@ -32,7 +33,7 @@ async function expire() {
         NOT: { platformId: { startsWith: "seed-" } },
       },
       select: {
-        id: true, login: true,
+        id: true, login: true, ownerId: true,
         stats: {
           where: { OR: [{ avgViewers: { gt: 0 } }, { peakViewers: { gt: 0 } }] },
           orderBy: { date: "desc" }, take: 1, select: { date: true },
@@ -47,6 +48,17 @@ async function expire() {
       await prisma.liveStream.updateMany({ where: { channelId: { in: ids } }, data: { isLive: false, viewers: 0 } });
       console.log(`${platform}: pašalinta ${gone.length} (${gone.map((c) => c.login).join(", ")})`);
     }
+    // Įspėjimas savininkui likus ≤3 dienoms iki pašalinimo (vienas per „neaktyvumo laikotarpį“)
+    const warnFrom = day(-DAYS + 3);
+    const goneIds = new Set(gone.map((c) => c.id));
+    const warn: NotifyRow[] = [];
+    for (const c of channels) {
+      if (goneIds.has(c.id) || !c.ownerId) continue;
+      const last = c.stats[0]?.date;
+      if (last && last >= warnFrom) continue;
+      warn.push({ userId: c.ownerId, type: "warn", title: `Jei per kelias dienas nestreaminsi, kanalas bus pašalintas iš reitingo (po ${DAYS} d. be transliacijų)`, link: `/k/${c.id}`, key: `expire:${c.id}:${last ? last.toISOString().slice(0, 10) : "none"}` });
+    }
+    await pushNotifications(prisma, warn);
     total += gone.length;
   }
   console.log(`[${new Date().toLocaleTimeString("lt-LT")}] Galiojimo patikra baigta, pašalinta: ${total}`);

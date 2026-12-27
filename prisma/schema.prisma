@@ -32,6 +32,7 @@ model User {
   channels    Channel[]
   accounts    Account[]
   messages    ContactMessage[]
+  notifications Notification[]
 }
 
 // Kanalas konkrečioje platformoje
@@ -275,5 +276,21 @@ model ContactMessage {
   entries     ContactEntry[]
 
   @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+// Pranešimai paskyros meniu (ženkliukai, vietos pokytis, įspėjimai)
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // badge | rank | clip | warn
+  title     String
+  link      String?
+  key       String // tas pats įvykis vartotojui kuriamas tik kartą
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@unique([userId, key])
   @@index([userId, createdAt])
 }

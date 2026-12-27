@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { identity } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { isoWeekLabel } from "../lib/badges";
+import { notifyNewBadges } from "../lib/notify";
 
 try {
   process.loadEnvFile();
@@ -294,8 +295,10 @@ async function weekly(now: Date): Promise<string> {
 async function run() {
   try {
     const now = new Date();
+    const startedAt = new Date(Date.now() - 1000);
     const parts = [await live(now), await monthly(now), await weekly(now)];
-    const note = parts.join("; ");
+    const notified = await notifyNewBadges(prisma, startedAt);
+    const note = parts.join("; ") + (notified ? `; pranešimų: ${notified}` : "");
     console.log(`[${new Date().toLocaleTimeString("lt-LT")}] Ženkliukai: ${note}`);
     await reportRun(prisma, "badges", true, note);
   } catch (e) {

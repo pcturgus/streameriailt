@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Crown, LogOut, Medal, MessageCircle, Share2, Shield, TrendingUp, BadgeCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight, Crown, Film, LogOut, Medal, MessageCircle, Share2, Shield, TrendingUp } from "lucide-react";
+import PlatformIcon from "@/components/PlatformIcon";
 import BadgeRow from "@/components/BadgeSticker";
 import type { BadgeInfo } from "@/lib/badges";
 
@@ -9,12 +10,28 @@ export type MeChannel = { id: string; displayName: string; platform: string; ran
 export type MeData = {
   user: { id: string; displayName: string; avatarUrl: string | null; isAdmin?: boolean };
   unseenReplies?: number;
+  unreadNotifications?: number;
   hasVip?: boolean;
   channel?: MeChannel | null;
   badges?: BadgeInfo[];
 };
 
-const PL: Record<string, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" };
+type Note = { id: string; type: string; title: string; link: string | null; createdAt: string; read: boolean };
+const NOTE_ICON: Record<string, { cls: string; icon: ReactNode }> = {
+  badge: { cls: "bg-amber-400/15 text-amber-300", icon: <Medal className="w-4 h-4" /> },
+  rank: { cls: "bg-emerald-400/15 text-emerald-300", icon: <TrendingUp className="w-4 h-4" /> },
+  clip: { cls: "bg-cyan-400/15 text-cyan-300", icon: <Film className="w-4 h-4" /> },
+  warn: { cls: "bg-rose-400/15 text-rose-300", icon: <AlertTriangle className="w-4 h-4" /> },
+};
+function ago(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return "Ką tik";
+  if (m < 60) return `Prieš ${m} min.`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `Prieš ${h} val.`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "Vakar" : `Prieš ${d} d.`;
+}
 const hue = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 
 function Av({ name, src, size }: { name: string; src: string | null; size: number }) {
@@ -37,10 +54,27 @@ export default function AccountMenu({ me }: { me: MeData }) {
   const [open, setOpen] = useState(false);
   const [hov, setHov] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [unread, setUnread] = useState<number | null>(null);
+  const wasOpen = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const { user, channel } = me;
   const unseen = me.unseenReplies ?? 0;
+  const unreadNow = unread ?? me.unreadNotifications ?? 0;
+  const total = unreadNow + unseen;
   const badges = me.badges ?? [];
+
+  // atidarius – užkraunami pranešimai; uždarius – visi pažymimi perskaitytais
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      fetch("/api/notifications").then((r) => r.json()).then((d: { items: Note[]; unread: number }) => { setNotes(d.items ?? []); setUnread(d.unread ?? 0); }).catch(() => {});
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      if (unreadNow > 0) { setUnread(0); fetch("/api/notifications", { method: "POST" }).catch(() => {}); }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,10 +115,12 @@ export default function AccountMenu({ me }: { me: MeData }) {
 
   return (
     <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Paskyros meniu" className="relative flex items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
-        <span className="rounded-full p-[2px] bg-gradient-to-br from-indigo-400 to-violet-500"><span className="block rounded-full bg-[#0B0F17] p-[1px]"><Av name={user.displayName} src={user.avatarUrl} size={32} /></span></span>
-        <span className="hidden sm:block text-xs font-semibold text-slate-200 max-w-[8rem] truncate">{user.displayName}</span>
-        {unseen > 0 && <span className="absolute -top-1 -left-1 sm:left-6 min-w-[16px] h-4 px-1 rounded-full bg-emerald-400 text-[10px] font-bold text-emerald-950 flex items-center justify-center border-2 border-[#0B0F17]">{unseen}</span>}
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Paskyros meniu"
+        className={`relative inline-flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-indigo-400 ${total > 0 ? "border-emerald-400/45 bg-emerald-500/10 hover:bg-emerald-500/15" : "border-indigo-300/35 bg-indigo-500/10 hover:bg-indigo-500/20"}`}>
+        <span className="rounded-full p-[2px] bg-gradient-to-br from-indigo-400 to-violet-500"><span className="block rounded-full bg-[#0B0F17] p-[1px]"><Av name={user.displayName} src={user.avatarUrl} size={24} /></span></span>
+        <span className="hidden sm:block text-xs font-semibold text-slate-100 max-w-[8rem] truncate">{user.displayName}</span>
+        <ChevronDown className={`w-4 h-4 text-indigo-300 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        {total > 0 && <span className="absolute -top-2 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-400 text-[11px] font-bold text-emerald-950 flex items-center justify-center border-2 border-[#0B0F17]">{total > 99 ? "99+" : total}</span>}
       </button>
 
       <AnimatePresence>
@@ -103,7 +139,7 @@ export default function AccountMenu({ me }: { me: MeData }) {
                 <Av name={user.displayName} src={user.avatarUrl} size={46} />
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-white truncate">{user.displayName}</div>
-                  {channel && <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-400"><BadgeCheck className="w-3.5 h-3.5 text-emerald-300" />{PL[channel.platform] ?? channel.platform}</div>}
+                  {channel && <div className="mt-1"><PlatformIcon platform={channel.platform} size={20} /></div>}
                 </div>
                 {channel?.rank != null && (
                   <div className="ml-auto shrink-0 text-center rounded-xl bg-black/25 px-2.5 py-1.5">
@@ -123,7 +159,38 @@ export default function AccountMenu({ me }: { me: MeData }) {
               )}
             </div>
 
-            <div className="mt-1.5" onMouseLeave={() => setHov(null)}>
+            {notes.length > 0 && (
+              <div className="mt-1.5">
+                <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 text-[11px] text-slate-400">
+                  <span>{notes.some((n) => !n.read) ? `Nauja · ${notes.filter((n) => !n.read).length}` : "Pranešimai"}</span>
+                  {notes.length > 3 && <span>Slinkite pelės ratuku</span>}
+                </div>
+                <div className="max-h-[216px] overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin] [scrollbar-color:rgba(165,180,252,0.3)_transparent]">
+                  {notes.map((n, i) => {
+                    const ic = NOTE_ICON[n.type] ?? NOTE_ICON.badge;
+                    const body = (
+                      <>
+                        <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] ${ic.cls}`}>{ic.icon}</span>
+                        <span className="min-w-0 pr-3">
+                          <span className="block text-[12.5px] leading-snug text-slate-100">{n.title}</span>
+                          <span className="mt-0.5 block text-[11px] text-slate-400">{ago(n.createdAt)}</span>
+                        </span>
+                        {!n.read && <span className="absolute right-2.5 top-3.5 h-[7px] w-[7px] rounded-full bg-indigo-400" />}
+                      </>
+                    );
+                    const cls = `relative flex gap-2.5 rounded-xl px-2.5 py-2 text-left ${n.read ? "" : "bg-indigo-500/10"} ${n.link ? "hover:bg-white/[0.07]" : ""}`;
+                    return n.link ? (
+                      <motion.a key={n.id} href={n.link} className={cls} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 + Math.min(i, 6) * 0.03, duration: 0.18 }}>{body}</motion.a>
+                    ) : (
+                      <motion.div key={n.id} className={cls} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 + Math.min(i, 6) * 0.03, duration: 0.18 }}>{body}</motion.div>
+                    );
+                  })}
+                </div>
+                <div className="my-1.5 mx-2 h-px bg-white/10" />
+              </div>
+            )}
+
+            <div className={notes.length > 0 ? "" : "mt-1.5"} onMouseLeave={() => setHov(null)}>
               {items.map((it, i) => {
                 const inner = (
                   <>

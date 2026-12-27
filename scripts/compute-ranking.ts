@@ -1,4 +1,5 @@
 import { reportRun } from "../lib/health";
+import { pushNotifications, type NotifyRow } from "../lib/notify";
 import { PrismaClient, Platform } from "@prisma/client";
 import { identity } from "../lib/identity";
 
@@ -253,6 +254,27 @@ async function compute() {
     prisma.rankingHistory.deleteMany({ where: { OR: [{ date: today }, { date: { lt: day(-HISTORY_KEEP_DAYS) } }] } }),
     prisma.rankingHistory.createMany({ data: ranked.map((r, i) => ({ date: today, channelId: r.primaryId, rank: i + 1 })) }),
   ]);
+
+  // Pranešimai savininkams: #1, patekimas į TOP 10 arba didelis šuolis (vienas pranešimas per savaitę)
+  try {
+    const owned = await prisma.channel.findMany({ where: { id: { in: ranked.map((r) => r.primaryId) }, ownerId: { not: null } }, select: { id: true, ownerId: true } });
+    const ownerOf = new Map(owned.map((c) => [c.id, c.ownerId as string]));
+    const week = Math.floor(Date.now() / (7 * 86_400_000));
+    const rows: NotifyRow[] = [];
+    ranked.forEach((r, i) => {
+      const userId = ownerOf.get(r.primaryId);
+      if (!userId) return;
+      const now = i + 1;
+      const prev = base?.get(r.primaryId) ?? null;
+      const link = `/k/${r.primaryId}`;
+      if (now === 1 && prev !== 1) rows.push({ userId, type: "rank", title: prev ? `Pakilai į #1 Lietuvos reitinge (buvo #${prev})` : "Esi #1 Lietuvos reitinge", link, key: `rank:${week}:top1` });
+      else if (now <= 10 && (prev === null || prev > 10)) rows.push({ userId, type: "rank", title: `Pakilai į TOP 10 (dabar #${now})`, link, key: `rank:${week}:top10` });
+      else if (prev !== null && prev - now >= 5) rows.push({ userId, type: "rank", title: `Pakilai ${prev - now} vietų: #${prev} → #${now}`, link, key: `rank:${week}:rise` });
+    });
+    await pushNotifications(prisma, rows);
+  } catch (e) {
+    console.error("Reitingo pranešimų klaida (nekenkia reitingui):", e);
+  }
 
   console.log(
     `[${new Date().toLocaleTimeString("lt-LT")}] Reitingas (${WINDOW_DAYS} d.): ${ranked.length} kūrėjų, naujokų: ${newcomers.length}, kylančių: ${rising.length}, palyginimas su praeita savaite: ${base ? "yra" : "dar nėra istorijos"}`

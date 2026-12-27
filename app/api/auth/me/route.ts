@@ -48,7 +48,9 @@ export async function GET() {
         }
       } catch { /* meniu veiks ir be šių duomenų */ }
     }
-    return NextResponse.json({ user, unseenReplies, hasVip, channel, badges });
+    let unreadNotifications = 0;
+    if (user) unreadNotifications = await prisma.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0);
+    return NextResponse.json({ user, unseenReplies, hasVip, channel, badges, unreadNotifications });
   } catch {
     return NextResponse.json({ user: null });
   }
