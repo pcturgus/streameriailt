@@ -26,7 +26,7 @@ async function avatarData(url: string | null): Promise<string | null> {
 }
 
 // Šriftas su lietuviškomis raidėmis (numatytasis jų neturi)
-const font = () => fetch(new URL("./DejaVuSans-Bold.ttf", import.meta.url)).then((r) => r.arrayBuffer());
+const font = () => fetch("https://streameriai.lt/fonts/DejaVuSans-Bold.ttf").then((r) => r.arrayBuffer());
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
