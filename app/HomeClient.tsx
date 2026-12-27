@@ -158,6 +158,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const [q, setQ] = useState("");
   const [modal, setModal] = useState<null | "login" | "connect" | "done">(null);
   const [clip, setClip] = useState<Clip | null>(null);
+  // nuoroda /?prisijungti=1 iš paskyros meniu atidaro kanalo prijungimo langą
+  useEffect(() => { if (new URLSearchParams(window.location.search).has("prisijungti")) setModal("login"); }, []);
   const [clipReady, setClipReady] = useState(false); // iframe įkeliamas tik pasibaigus išsiplėtimo animacijai
   useEffect(() => {
     setClipReady(false);

@@ -86,7 +86,6 @@ export default function AccountMenu({ me }: { me: MeData }) {
   const unreadNow = unread ?? me.unreadNotifications ?? 0;
   const total = unreadNow + unseen;
   const badges = demo ? DEMO_BADGES : me.badges ?? [];
-  const hasVip = demo || me.hasVip;
 
   // atidarius – užkraunami pranešimai; uždarius – visi pažymimi perskaitytais
   useEffect(() => {
@@ -112,11 +111,12 @@ export default function AccountMenu({ me }: { me: MeData }) {
   }, [open]);
 
   async function share() {
-    if (!channel || demo) return;
-    const url = `https://streameriai.lt/k/${channel.id}`;
-    const text = channel.rank ? `${channel.displayName} yra #${channel.rank} Lietuvos streamerių reitinge` : `${channel.displayName} – Streameriai.Lt`;
+    if (demo) return;
+    const url = channel ? `https://streameriai.lt/k/${channel.id}` : "https://streameriai.lt";
+    const title = channel ? `${channel.displayName} – Streameriai.Lt` : "Streameriai.Lt";
+    const text = channel ? (channel.rank ? `${channel.displayName} yra #${channel.rank} Lietuvos streamerių reitinge` : `${channel.displayName} – Streameriai.Lt`) : "Lietuvos streamerių reitingas, transliacijos ir klipai";
     try {
-      if (navigator.share) { await navigator.share({ title: `${channel.displayName} – Streameriai.Lt`, text, url }); return; }
+      if (navigator.share) { await navigator.share({ title, text, url }); return; }
     } catch { return; }
     try {
       await navigator.clipboard.writeText(url);
@@ -126,13 +126,12 @@ export default function AccountMenu({ me }: { me: MeData }) {
   }
 
   const items: Item[] = [];
-  if (channel) {
-    items.push({ key: "k", label: "Mano kanalas", icon: <TrendingUp className="w-[18px] h-[18px]" />, href: demo ? "/" : `/k/${channel.id}` });
-    items.push({ key: "z", label: "Mano ženkliukas", icon: <Medal className="w-[18px] h-[18px]" />, href: "/zenkliukai" });
-    items.push({ key: "s", label: copied ? "Nuoroda nukopijuota" : "Pasidalinti kanalu", icon: <Share2 className="w-[18px] h-[18px]" />, onClick: share });
-  }
+  // visos funkcijos visiems; be prijungto kanalo „Mano kanalas“ veda į kanalo prijungimą
+  items.push({ key: "k", label: channel ? "Mano kanalas" : "Prijungti kanalą", icon: <TrendingUp className="w-[18px] h-[18px]" />, href: channel ? (demo ? "/" : `/k/${channel.id}`) : "/?prisijungti=1" });
+  items.push({ key: "z", label: "Mano ženkliukas", icon: <Medal className="w-[18px] h-[18px]" />, href: "/zenkliukai" });
+  items.push({ key: "s", label: copied ? "Nuoroda nukopijuota" : channel ? "Pasidalinti kanalu" : "Pasidalinti svetaine", icon: <Share2 className="w-[18px] h-[18px]" />, onClick: share });
   items.push({ key: "m", label: "Žinutės", icon: <MessageCircle className="w-[18px] h-[18px]" />, href: "/kontaktai", count: unseen });
-  if (hasVip) items.push({ key: "v", label: "VIP kortelė", icon: <Crown className="w-[18px] h-[18px]" />, href: "/vip", tone: "vip" });
+  items.push({ key: "v", label: "VIP kortelė", icon: <Crown className="w-[18px] h-[18px]" />, href: "/vip", tone: "vip" });
   if (user.isAdmin) items.push({ key: "a", label: "Admin", icon: <Shield className="w-[18px] h-[18px]" />, href: "/admin", tone: "admin" });
 
   const tone = (t?: Item["tone"]) => (t === "vip" ? "text-amber-300" : t === "admin" ? "text-violet-300" : t === "danger" ? "text-rose-400" : "text-indigo-300");
@@ -164,7 +163,7 @@ export default function AccountMenu({ me }: { me: MeData }) {
                 <Av name={user.displayName} src={user.avatarUrl} size={46} />
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-white truncate">{user.displayName}</div>
-                  {channel && <div className="mt-1"><PlatformIcon platform={channel.platform} size={20} /></div>}
+                  {channel ? <div className="mt-1"><PlatformIcon platform={channel.platform} size={20} /></div> : <a href="/?prisijungti=1" className="mt-1 inline-block text-xs text-indigo-300 hover:text-white">Prijungti savo kanalą ›</a>}
                 </div>
                 {channel?.rank != null && (
                   <div className="ml-auto shrink-0 text-center rounded-xl bg-black/25 px-2.5 py-1.5" title="Vieta tarp visų, kas transliavo per pastarąsias 30 dienų">
