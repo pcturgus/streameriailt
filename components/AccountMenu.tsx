@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ChevronDown, ChevronRight, Crown, Film, LogOut, Medal, MessageCircle, Share2, Shield, TrendingUp } from "lucide-react";
+import { AlertTriangle, ChevronDown, Crown, Film, LogOut, Medal, MessageCircle, Share2, Shield, TrendingUp } from "lucide-react";
 import PlatformIcon from "@/components/PlatformIcon";
 import BadgeRow from "@/components/BadgeSticker";
 import type { BadgeInfo } from "@/lib/badges";
@@ -175,10 +175,7 @@ export default function AccountMenu({ me }: { me: MeData }) {
               </div>
               {channel && badges.length > 0 && (
                 <div className="mt-3">
-                  <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Mano ženkliukai · {badges.length}</span>
-                    <a href={`/k/${channel.id}`} className="inline-flex items-center text-indigo-300 hover:text-white">Visi<ChevronRight className="w-3 h-3" /></a>
-                  </div>
+                  <div className="mb-2 text-[11px] text-slate-400">Mano ženkliukai · {badges.length}</div>
                   <BadgeRow items={badges} w={40} max={6} />
                 </div>
               )}
