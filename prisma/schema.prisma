@@ -117,6 +117,7 @@ model Ranking {
   isNew           Boolean @default(false)
   prevAvgViewers  Int?
   altPlatforms    String  @default("") // kitos platformos, kuriose tas pats kūrėjas transliuoja (kableliais)
+  qualified       Boolean @default(true) // atitinka pagrindinius reikalavimus (kitiems vieta suteikiama po jų, ženkliukų jie negauna)
 
   @@unique([channelId, period])
   @@index([period, rank])

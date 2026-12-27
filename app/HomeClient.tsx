@@ -712,6 +712,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <li><b className="text-indigo-300">Apimtis (25 %)</b> – žiūrovai × transliacijos valandos, t. y. kiek iš viso laiko žmonės praleido žiūrėdami.</li>
                 <li><b className="text-emerald-300">Nuoseklumas (30 %)</b> – kaip reguliariai ir kiek laiko transliuojama.</li>
                 <li><b className="text-slate-300">Pikas (5 %)</b> – didžiausias žiūrovų skaičius, bet ne daugiau nei 3 × vidurkio.</li>
+                <li><b className="text-slate-300">Kas patenka į reitingą</b> – visi, kas transliavo per pastarąsias 30 dienų (visose platformose kartu). Kas transliuoja reguliariai (bent 2 dienas ir 2 valandas), rikiuojami pirmi, o kas transliavo mažiau, gauna vietą po jų. „Iš N“ rodo visus aktyvius.</li>
                 <li>Tas pats kūrėjas keliose platformose sujungiamas į vieną vietą. Staigūs vienos dienos šuoliai (pvz. raidai) apriboti, kad neapverstų reitingo.</li>
                 <li><b className="text-amber-300">Ženkliukai</b> – apdovanojimai šalia vardo gyvose transliacijose: mėnesio TOP, žiūrovų etapai, transliacijų serijos ir kiti. Užveskite pelę, kad pamatytumėte, už ką jie skirti.</li>
               </ul>

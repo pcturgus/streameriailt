@@ -23,7 +23,7 @@ const PLAT: Record<string, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: 
 const FAQ: [string, string][] = [
   ["Kas yra Streameriai.Lt?", "Tai Lietuvos turinio kūrėjų katalogas: čia matote, kurie lietuviški Twitch, Kick ir YouTube kanalai transliuoja dabar, kokie klipai šią savaitę populiariausi ir kurie kanalai užima aukščiausias reitingo vietas."],
   ["Kaip sužinoti, kas dabar transliuoja Lietuvoje?", "Pagrindinio puslapio skiltyje „Tiesioginės transliacijos“ rodomi tik šiuo metu gyvi kanalai. Sąrašas atsinaujina automatiškai, o paspaudus transliaciją atsidaro pati platforma."],
-  ["Kaip skaičiuojamas streamerių reitingas?", "Reitingas remiasi pastarųjų 30 dienų žiūrovų skaičiumi, transliacijų valandomis ir žiūrovų augimu. Duomenys imami iš oficialių Twitch, Kick ir YouTube šaltinių."],
+  ["Kaip skaičiuojamas streamerių reitingas?", "Reitingas remiasi pastarųjų 30 dienų žiūrovų skaičiumi, transliacijų valandomis ir transliacijų nuoseklumu. Į jį automatiškai patenka visi, kas transliavo per pastarąsias 30 dienų, visose platformose kartu. Duomenys imami iš oficialių Twitch, Kick ir YouTube šaltinių."],
   ["Kaip pridėti savo kanalą?", "Prisijunkite su Twitch, Kick ar Google paskyra, ir jūsų kanalas bus pateiktas peržiūrai. Kilus klausimų, parašykite per puslapį Kontaktai."],
 ];
 

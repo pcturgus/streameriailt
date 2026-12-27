@@ -115,7 +115,7 @@ async function live(now: Date): Promise<string> {
   }
 
   const ranking = await prisma.ranking.findMany({
-    where: { period: "30d", channel: { status: "APPROVED" } },
+    where: { period: "30d", qualified: true, channel: { status: "APPROVED" } },
     select: { avgViewers: true, channel: { select: { id: true, login: true, displayName: true } } },
   });
 
@@ -205,7 +205,7 @@ async function monthly(now: Date): Promise<string> {
   if (await prisma.badgeRun.findUnique({ where: { period } })) return `mėnuo ${period} jau apdovanotas`;
 
   const top = await prisma.ranking.findMany({
-    where: { period: "30d", rank: { lte: 10 }, channel: { status: "APPROVED" } },
+    where: { period: "30d", qualified: true, rank: { lte: 10 }, channel: { status: "APPROVED" } },
     select: { rank: true, channel: { select: { id: true, login: true, displayName: true } } },
     orderBy: { rank: "asc" },
   });

@@ -18,8 +18,10 @@ const NEWCOMERS = "new"; // „Naujokų“ sąrašas
 const WINDOW_DAYS = 30;
 const NEW_DAYS = 21; // kūrėjas laikomas naujoku, jei į svetainę pridėtas per tiek dienų
 
-const MIN_DAYS = 2; // pagrindiniam reitingui: mažiausiai aktyvių dienų
-const MIN_HOURS = 2; // pagrindiniam reitingui: mažiausiai transliuotų valandų
+// Į reitingą patenka VISI, kas per 30 dienų transliavo. Kas atitinka šiuos reikalavimus, rikiuojamas pirmas,
+// o kas transliavo mažiau, gauna vietą po jų (qualified = false) ir ženkliukų už reitingą negauna.
+const MIN_DAYS = 2; // „pilnam“ reitingui: mažiausiai aktyvių dienų
+const MIN_HOURS = 2; // „pilnam“ reitingui: mažiausiai transliuotų valandų
 const NEW_MIN_DAYS = 1; // naujokams slenksčiai mažesni, kad greitai pasirodytų
 const NEW_MIN_HOURS = 1;
 const NEW_LIMIT = 50;
@@ -187,8 +189,8 @@ async function compute() {
   const mainOk = (r: Row) => r.activeDays >= MIN_DAYS && r.hours >= MIN_HOURS;
   const newOk = (r: Row) => r.createdAt >= newFrom && r.activeDays >= NEW_MIN_DAYS && r.hours >= NEW_MIN_HOURS;
   const eligible = rows.filter((r) => mainOk(r) || newOk(r));
-  if (!eligible.length) {
-    console.log("Reitingui kol kas nepakanka duomenų (nė vienas kanalas neatitinka minimalių reikalavimų).");
+  if (!rows.length) {
+    console.log("Reitingui kol kas nepakanka duomenų (per paskutines 30 dienų niekas netransliavo).");
     return;
   }
 
@@ -197,14 +199,16 @@ async function compute() {
   const refAvg = Math.sqrt(Math.max(AUD_FLOOR, ...eligible.map((r) => r.avg)));
   const refWatch = Math.log1p(Math.max(WATCH_FLOOR, ...eligible.map((r) => r.watch)));
   const refPeak = Math.sqrt(Math.max(PEAK_FLOOR, ...eligible.map(cappedPeak)));
-  const scored = eligible.map((r) => {
+  const one = (x: number) => Math.min(1, x); // vienkartiniai šuoliai tų, kas nepatenka į „pilną“ reitingą, neiškreipia skalės
+  const scored = rows.map((r) => {
     const partAudience =
-      100 * (W.audience * (Math.sqrt(r.avg) / refAvg) + W.reach * (Math.log1p(r.watch) / refWatch) + W.peak * (Math.sqrt(cappedPeak(r)) / refPeak));
+      100 * (W.audience * one(Math.sqrt(r.avg) / refAvg) + W.reach * one(Math.log1p(r.watch) / refWatch) + W.peak * one(Math.sqrt(cappedPeak(r)) / refPeak));
     const partConsistency = 100 * W.consistency * r.consistency;
     return { ...r, partAudience, partConsistency, score: partAudience + partConsistency };
   });
   const byScore = (a: (typeof scored)[number], b: (typeof scored)[number]) => b.score - a.score || b.watch - a.watch;
-  const ranked = scored.filter(mainOk).sort(byScore);
+  // pirmiausia atitinkantys reikalavimus (kaip anksčiau), po jų – visi kiti, kas transliavo per 30 d.
+  const ranked = [...scored.filter(mainOk).sort(byScore), ...scored.filter((r) => !mainOk(r)).sort(byScore)];
   const newcomers = scored.filter(newOk).sort(byScore).slice(0, NEW_LIMIT);
 
   // 4) Vietos pokytis prieš savaitę
@@ -240,6 +244,7 @@ async function compute() {
           ...base_(r, PERIOD, i),
           prevRank: base?.get(r.primaryId) ?? null,
           isNew: !!base && !base.has(r.primaryId),
+          qualified: mainOk(r),
         })),
         ...newcomers.map((r, i) => base_(r, NEWCOMERS, i)),
         ...rising.map((r, i) => ({

@@ -69,7 +69,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           </div>
         </div>
         <div style={{ display: "flex", gap: 22 }}>
-          {rank ? box(`#${rank.rank}`, `iš ${rankTotal} Lietuvos streamerių`, "#fcd34d") : box("–", "Reitingo vieta")}
+          {rank ? box(`#${rank.rank}`, `iš ${rankTotal} aktyvių streamerių`, "#fcd34d") : box("–", "Reitingo vieta")}
           {rank ? box(rank.score.toFixed(1), "Reitingo taškai", "#a5b4fc") : null}
           {box(avg, "Vid. žiūrovai (30 d.)")}
         </div>

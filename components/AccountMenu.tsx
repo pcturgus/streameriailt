@@ -167,10 +167,13 @@ export default function AccountMenu({ me }: { me: MeData }) {
                   {channel && <div className="mt-1"><PlatformIcon platform={channel.platform} size={20} /></div>}
                 </div>
                 {channel?.rank != null && (
-                  <div className="ml-auto shrink-0 text-center rounded-xl bg-black/25 px-2.5 py-1.5">
+                  <div className="ml-auto shrink-0 text-center rounded-xl bg-black/25 px-2.5 py-1.5" title="Vieta tarp visų, kas transliavo per pastarąsias 30 dienų">
                     <div className="text-lg font-bold leading-none text-amber-300">#{channel.rank}</div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">iš {channel.total}</div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">iš {channel.total} aktyvių</div>
                   </div>
+                )}
+                {channel && channel.rank == null && (
+                  <div className="ml-auto shrink-0 max-w-[104px] text-right text-[11px] leading-snug text-slate-400">Reitinge atsiras, kai pradėsi transliuoti</div>
                 )}
               </div>
               {channel && badges.length > 0 && (

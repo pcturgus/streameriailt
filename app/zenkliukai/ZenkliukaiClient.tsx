@@ -64,7 +64,7 @@ export default function ZenkliukaiClient({ channels, initialId, fromMe }: { chan
               ))}
             </ul>
           )}
-          {q.trim() && results.length === 0 && <p className="mt-2 text-xs text-slate-400">Tokio kanalo reitinge nėra. Ženkliukas prieinamas tik kanalams, kurie yra reitinge.</p>}
+          {q.trim() && results.length === 0 && <p className="mt-2 text-xs text-slate-400">Tokio kanalo reitinge nėra. Ženkliukas prieinamas kanalams, kurie transliavo per pastarąsias 30 dienų.</p>}
 
           {cur ? (
             <div className="mt-7">
