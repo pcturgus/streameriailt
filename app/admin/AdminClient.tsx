@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import ScheduleEditor from "@/components/ScheduleEditor";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GlassSelect } from "@/components/ui/glass-select";
 import { parseSchedule, serializeSchedule } from "@/lib/vipSchedule";
+import { CountUp, SearchPalette, TodoPanel, ToolsTab } from "./extras";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 type Status = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
@@ -24,6 +23,7 @@ type Overview = {
   health: Health[];
   platforms: { platform: Plat; live: number; channels: number }[];
   series: { date: string; active: number; hours: number; viewers: number; newChannels: number }[];
+  openMessages: number; days: number;
 };
 type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; about: string | null; schedule: string | null; discordUrl: string | null; instagramUrl: string | null; tiktokUrl: string | null; websiteUrl: string | null; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
 type Detail = {
@@ -41,12 +41,12 @@ type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAd
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
 type Shared = { refreshKey: number; notify: Notify; bump: () => void; openDrawer: (id: string) => void };
-type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "messages" | "logs";
+type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "messages" | "tools" | "logs";
 
 const PL: Record<Plat, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" };
 const PC: Record<Plat, string> = { TWITCH: "text-purple-400", KICK: "text-emerald-400", YOUTUBE: "text-red-400" };
 const ST: Record<Status, { label: string; cls: string }> = {
-  APPROVED: { label: "Aktyvus", cls: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" },
+  APPROVED: { label: "Patvirtintas", cls: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" },
   EXPIRED: { label: "Pašalintas", cls: "bg-slate-500/10 text-slate-400 border-slate-500/30" },
   REJECTED: { label: "Užblokuotas", cls: "bg-red-500/10 text-red-400 border-red-500/30" },
   PENDING: { label: "Laukia", cls: "bg-amber-500/10 text-amber-400 border-amber-500/30" },
@@ -134,8 +134,8 @@ function Bars({ title, unit, color, data }: { title: string; unit: string; color
         <div className="text-[11px] text-slate-500">šiandien: <span className="text-slate-200 font-semibold">{fmt(last)}</span></div>
       </div>
       <div className="mt-2 flex items-end gap-[3px] h-16" role="img" aria-label={title}>
-        {data.map((d) => (
-          <div key={d.label} title={`${d.label}: ${fmt(d.v)} ${unit}`} className="flex-1 rounded-sm min-h-[2px]" style={{ height: `${Math.max(3, (d.v / max) * 100)}%`, backgroundColor: color, opacity: d.v ? 0.9 : 0.25 }} />
+        {data.map((d, i) => (
+          <motion.div key={d.label} title={`${d.label}: ${fmt(d.v)} ${unit}`} className="flex-1 rounded-sm min-h-[2px]" initial={{ height: "3%" }} animate={{ height: `${Math.max(3, (d.v / max) * 100)}%` }} transition={{ duration: 0.6, delay: Math.min(i, 40) * 0.01, ease: [0.2, 0.8, 0.2, 1] }} style={{ backgroundColor: color, opacity: d.v ? 0.9 : 0.25 }} />
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-slate-600"><span>{data[0]?.label.slice(5)}</span><span>{data[data.length - 1]?.label.slice(5)}</span></div>
@@ -143,9 +143,16 @@ function Bars({ title, unit, color, data }: { title: string; unit: string; color
   );
 }
 
-function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
+function OverviewTab({ refreshKey, notify, bump, openDrawer, go }: Shared & { go: (t: Tab) => void }) {
   const [d, setD] = useState<Overview | null>(null);
-  useEffect(() => { call<Overview>("/api/admin/overview").then((r) => r.ok && setD(r.data)); }, [refreshKey]);
+  const [days, setDays] = useState(14);
+  useEffect(() => { call<Overview>(`/api/admin/overview?days=${days}`).then((r) => r.ok && setD(r.data)); }, [refreshKey, days]);
+  async function keepAll() {
+    if (!d) return;
+    const rs = await Promise.all(d.expiring.map((c) => call(`/api/admin/channels/${c.id}`, "PATCH", { action: "keep" })));
+    notify(rs.every((r) => r.ok), `Palikta kanalų: ${rs.filter((r) => r.ok).length} (dar 14 d.)`);
+    bump();
+  }
 
   async function quick(id: string, action: string) {
     const r = await call(`/api/admin/channels/${id}`, "PATCH", { action });
@@ -161,6 +168,8 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
   const serie = (k: "active" | "hours" | "viewers" | "newChannels") => d.series.map((x) => ({ label: x.date, v: x[k] }));
   return (
     <div className="space-y-6">
+      <TodoPanel openMessages={d.openMessages} expiring={d.expiring} newest24={d.counts.new24h} healthBad={bad.length}
+        onGo={(t) => go(t)} onKeepAll={keepAll} onOpen={openDrawer} />
       {bad.length > 0 && (
         <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-4">
           <div className="text-sm font-semibold text-red-200">Dėmesio: {bad.length} {bad.length === 1 ? "fono darbas neveikia" : "fono darbai neveikia"} kaip turėtų</div>
@@ -173,12 +182,17 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {cards.map(([l, v]) => (
-          <div key={l} className={`${card} p-4`}><div className="text-2xl font-bold text-white">{fmt(v)}</div><div className="text-[11px] text-slate-400 mt-0.5">{l}</div></div>
+          <motion.div key={l} whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 400, damping: 22 }} className={`${card} p-4`}><CountUp value={v} className="text-2xl font-bold text-white" /><div className="text-[11px] text-slate-400 mt-0.5">{l}</div></motion.div>
         ))}
       </div>
 
       <div className={`${card} p-4`}>
-        <h3 className="text-sm font-semibold text-white mb-1">Augimas per 14 dienų</h3>
+        <div className="flex items-center justify-between gap-3 mb-1">
+          <h3 className="text-sm font-semibold text-white">Augimas per {d.days} d.</h3>
+          <div className="inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5" role="group" aria-label="Laikotarpis">
+            {[14, 30, 90].map((n) => <button key={n} onClick={() => setDays(n)} aria-pressed={days === n} className={`px-3 py-1 text-[11px] rounded-md transition-colors ${days === n ? "bg-indigo-500/30 text-white" : "text-slate-400 hover:text-white"}`}>{n} d.</button>)}
+          </div>
+        </div>
         <p className="text-[11px] text-slate-500 mb-3">Duomenys iš dienos statistikos. „Žiūrovų suma“ – visų kanalų vidutinių žiūrovų suma per dieną (apytikslė bendra auditorija).</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Bars title="Transliavę kanalai" unit="kan." color="#818CF8" data={serie("active")} />
@@ -220,6 +234,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
                     <div className="text-xs font-semibold text-white truncate hover:text-indigo-300">{c.displayName}</div>
                     <div className="text-[11px] text-slate-500">{PL[c.platform]} · gyvai {ago(c.lastLive)} · po {Math.max(0, c.daysLeft ?? 0)} d.</div>
                   </button>
+                  <button onClick={() => quick(c.id, "keep")} className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>Palikti</button>
                   <button onClick={() => quick(c.id, "remove")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Pašalinti</button>
                 </li>
               ))}
@@ -854,15 +869,17 @@ function MessagesTab({ refreshKey, openDrawer, notify, bump }: Shared) {
 function LogsTab({ refreshKey }: Shared) {
   const [q, setQ] = useState("");
   const [action, setAction] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: LogRow[]; total: number; page: number; totalPages: number; actions: string[] } | null>(null);
   const load = useCallback(async () => {
     const p = new URLSearchParams({ page: String(page) });
     if (q) p.set("q", q);
     if (action) p.set("action", action);
+    if (!showAll) p.set("hideOpen", "1");
     const r = await call<NonNullable<typeof d>>(`/api/admin/logs?${p}`);
     if (r.ok) setD(r.data);
-  }, [page, q, action]);
+  }, [page, q, action, showAll]);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load, refreshKey]);
   return (
     <div className="space-y-3">
@@ -872,6 +889,7 @@ function LogsTab({ refreshKey }: Shared) {
           <option value="">Visi veiksmai</option>
           {(d?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
         </GlassSelect>
+        <button onClick={() => { setShowAll((v) => !v); setPage(1); }} aria-pressed={showAll} className={`${inp} hover:bg-white/[0.08] transition-colors`}>{showAll ? "Slėpti „Atidarytas skydelis“" : "Rodyti viską"}</button>
       </div>
       <div className={`${card} divide-y divide-white/[0.06]`}>
         {!d ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : d.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Įrašų nerasta</div> : d.items.map((l) => (
@@ -1020,6 +1038,7 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
 
             <div className="mt-5 flex flex-wrap gap-2">
               {c.status !== "APPROVED" && <button onClick={() => act("restore")} className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>Aktyvuoti</button>}
+              {c.status === "APPROVED" && <button onClick={() => act("keep")} title="Pratęsia galiojimą dar 14 dienų, net jei kanalas netransliuoja" className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10`}>Palikti 14 d.</button>}
               {c.status === "APPROVED" && <button onClick={() => act("remove")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Pašalinti</button>}
               {c.status !== "REJECTED" && <button onClick={() => act("block")} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>Blokuoti</button>}
               <button onClick={() => act(c.verified ? "unverify" : "verify")} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>{c.verified ? "Nuimti ✓" : "Patvirtinti ✓"}</button>
@@ -1035,14 +1054,31 @@ function Drawer({ id, onClose, notify, bump }: { id: string; onClose: () => void
 }
 
 /* ================= PAGRINDINIS ================= */
+const NAV: { group: string; items: { k: Tab; label: string; icon: string }[] }[] = [
+  { group: "Pagrindinis", items: [
+    { k: "overview", label: "Apžvalga", icon: "M3 12l9-9 9 9M5 10v10h14V10" },
+    { k: "channels", label: "Kanalai", icon: "M3 7h18v12H3zM10 10l5 3-5 3z" },
+    { k: "users", label: "Vartotojai", icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 7a3 3 0 010 6M21.5 20c0-2.5-1.5-4.5-4-5.3" },
+    { k: "messages", label: "Žinutės", icon: "M4 5h16v11H9l-5 4z" },
+  ] },
+  { group: "Turinys", items: [
+    { k: "clips", label: "Klipai", icon: "M3 5h18v14H3zM3 9h18M8 5v4M16 5v4" },
+    { k: "vip", label: "VIP rėmėjai", icon: "M3 8l4 4 5-7 5 7 4-4-2 11H5z" },
+    { k: "tools", label: "Ženkliukai ir pranešimai", icon: "M12 15a6 6 0 100-12 6 6 0 000 12zM8.5 14L7 22l5-3 5 3-1.5-8" },
+  ] },
+  { group: "Sistema", items: [{ k: "logs", label: "Žurnalas", icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" }] },
+];
+const TITLE: Record<Tab, string> = { overview: "Apžvalga", channels: "Kanalai", clips: "Klipai", vip: "VIP rėmėjai", users: "Vartotojai", messages: "Žinutės", tools: "Ženkliukai ir pranešimai", logs: "Žurnalas" };
+
 export default function AdminClient({ name }: { name: string }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [refreshKey, setRefreshKey] = useState(0);
   const [drawer, setDrawer] = useState<string | null>(null);
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
   const [unread, setUnread] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // neperskaitytų žinučių skaičius skirtuko ženkliukui
+  // neperskaitytų žinučių skaičius meniu ženkliukui
   useEffect(() => {
     let on = true;
     call<{ unread: number }>("/api/admin/messages?count=1").then((r) => { if (on && r.ok) setUnread(r.data.unread); });
@@ -1055,56 +1091,91 @@ export default function AdminClient({ name }: { name: string }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Ctrl+K / Cmd+K atidaro paiešką
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearchOpen(true); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
   const notify: Notify = (ok, text) => setToast({ ok, text });
   const bump = useCallback(() => setRefreshKey((k) => k + 1), []);
   const closeDrawer = useCallback(() => setDrawer(null), []);
   const shared: Shared = { refreshKey, notify, bump, openDrawer: setDrawer };
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
-  const tabs: [Tab, string][] = [["overview", "Apžvalga"], ["channels", "Kanalai"], ["clips", "Klipai"], ["vip", "VIP"], ["users", "Vartotojai"], ["messages", "Žinutės"], ["logs", "Žurnalas"]];
   return (
     <MotionConfig reducedMotion="user">
-    <main className="min-h-screen text-slate-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="glass-panel rounded-2xl px-5 py-4 flex items-center justify-between mb-5">
-          <div>
-            <h1 className="text-2xl font-extrabold text-white">Admin panelė</h1>
-            <p className="text-xs text-slate-500 mt-1">Prisijungta kaip {name}</p>
+    <div className="min-h-screen text-slate-100 lg:grid lg:grid-cols-[17rem_1fr]">
+      <aside className="lg:sticky lg:top-0 lg:h-screen border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0a0716]/80 sm:backdrop-blur-xl p-3 lg:p-4 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+        <div className="hidden lg:flex items-center gap-3 px-2 pb-5 pt-1">
+          <motion.div initial={{ rotate: -12, scale: 0.8 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}
+            className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-[0_0_24px_rgba(99,102,241,0.55)]">▶</motion.div>
+          <div className="leading-tight"><div className="text-sm font-extrabold text-white">Streameriai.Lt</div><div className="text-[11px] text-indigo-300">Admin panelė</div></div>
+        </div>
+        {NAV.map((g) => (
+          <div key={g.group} className="flex lg:block gap-1">
+            <div className="hidden lg:block px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">{g.group}</div>
+            {g.items.map((it) => {
+              const on = tab === it.k;
+              return (
+                <button key={it.k} onClick={() => setTab(it.k)} aria-current={on ? "page" : undefined}
+                  className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] whitespace-nowrap transition-colors ${on ? "text-white" : "text-slate-400 hover:text-white hover:bg-white/[0.05]"}`}>
+                  {on && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-indigo-500/20 border border-indigo-400/30 shadow-[0_0_20px_-6px_rgba(99,102,241,0.7)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <svg className="relative h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={it.icon} /></svg>
+                  <span className="relative">{it.label}</span>
+                  {it.k === "messages" && unread > 0 && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="relative ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.6)]">{unread}</motion.span>}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex items-center gap-4">
-            <Button variant="glass" size="sm" onClick={bump}>↻ Atnaujinti</Button>
-            <a href="/" className="text-xs text-indigo-300 hover:text-white transition-colors">← Į svetainę</a>
-          </div>
-        </motion.div>
+        ))}
+        <div className="hidden lg:flex mt-auto items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+          <div className="h-8 w-8 rounded-full bg-indigo-500/30 flex items-center justify-center text-xs font-bold text-indigo-200">{name[0]?.toUpperCase()}</div>
+          <div className="min-w-0"><div className="truncate text-xs font-semibold text-white">{name}</div><div className="text-[11px] text-slate-500">Administratorius</div></div>
+        </div>
+      </aside>
 
-        <Tabs value={tab} group="admin" onValueChange={(v) => setTab(v as Tab)} className="mb-5">
-          <TabsList aria-label="Admin skiltys" className="w-full sm:w-fit">
-            {tabs.map(([k, l]) => (
-              <TabsTrigger key={k} value={k} className="whitespace-nowrap px-4">{l}{k === "messages" && unread > 0 && <span className="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(244,63,94,0.6)]">{unread}</span>}</TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+      <main className="min-w-0">
+        <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/[0.06] bg-[#07050f]/80 px-4 sm:px-8 py-3 sm:backdrop-blur-xl">
+          <h1 className="hidden sm:block text-lg font-extrabold text-white mr-2">{TITLE[tab]}</h1>
+          <button onClick={() => setSearchOpen(true)} className="glass-input flex flex-1 max-w-md items-center gap-2 rounded-xl px-3 py-2 text-xs text-slate-500 hover:text-slate-300 transition-colors" aria-label="Atidaryti paiešką">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <span className="truncate">Ieškoti kanalo, vartotojo, klipo…</span>
+            <kbd className="ml-auto hidden sm:inline rounded border border-white/15 px-1.5 text-[10px]">Ctrl K</kbd>
+          </button>
+          <span className="flex-1" />
+          <button onClick={() => { bump(); notify(true, "Duomenys atnaujinti"); }} className="glass-input rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.08] transition-colors">↻ Atnaujinti</button>
+          <a href="/" className="hidden sm:inline text-xs text-indigo-300 hover:text-white transition-colors">← Į svetainę</a>
+        </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
-            {tab === "overview" && <OverviewTab {...shared} />}
-            {tab === "channels" && <ChannelsTab {...shared} />}
-            {tab === "clips" && <ClipsTab {...shared} />}
-            {tab === "vip" && <VipTab {...shared} />}
-            {tab === "users" && <UsersTab {...shared} />}
-            {tab === "messages" && <MessagesTab {...shared} />}
-            {tab === "logs" && <LogsTab {...shared} />}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-6">
+          <AnimatePresence mode="wait">
+            <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
+              {tab === "overview" && <OverviewTab {...shared} go={setTab} />}
+              {tab === "channels" && <ChannelsTab {...shared} />}
+              {tab === "clips" && <ClipsTab {...shared} />}
+              {tab === "vip" && <VipTab {...shared} />}
+              {tab === "users" && <UsersTab {...shared} />}
+              {tab === "messages" && <MessagesTab {...shared} />}
+              {tab === "tools" && <ToolsTab notify={notify} openDrawer={setDrawer} />}
+              {tab === "logs" && <LogsTab {...shared} />}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
 
+      <SearchPalette open={searchOpen} onClose={closeSearch} onChannel={(id) => setDrawer(id)} onGo={(t) => setTab(t)} />
       <AnimatePresence>{drawer && <Drawer key={drawer} id={drawer} onClose={closeDrawer} notify={notify} bump={bump} />}</AnimatePresence>
       <AnimatePresence>
         {toast && (
           <motion.div key={toast.text} initial={{ opacity: 0, y: 20, x: "-50%", scale: 0.95 }} animate={{ opacity: 1, y: 0, x: "-50%", scale: 1 }} exit={{ opacity: 0, y: 12, x: "-50%" }} transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className={`fixed bottom-4 left-1/2 z-[60] px-4 py-2.5 rounded-xl text-xs border sm:backdrop-blur-xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)] ${toast.ok ? "bg-emerald-950/85 border-emerald-500/40 text-emerald-200" : "bg-red-950/85 border-red-500/40 text-red-200"}`}>{toast.text}</motion.div>
+            className={`fixed bottom-4 left-1/2 z-[80] px-4 py-2.5 rounded-xl text-xs border sm:backdrop-blur-xl shadow-[0_20px_40px_-12px_rgba(0,0,0,0.8)] ${toast.ok ? "bg-emerald-950/85 border-emerald-500/40 text-emerald-200" : "bg-red-950/85 border-red-500/40 text-red-200"}`}>{toast.text}</motion.div>
         )}
       </AnimatePresence>
-    </main>
+    </div>
     </MotionConfig>
   );
 }

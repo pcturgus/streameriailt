@@ -58,6 +58,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     remove: { data: { status: "EXPIRED", removedReason: "ADMIN", removedAt: new Date() }, label: "Pašalintas" },
     block: { data: { status: "REJECTED", removedReason: "BLOCKED", removedAt: new Date() }, label: "Užblokuotas" },
     restore: { data: { status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null }, label: "Aktyvuotas" },
+    keep: { data: { activatedAt: new Date() }, label: "Palikta (pratęsta 14 d.)" },
     verify: { data: { verified: true }, label: "Patvirtintas" },
     unverify: { data: { verified: false }, label: "Nuimtas patvirtinimas" },
     pverify: { data: { platformVerified: true }, label: "Pažymėtas kaip platformos patvirtintas" },

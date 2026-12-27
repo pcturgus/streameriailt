@@ -6,17 +6,18 @@ import { evaluateHealth } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 
-const DAYS = 14;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 // GET /api/admin/overview -> suvestinė, darbų būklė, augimo grafikai, kas reikalauja dėmesio
-export async function GET() {
+export async function GET(req: Request) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const asked = Number(new URL(req.url).searchParams.get("days"));
+  const DAYS = [14, 30, 90].includes(asked) ? asked : 14;
 
   const today = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()));
   const from = new Date(today.getTime() - (DAYS - 1) * 86_400_000);
 
-  const [counts, newest, expiring, rankDay, health, stats, created] = await Promise.all([
+  const [counts, newest, expiring, rankDay, health, stats, created, openMessages] = await Promise.all([
     getCounts(),
     prisma.channel.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: adminInclude }),
     prisma.channel.findMany({ where: expiringWhere(), orderBy: { activatedAt: "asc" }, take: 15, include: adminInclude }),
@@ -27,6 +28,7 @@ export async function GET() {
       select: { date: true, avgViewers: true, peakViewers: true, hoursStreamed: true },
     }),
     prisma.channel.findMany({ where: { createdAt: { gte: from } }, select: { createdAt: true } }),
+    prisma.contactMessage.count({ where: { resolvedAt: null } }),
   ]);
 
   const series = Array.from({ length: DAYS }, (_, i) => {
@@ -63,5 +65,7 @@ export async function GET() {
     expiring: expiring.map(toAdminItem),
     newest: newest.map(toAdminItem),
     rankingDate: rankDay?.date ?? null,
+    openMessages,
+    days: DAYS,
   });
 }

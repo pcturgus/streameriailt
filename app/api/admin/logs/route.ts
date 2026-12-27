@@ -13,9 +13,11 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.trim();
   const action = sp.get("action")?.trim();
+  const hideOpen = sp.get("hideOpen") === "1" && !action;
 
   const where: Prisma.AdminLogWhereInput = {
     ...(action ? { action } : {}),
+    ...(hideOpen ? { NOT: { action: "Atidarytas admin skydelis" } } : {}),
     ...(q ? { OR: [{ target: { contains: q, mode: "insensitive" } }, { adminName: { contains: q, mode: "insensitive" } }, { action: { contains: q, mode: "insensitive" } }] } : {}),
   };
   const total = await prisma.adminLog.count({ where });
