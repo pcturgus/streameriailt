@@ -23,6 +23,27 @@ const NOTE_ICON: Record<string, { cls: string; icon: ReactNode }> = {
   clip: { cls: "bg-cyan-400/15 text-cyan-300", icon: <Film className="w-4 h-4" /> },
   warn: { cls: "bg-rose-400/15 text-rose-300", icon: <AlertTriangle className="w-4 h-4" /> },
 };
+// Demonstracinis režimas (tik administratoriui, adresas ?demo=1): netikri duomenys meniu peržiūrai
+const DEMO_BADGES: BadgeInfo[] = [
+  { code: "top1", period: "2026-11", expiresAt: null },
+  { code: "streak30", period: "", expiresAt: null },
+  { code: "viewers500", period: "", expiresAt: null },
+  { code: "week2", period: "2026-W50", expiresAt: null },
+  { code: "vip", period: "", expiresAt: null },
+];
+const demoNotes = (): Note[] => {
+  const now = Date.now();
+  const mk = (id: string, type: string, title: string, minAgo: number): Note => ({ id, type, title, link: "/", createdAt: new Date(now - minAgo * 60000).toISOString(), read: false });
+  return [
+    mk("d1", "warn", "Jei per kelias dienas nestreaminsi, kanalas bus pašalintas iš reitingo (po 14 d. be transliacijų)", 120),
+    mk("d2", "badge", "Gavai ženkliuką „Savaitės #2“", 300),
+    mk("d3", "rank", "Pakilai į #1 Lietuvos reitinge (buvo #3)", 1500),
+    mk("d4", "clip", "Tavo klipas pasiekė 500 peržiūrų", 1700),
+    mk("d5", "badge", "Gavai ženkliuką „500+ žiūrovų“", 4000),
+    mk("d6", "rank", "Pakilai į TOP 10 (dabar #8)", 8000),
+    mk("d7", "badge", "Gavai ženkliuką „30 dienų serija“", 11000),
+  ];
+};
 function ago(iso: string): string {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (m < 1) return "Ką tik";
@@ -51,21 +72,25 @@ function Av({ name, src, size }: { name: string; src: string | null; size: numbe
 type Item = { key: string; label: string; icon: ReactNode; href?: string; onClick?: () => void; count?: number; tone?: "vip" | "admin" | "danger" };
 
 export default function AccountMenu({ me }: { me: MeData }) {
+  const demo = !!me.user.isAdmin && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("demo");
   const [open, setOpen] = useState(false);
   const [hov, setHov] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
-  const [unread, setUnread] = useState<number | null>(null);
+  const [unread, setUnread] = useState<number | null>(demo ? 7 : null);
   const wasOpen = useRef(false);
   const box = useRef<HTMLDivElement>(null);
-  const { user, channel } = me;
+  const { user } = me;
+  const channel: MeChannel | null | undefined = demo ? { id: "demo", displayName: me.user.displayName, platform: "KICK", rank: 1, total: 158 } : me.channel;
   const unseen = me.unseenReplies ?? 0;
   const unreadNow = unread ?? me.unreadNotifications ?? 0;
   const total = unreadNow + unseen;
-  const badges = me.badges ?? [];
+  const badges = demo ? DEMO_BADGES : me.badges ?? [];
+  const hasVip = demo || me.hasVip;
 
   // atidarius – užkraunami pranešimai; uždarius – visi pažymimi perskaitytais
   useEffect(() => {
+    if (demo) { if (open) setNotes(demoNotes()); return; }
     if (open) {
       wasOpen.current = true;
       fetch("/api/notifications").then((r) => r.json()).then((d: { items: Note[]; unread: number }) => { setNotes(d.items ?? []); setUnread(d.unread ?? 0); }).catch(() => {});
@@ -87,7 +112,7 @@ export default function AccountMenu({ me }: { me: MeData }) {
   }, [open]);
 
   async function share() {
-    if (!channel) return;
+    if (!channel || demo) return;
     const url = `https://streameriai.lt/k/${channel.id}`;
     const text = channel.rank ? `${channel.displayName} yra #${channel.rank} Lietuvos streamerių reitinge` : `${channel.displayName} – Streameriai.Lt`;
     try {
@@ -102,12 +127,12 @@ export default function AccountMenu({ me }: { me: MeData }) {
 
   const items: Item[] = [];
   if (channel) {
-    items.push({ key: "k", label: "Mano kanalas", icon: <TrendingUp className="w-[18px] h-[18px]" />, href: `/k/${channel.id}` });
+    items.push({ key: "k", label: "Mano kanalas", icon: <TrendingUp className="w-[18px] h-[18px]" />, href: demo ? "/" : `/k/${channel.id}` });
     items.push({ key: "z", label: "Mano ženkliukas", icon: <Medal className="w-[18px] h-[18px]" />, href: "/zenkliukai" });
     items.push({ key: "s", label: copied ? "Nuoroda nukopijuota" : "Pasidalinti kanalu", icon: <Share2 className="w-[18px] h-[18px]" />, onClick: share });
   }
   items.push({ key: "m", label: "Žinutės", icon: <MessageCircle className="w-[18px] h-[18px]" />, href: "/kontaktai", count: unseen });
-  if (me.hasVip) items.push({ key: "v", label: "VIP kortelė", icon: <Crown className="w-[18px] h-[18px]" />, href: "/vip", tone: "vip" });
+  if (hasVip) items.push({ key: "v", label: "VIP kortelė", icon: <Crown className="w-[18px] h-[18px]" />, href: "/vip", tone: "vip" });
   if (user.isAdmin) items.push({ key: "a", label: "Admin", icon: <Shield className="w-[18px] h-[18px]" />, href: "/admin", tone: "admin" });
 
   const tone = (t?: Item["tone"]) => (t === "vip" ? "text-amber-300" : t === "admin" ? "text-violet-300" : t === "danger" ? "text-rose-400" : "text-indigo-300");
