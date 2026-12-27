@@ -1,9 +1,17 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 // Sniegas visam puslapiui. Canvas yra UŽ turiniu (z-index -5), todėl snaigės nekrenta ant transliacijų kortelių –
 // kortelės jas uždengia. Sustoja, kai kortelė naršyklėje paslėpta; „mažiau judesio“ nustatymui – nejuda.
+// Admin skydelyje sniego nerodome.
 export function Snow() {
+  const path = usePathname();
+  if (path?.startsWith("/admin")) return null;
+  return <SnowCanvas />;
+}
+
+function SnowCanvas() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = canvas.current;

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 // Spalvingas judantis fonas visam puslapiui. Dėmės – radial-gradient (be filter: blur), todėl lengvos ir telefonams.
 const BLOBS = [
@@ -12,7 +13,14 @@ const BLOBS = [
   { c: "rgba(236,72,153,0.24)", size: "40vmax", top: "30%", left: "25%", x: [0, 80, -120, 0], y: [0, -60, 100, 0], d: 38 },
 ];
 
+// Admin skydelyje spalvingo fono nerodome.
 export function AuroraBg() {
+  const path = usePathname();
+  if (path?.startsWith("/admin")) return null;
+  return <AuroraBgInner />;
+}
+
+function AuroraBgInner() {
   const reduce = useReducedMotion();
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
