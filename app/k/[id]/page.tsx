@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!ch) return { title: "Kanalas nerastas – Streameriai.Lt" };
   return {
     title: `${ch.displayName} – Streameriai.Lt`,
+    alternates: { canonical: `/k/${id}` },
     description: `${ch.displayName} (${PL[ch.platform].label}): transliacijų statistika, reitingas ir klipai Streameriai.Lt.`,
   };
 }

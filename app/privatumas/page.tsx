@@ -4,6 +4,7 @@ import { MotionRoot } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
   title: "Privatumo politika – Streameriai.Lt",
+  alternates: { canonical: "/privatumas" },
   description: "Kaip Streameriai.Lt renka, naudoja ir saugo jūsų duomenis.",
 };
 

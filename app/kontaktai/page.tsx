@@ -7,6 +7,7 @@ import { MotionRoot, PressLink } from "@/components/ui/motion";
 
 export const metadata: Metadata = {
   title: "Kontaktai – Streameriai.Lt",
+  alternates: { canonical: "/kontaktai" },
   description: "Parašykite Streameriai.Lt administratoriui: kanalo pridėjimas, pašalinimas, VIP ar klaidos pranešimas.",
   robots: { index: false, follow: true }, // kad paieškoje pirmas rodytųsi pagrindinis puslapis
 };
