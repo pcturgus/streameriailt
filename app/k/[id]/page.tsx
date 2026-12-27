@@ -33,10 +33,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!ch) return { title: "Kanalas nerastas – Streameriai.Lt" };
   const pname = PL[ch.platform].label;
   const place = data?.rank ? ` Reitinge #${data.rank.rank} iš ${data.rankTotal} Lietuvos streamerių.` : "";
+  const title = `${ch.displayName} (${pname}): statistika, klipai ir reitingas – Streameriai.Lt`;
+  const description = `${ch.displayName} (${pname}): transliacijų statistika, žiūrovų grafikas, klipai ir ženkliukai.${place}`;
+  // ?v=2 – kad Discord/Facebook neimtų anksčiau išsaugoto (sugedusio) paveikslėlio
+  const image = { url: `/k/${id}/opengraph-image?v=2`, width: 1200, height: 630, alt: `${ch.displayName} – Streameriai.Lt` };
   return {
-    title: `${ch.displayName} (${pname}): statistika, klipai ir reitingas – Streameriai.Lt`,
+    title,
     alternates: { canonical: `/k/${id}` },
-    description: `${ch.displayName} (${pname}): transliacijų statistika, žiūrovų grafikas, klipai ir ženkliukai.${place}`,
+    description,
+    openGraph: { title, description, url: `/k/${id}`, locale: "lt_LT", type: "website", siteName: "Streameriai.Lt", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
 
