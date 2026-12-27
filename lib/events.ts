@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { BADGES } from "@/lib/badges";
-import { identity } from "@/lib/identity";
+import { creatorId } from "@/lib/identity";
 import { getBoard, getLive } from "@/lib/publicData";
 
 // Įvykių juostelė pagrindiniame puslapyje: kas prisijungė, kas pradėjo transliuoti, kas gavo ženkliuką, kas pakilo reitinge.
@@ -37,13 +37,13 @@ const getTimed = unstable_cache(
       }),
       prisma.channel.findMany({
         where: { status: "APPROVED" },
-        select: { id: true, login: true, displayName: true, avatarUrl: true, followers: true },
+        select: { id: true, login: true, displayName: true, mergeKey: true, avatarUrl: true, followers: true },
       }),
     ]);
     // ženkliuko kūrėjas -> jo kanalas (jei keli, imamas turintis daugiausia sekėjų)
     const byCreator = new Map<string, (typeof channels)[number]>();
     for (const c of channels) {
-      const k = identity(c.login || c.displayName);
+      const k = creatorId(c);
       const cur = byCreator.get(k);
       if (!cur || c.followers > cur.followers) byCreator.set(k, c);
     }
@@ -74,7 +74,7 @@ export async function getEvents(): Promise<SiteEvent[]> {
     if (!s.startedAt) continue;
     const t = new Date(s.startedAt).getTime();
     if (now - t > 3 * HOUR) continue;
-    const k = identity(s.channel.login || s.channel.displayName);
+    const k = creatorId(s.channel);
     if (seen.has(k)) continue;
     seen.add(k);
     starts.push({ id: `l-${s.id}`, kind: "live", name: s.channel.displayName, avatar: s.channel.avatarUrl, href: s.channel.url, text: `pradėjo transliuoti${s.game ? ` · ${s.game}` : ""}`, at: new Date(t).toISOString() });

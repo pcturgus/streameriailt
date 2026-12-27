@@ -51,6 +51,7 @@ model Channel {
   followers   Int           @default(0)
   activatedAt DateTime      @default(now())
   adminNote   String?
+  mergeKey    String? // admino sujungtas kūrėjas: kanalas skaičiuojamas kaip šio rakto kūrėjas (žr. lib/identity.ts)
   removedReason String? // AUTO | ADMIN | BLOCKED | CLEANUP
   removedAt   DateTime?
   ownerId     String?

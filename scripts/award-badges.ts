@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { identity } from "../lib/identity";
+import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { isoWeekLabel } from "../lib/badges";
 import { notifyNewBadges } from "../lib/notify";
@@ -34,8 +34,8 @@ const WEEK_SPIKE_FLOOR = 15;
 const WEEK_AUD_FLOOR = 100;
 const WEEK_WATCH_FLOOR = 5_000;
 
-type Key = { login: string; displayName: string; id: string };
-const keyOf = (c: Key) => identity(c.login || c.displayName) || c.id;
+type Key = { login: string; displayName: string; mergeKey?: string | null; id: string };
+const keyOf = (c: Key) => creatorId(c);
 type Grant = { creator: string; code: string; period: string; expiresAt: Date | null };
 
 function vilnius(d: Date) {
@@ -87,7 +87,7 @@ async function live(now: Date): Promise<string> {
   const from = new Date(today - STAT_DAYS * DAY);
   const channels = await prisma.channel.findMany({
     where: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } },
-    select: { id: true, login: true, displayName: true, platform: true, createdAt: true },
+    select: { id: true, login: true, displayName: true, mergeKey: true, platform: true, createdAt: true },
   });
   const creators = new Map<string, { platforms: Set<string>; created: Date }>();
   for (const c of channels) {
@@ -116,7 +116,7 @@ async function live(now: Date): Promise<string> {
 
   const ranking = await prisma.ranking.findMany({
     where: { period: "30d", qualified: true, channel: { status: "APPROVED" } },
-    select: { avgViewers: true, channel: { select: { id: true, login: true, displayName: true } } },
+    select: { avgViewers: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
 
   // Ką tikrinome šį kartą. Jei duomenų nėra (pvz. reitingas nepasiskaičiavo), nieko netriname.
@@ -206,7 +206,7 @@ async function monthly(now: Date): Promise<string> {
 
   const top = await prisma.ranking.findMany({
     where: { period: "30d", qualified: true, rank: { lte: 10 }, channel: { status: "APPROVED" } },
-    select: { rank: true, channel: { select: { id: true, login: true, displayName: true } } },
+    select: { rank: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
     orderBy: { rank: "asc" },
   });
   if (!top.length) return "mėnesio: reitingas tuščias";
@@ -218,13 +218,13 @@ async function monthly(now: Date): Promise<string> {
 
   const rising = await prisma.ranking.findFirst({
     where: { period: "rising", rank: 1, channel: { status: "APPROVED" } },
-    select: { channel: { select: { id: true, login: true, displayName: true } } },
+    select: { channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
   if (rising) give(keyOf(rising.channel), "rising1");
 
   const clips = await prisma.clip.findMany({
     where: { hidden: false, createdAt: { gte: new Date(Date.UTC(py, pm - 1, 1)), lt: new Date(Date.UTC(py, pm, 1)) }, channel: { status: "APPROVED" } },
-    select: { views: true, channel: { select: { id: true, login: true, displayName: true } } },
+    select: { views: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
   const views = new Map<string, number>();
   for (const c of clips) views.set(keyOf(c.channel), (views.get(keyOf(c.channel)) ?? 0) + c.views);
@@ -248,7 +248,7 @@ async function weekly(now: Date): Promise<string> {
 
   const stats = await prisma.channelStat.findMany({
     where: { date: { gte: new Date(monday), lt: new Date(monday + 7 * DAY) }, channel: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } } },
-    select: { date: true, hoursStreamed: true, viewerHours: true, avgViewers: true, peakViewers: true, channel: { select: { id: true, login: true, displayName: true } } },
+    select: { date: true, hoursStreamed: true, viewerHours: true, avgViewers: true, peakViewers: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
 
   // Kūrėjas = vienodas vardas visose platformose: valandos nesidubliuoja, žiūrovai sumuojasi

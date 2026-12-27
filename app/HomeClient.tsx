@@ -22,7 +22,7 @@ import { CardFlash, RollingNumber } from "@/components/LiveFx";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
-  id?: string; login: string; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
+  id?: string; login: string; mergeKey?: string | null; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
   verified: boolean; followers: number; stats?: { avgViewers: number }[];
 };
 type Stream = {
@@ -199,7 +199,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const liveBy = useMemo(() => {
     const m = new Map<string, { href: string; viewers: number }>();
     for (const x of streams) {
-      const k = identity(x.channel.login || x.channel.displayName);
+      const k = identity(x.channel.mergeKey || x.channel.login || x.channel.displayName);
       const cur = m.get(k);
       if (!cur || x.viewers > cur.viewers) m.set(k, { href: x.channel.url, viewers: x.viewers });
     }
@@ -238,7 +238,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const groups = useMemo<Group[]>(() => {
     const map = new Map<string, Stream[]>();
     for (const x of filtered) {
-      const k = identity(x.channel.login || x.channel.displayName);
+      const k = identity(x.channel.mergeKey || x.channel.login || x.channel.displayName);
       const arr = map.get(k);
       if (arr) arr.push(x);
       else map.set(k, [x]);
@@ -361,7 +361,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
       <main className="relative z-10">
         {/* HERO */}
         <HeroBanner
-          liveCount={live.data ? new Set(streams.map((x) => identity(x.channel.login))).size : null}
+          liveCount={live.data ? new Set(streams.map((x) => identity(x.channel.mergeKey || x.channel.login))).size : null}
           viewers={live.data ? live.data.totals.viewers : null}
           counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
           streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
@@ -369,7 +369,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             const seen = new Set<string>();
             const out: { key: string; url: string; name: string; platform: Platform; href: string; viewers: number }[] = [];
             for (const x of streams) {
-              const k = identity(x.channel.login);
+              const k = identity(x.channel.mergeKey || x.channel.login);
               if (!x.channel.avatarUrl || seen.has(k)) continue;
               seen.add(k);
               out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform, href: x.channel.url, viewers: x.viewers });
@@ -617,7 +617,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                     const t = its[i];
                     const p = t.channel.platform;
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
-                    const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
+                    const lv = liveBy.get(identity(t.channel.mergeKey || t.channel.login || t.channel.displayName));
                     const m = tone[i].m;
                     const first = i === 0;
                     return (
@@ -665,7 +665,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const cap = "block text-[10px] text-slate-500 font-normal leading-tight";
                   return its.map((t, idx) => {
                     if (podiumOn && idx < 3) return null;
-                    const lv = liveBy.get(identity(t.channel.login || t.channel.displayName));
+                    const lv = liveBy.get(identity(t.channel.mergeKey || t.channel.login || t.channel.displayName));
                     const p = t.channel.platform;
                     const alts = (t.altPlatforms ? t.altPlatforms.split(",") : []).filter((x): x is Platform => x in PLAT);
                     const pos = base + idx + 1;

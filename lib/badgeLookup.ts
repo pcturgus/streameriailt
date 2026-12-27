@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
-import { identity } from "@/lib/identity";
+import { creatorId } from "@/lib/identity";
 import { pickInfos, type BadgeInfo } from "@/lib/badges";
 
 // Kūrėjo raktas: tas pats vardas skirtingose platformose duoda tą patį raktą
-export const creatorKey = (ch: { login: string; displayName: string; id?: string }) => identity(ch.login || ch.displayName) || ch.id || "";
+export const creatorKey = (ch: { login: string; displayName: string; mergeKey?: string | null; id?: string }) => creatorId(ch);
 
 const activeWhere = () => ({ revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] });
 const toInfo = (r: { code: string; period: string; expiresAt: Date | null }): BadgeInfo => ({

@@ -35,7 +35,7 @@ export async function GET() {
     let badges: BadgeInfo[] = [];
     if (user) {
       try {
-        const mine = await prisma.channel.findMany({ where: { ownerId: user.id, status: "APPROVED" }, select: { id: true, platform: true, login: true, displayName: true } });
+        const mine = await prisma.channel.findMany({ where: { ownerId: user.id, status: "APPROVED" }, select: { id: true, platform: true, login: true, displayName: true, mergeKey: true } });
         if (mine.length) {
           const [rks, total] = await Promise.all([
             prisma.ranking.findMany({ where: { period: "30d", channelId: { in: mine.map((c) => c.id) } }, select: { channelId: true, rank: true } }),

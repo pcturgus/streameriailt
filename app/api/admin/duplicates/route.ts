@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { identity } from "@/lib/identity";
+import { creatorId } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,9 @@ export async function GET() {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const chs = await prisma.channel.findMany({
     where: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } },
-    select: { id: true, login: true, displayName: true, platform: true, avatarUrl: true, ownerId: true, owner: { select: { displayName: true } } },
+    select: { id: true, login: true, displayName: true, mergeKey: true, platform: true, avatarUrl: true, ownerId: true, owner: { select: { displayName: true } } },
   });
-  const key = (c: { login: string; displayName: string; id: string }) => identity(c.login || c.displayName) || c.id;
+  const key = (c: { login: string; displayName: string; mergeKey: string | null; id: string }) => creatorId(c);
 
   const byKey = new Map<string, typeof chs>();
   for (const c of chs) byKey.set(key(c), [...(byKey.get(key(c)) ?? []), c]);
@@ -42,6 +42,12 @@ export async function GET() {
       if (similar.length >= 30) break;
     }
   }
+  const manualMap = new Map<string, typeof chs>();
+  for (const c of chs) if (c.mergeKey) manualMap.set(c.mergeKey, [...(manualMap.get(c.mergeKey) ?? []), c]);
+  const manual = [...manualMap.entries()].map(([k, g]) => ({
+    key: k,
+    channels: [...(byKey.get(k) ?? []).filter((x) => !x.mergeKey), ...g].map((c) => ({ id: c.id, name: c.displayName, platform: c.platform, merged: !!c.mergeKey })),
+  }));
   const slim = (c: (typeof chs)[number]) => ({ id: c.id, name: c.displayName, platform: c.platform, avatarUrl: c.avatarUrl });
-  return NextResponse.json({ merged, owner, similar: similar.map((s) => ({ a: slim(s.a), b: slim(s.b) })) });
+  return NextResponse.json({ merged, manual, owner, similar: similar.map((s) => ({ a: slim(s.a), b: slim(s.b) })) });
 }

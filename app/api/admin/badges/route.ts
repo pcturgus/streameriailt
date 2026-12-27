@@ -11,7 +11,7 @@ const forbidden = () => NextResponse.json({ error: "Forbidden" }, { status: 403 
 
 async function creatorOf(channelId: string | null) {
   if (!channelId) return null;
-  const ch = await prisma.channel.findUnique({ where: { id: channelId }, select: { id: true, login: true, displayName: true, platform: true } });
+  const ch = await prisma.channel.findUnique({ where: { id: channelId }, select: { id: true, login: true, displayName: true, mergeKey: true, platform: true } });
   return ch ? { key: creatorKey(ch), label: `${ch.displayName} (${ch.platform})` } : null;
 }
 

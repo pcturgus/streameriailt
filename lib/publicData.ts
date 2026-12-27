@@ -97,7 +97,7 @@ export const getChannelPage = unstable_cache(
   async (id: string) => {
     const ch = await prisma.channel.findUnique({
       where: { id },
-      select: { id: true, status: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, verified: true, followers: true },
+      select: { id: true, status: true, platform: true, login: true, displayName: true, mergeKey: true, avatarUrl: true, url: true, verified: true, followers: true },
     });
     if (!ch || ch.status !== "APPROVED") return null;
     const now = new Date();

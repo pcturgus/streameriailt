@@ -242,31 +242,77 @@ function NotifySend({ notify }: { notify: Notify }) {
   );
 }
 
-type Dup = { merged: number; owner: { who: string; channels: { id: string; name: string; platform: Plat }[] }[]; similar: { a: { id: string; name: string; platform: Plat }; b: { id: string; name: string; platform: Plat } }[] };
-function Duplicates({ onOpen }: { onOpen: (id: string) => void }) {
+type DupCh = { id: string; name: string; platform: Plat };
+type Dup = { merged: number; manual: { key: string; channels: (DupCh & { merged: boolean })[] }[]; owner: { who: string; channels: DupCh[] }[]; similar: { a: DupCh; b: DupCh }[] };
+function Duplicates({ onOpen, notify }: { onOpen: (id: string) => void; notify: Notify }) {
   const [d, setD] = useState<Dup | null>(null);
-  useEffect(() => { call<Dup>("/api/admin/duplicates").then((r) => r.ok && setD(r.data)); }, []);
-  const chip = (c: { id: string; name: string; platform: Plat }) => (
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => call<Dup>("/api/admin/duplicates").then((r) => r.ok && setD(r.data));
+  useEffect(() => { load(); }, []);
+  async function merge(id: string, ids: string[], label: string) {
+    if (!confirm(`Sujungti į vieną kūrėją?\n\n${label}\n\nReitinge, ženkliukuose ir pranešimuose jie bus skaičiuojami kaip vienas žmogus (pirmasis – pagrindinis). Atskirti galima bet kada. Reitingas atsinaujins per ~1 val.`)) return;
+    setBusy(id);
+    const r = await call<{ error?: string }>("/api/admin/merge", "POST", { channelIds: ids });
+    setBusy(null);
+    notify(r.ok, r.ok ? "Sujungta. Reitingas atsinaujins per ~1 val." : r.data.error ?? "Nepavyko");
+    load();
+  }
+  async function split(channelId: string) {
+    setBusy(channelId);
+    const r = await call("/api/admin/merge", "DELETE", { channelId });
+    setBusy(null);
+    notify(r.ok, r.ok ? "Atskirta" : "Nepavyko");
+    load();
+  }
+  const chip = (c: DupCh) => (
     <button key={c.id} onClick={() => onOpen(c.id)} className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs hover:border-indigo-400/50">
       <span className="text-white">{c.name}</span> <span className={PC[c.platform]}>{PL[c.platform]}</span>
     </button>
   );
+  const mergeBtn = (id: string, ids: string[], label: string) => (
+    <button onClick={() => merge(id, ids, label)} disabled={busy === id} className={`${btn} ml-auto border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50`}>{busy === id ? "Jungiama…" : "Sujungti"}</button>
+  );
   return (
     <div className={`${card} p-5 lg:col-span-2`}>
       <h3 className="text-sm font-bold text-white">Dubliai ir tie patys žmonės</h3>
-      <p className="mb-4 text-xs text-slate-500">Tas pats vardas skirtingose platformose sujungiamas automatiškai (reitinge, ženkliukuose – kaip vienas kūrėjas). Čia matote atvejus, kai tas pats žmogus gali būti skaičiuojamas kaip keli.</p>
+      <p className="mb-4 text-xs text-slate-500">Tas pats vardas skirtingose platformose sujungiamas automatiškai. Čia matote atvejus, kai tas pats žmogus gali būti skaičiuojamas kaip keli, ir galite juos sujungti.</p>
       {!d ? <p className="text-xs text-slate-500">Kraunama…</p> : (
         <div className="space-y-5">
-          <div className="flex items-center gap-2 text-xs text-slate-300"><span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-300">{d.merged}</span> kūrėjai jau automatiškai sujungti iš kelių platformų</div>
+          <div className="flex items-center gap-2 text-xs text-slate-300"><span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-300">{d.merged}</span> kūrėjai sujungti iš kelių platformų (automatiškai arba jūsų)</div>
+          {d.manual.length > 0 && (
+            <div>
+              <div className="mb-2 text-xs font-semibold text-slate-200">Jūsų sujungti ({d.manual.length})</div>
+              <ul className="space-y-2">
+                {d.manual.map((g) => (
+                  <li key={g.key} className="flex flex-wrap items-center gap-2">
+                    {g.channels.map((c) => (
+                      <span key={c.id} className="inline-flex items-center gap-1">
+                        {chip(c)}
+                        {c.merged && <button onClick={() => split(c.id)} disabled={busy === c.id} title="Atskirti šį kanalą" className="text-[11px] text-amber-300 hover:text-amber-200 disabled:opacity-50">atskirti</button>}
+                      </span>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div>
             <div className="mb-2 text-xs font-semibold text-slate-200">Vienas prisijungęs vartotojas, skirtingi vardai ({d.owner.length})</div>
-            {d.owner.length === 0 ? <p className="text-xs text-slate-500">Tokių nėra.</p> : <ul className="space-y-2">{d.owner.map((o, i) => <li key={i} className="flex flex-wrap items-center gap-2"><span className="text-xs text-slate-500">{o.who}:</span>{o.channels.map(chip)}</li>)}</ul>}
+            {d.owner.length === 0 ? <p className="text-xs text-slate-500">Tokių nėra.</p> : (
+              <ul className="space-y-2">{d.owner.map((o, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2"><span className="text-xs text-slate-500">{o.who}:</span>{o.channels.map(chip)}{mergeBtn(`o${i}`, o.channels.map((c) => c.id), o.channels.map((c) => c.name).join(" + "))}</li>
+              ))}</ul>
+            )}
           </div>
           <div>
             <div className="mb-2 text-xs font-semibold text-slate-200">Panašūs vardai skirtingose platformose ({d.similar.length})</div>
-            {d.similar.length === 0 ? <p className="text-xs text-slate-500">Panašių nerasta.</p> : <ul className="space-y-2">{d.similar.map((s, i) => <li key={i} className="flex flex-wrap items-center gap-2">{chip(s.a)}<span className="text-slate-600">≈</span>{chip(s.b)}</li>)}</ul>}
+            {d.similar.length === 0 ? <p className="text-xs text-slate-500">Panašių nerasta.</p> : (
+              <ul className="space-y-2">{d.similar.map((s, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2">{chip(s.a)}<span className="text-slate-600">≈</span>{chip(s.b)}{mergeBtn(`s${i}`, [s.a.id, s.b.id], `${s.a.name} + ${s.b.name}`)}</li>
+              ))}</ul>
+            )}
+            <p className="mt-2 text-[11px] text-slate-600">Prieš jungdami patikrinkite, ar tai tikrai tas pats žmogus: panašūs vardai kartais priklauso skirtingiems žmonėms.</p>
           </div>
-          <p className="text-[11px] text-slate-600">Sujungti skirtingais vardais šiuo metu automatiškai negalima – tam reikėtų atskiro „sujungimo“ lauko. Tai galima pridėti vėliau.</p>
         </div>
       )}
     </div>
@@ -278,7 +324,7 @@ export function ToolsTab({ notify, openDrawer }: { notify: Notify; openDrawer: (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <BadgeGrant notify={notify} />
       <NotifySend notify={notify} />
-      <Duplicates onOpen={openDrawer} />
+      <Duplicates onOpen={openDrawer} notify={notify} />
     </div>
   );
 }

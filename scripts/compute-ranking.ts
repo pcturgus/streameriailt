@@ -1,7 +1,7 @@
 import { reportRun } from "../lib/health";
 import { pushNotifications, type NotifyRow } from "../lib/notify";
 import { PrismaClient, Platform } from "@prisma/client";
-import { identity } from "../lib/identity";
+import { creatorId } from "../lib/identity";
 
 try {
   process.loadEnvFile();
@@ -104,7 +104,7 @@ async function compute() {
       channel: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } },
     },
     orderBy: { date: "asc" },
-    include: { channel: { select: { id: true, platform: true, login: true, displayName: true, createdAt: true } } },
+    include: { channel: { select: { id: true, platform: true, login: true, displayName: true, mergeKey: true, createdAt: true } } },
   });
   const firstSeen = new Map(
     (await prisma.channelStat.groupBy({ by: ["channelId"], _min: { date: true } })).map((g): [string, Date | null] => [g.channelId, g._min.date])
@@ -115,7 +115,7 @@ async function compute() {
   for (const s of stats) {
     if (!(s.avgViewers > 0 || s.peakViewers > 0 || s.hoursStreamed > 0)) continue;
     const ch = s.channel;
-    const key = identity(ch.login || ch.displayName) || ch.id;
+    const key = creatorId(ch);
     let c = creators.get(key);
     if (!c) {
       c = { key, channels: new Map(), days: new Map(), firstStat: null, createdAt: ch.createdAt };

@@ -10,4 +10,5 @@ export const PUBLIC_CHANNEL = {
   platformVerified: true,
   language: true,
   followers: true,
+  mergeKey: true,
 } as const;

@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import { identity } from "./identity";
+import { creatorId } from "./identity";
 import { BADGES } from "./badges";
 
 export type NotifyRow = { userId: string; type: "badge" | "rank" | "clip" | "warn"; title: string; link?: string; key: string };
@@ -20,11 +20,11 @@ export async function pushNotifications(prisma: PrismaClient, rows: NotifyRow[])
 export async function ownersByCreator(prisma: PrismaClient): Promise<Map<string, { userId: string; channelId: string }[]>> {
   const chs = await prisma.channel.findMany({
     where: { ownerId: { not: null }, status: "APPROVED" },
-    select: { id: true, login: true, displayName: true, ownerId: true },
+    select: { id: true, login: true, displayName: true, mergeKey: true, ownerId: true },
   });
   const m = new Map<string, { userId: string; channelId: string }[]>();
   for (const c of chs) {
-    const k = identity(c.login || c.displayName) || c.id;
+    const k = creatorId(c);
     m.set(k, [...(m.get(k) ?? []), { userId: c.ownerId as string, channelId: c.id }]);
   }
   return m;
