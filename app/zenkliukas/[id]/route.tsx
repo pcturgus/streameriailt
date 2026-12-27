@@ -17,7 +17,10 @@ async function avatarData(url: string | null): Promise<string | null> {
     if (!r.ok) return null;
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 600_000) return null;
-    return `data:${r.headers.get("content-type") || "image/jpeg"};base64,${buf.toString("base64")}`;
+    // generatorius supranta tik PNG / JPEG / GIF (pvz. WebP jį sugadintų) – pagal failo pradžią
+    const mime = buf[0] === 0x89 && buf[1] === 0x50 ? "image/png" : buf[0] === 0xff && buf[1] === 0xd8 ? "image/jpeg" : buf[0] === 0x47 && buf[1] === 0x49 ? "image/gif" : null;
+    if (!mime) return null;
+    return `data:${mime};base64,${buf.toString("base64")}`;
   } catch {
     return null;
   }
