@@ -44,7 +44,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         {rank ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginLeft: 12 }}>
             <div style={{ display: "flex", fontSize: 66, color: "#fcd34d", lineHeight: 1 }}>#{rank.rank}</div>
-            <div style={{ display: "flex", fontSize: 15, color: "#c7d2fe", marginTop: 4 }}>iš {rankTotal} aktyvių</div>
+            <div style={{ display: "flex", fontSize: 15, color: "#c7d2fe", marginTop: 4 }}>iš {rankTotal} transliavusių</div>
           </div>
         ) : null}
       </div>

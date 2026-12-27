@@ -154,7 +154,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
   }
   if (!d) return <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div>;
   const cards: [string, number][] = [
-    ["Aktyvūs kanalai", d.counts.active], ["Gyvai dabar", d.counts.live], ["Nauji per 24 val.", d.counts.new24h],
+    ["Patvirtinti kanalai", d.counts.active], ["Gyvai dabar", d.counts.live], ["Nauji per 24 val.", d.counts.new24h],
     ["Pašalinti", d.counts.removed], ["Užblokuoti", d.counts.blocked], ["Vartotojai", d.counts.users],
   ];
   const bad = d.health.filter((h) => h.status !== "ok");
@@ -181,7 +181,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer }: Shared) {
         <h3 className="text-sm font-semibold text-white mb-1">Augimas per 14 dienų</h3>
         <p className="text-[11px] text-slate-500 mb-3">Duomenys iš dienos statistikos. „Žiūrovų suma“ – visų kanalų vidutinių žiūrovų suma per dieną (apytikslė bendra auditorija).</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <Bars title="Aktyvūs kanalai" unit="kan." color="#818CF8" data={serie("active")} />
+          <Bars title="Transliavę kanalai" unit="kan." color="#818CF8" data={serie("active")} />
           <Bars title="Žiūrovų suma (vid.)" unit="žiūr." color="#34D399" data={serie("viewers")} />
           <Bars title="Transliuota valandų" unit="val." color="#38BDF8" data={serie("hours")} />
           <Bars title="Nauji kanalai" unit="kan." color="#FBBF24" data={serie("newChannels")} />
@@ -332,7 +332,7 @@ function ChannelsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={filt(setQ)} placeholder="Ieškoti pagal vardą..." className={`${inp} flex-1 min-w-44`} />
         <GlassSelect value={plat} onChange={filt(setPlat)} className={inp}><option value="">Visos platformos</option><option value="TWITCH">Twitch</option><option value="KICK">Kick</option><option value="YOUTUBE">YouTube</option></GlassSelect>
-        <GlassSelect value={status} onChange={filt(setStatus)} className={inp}><option value="">Visi statusai</option><option value="APPROVED">Aktyvūs</option><option value="EXPIRED">Pašalinti</option><option value="REJECTED">Užblokuoti</option><option value="PENDING">Laukiantys</option></GlassSelect>
+        <GlassSelect value={status} onChange={filt(setStatus)} className={inp}><option value="">Visi statusai</option><option value="APPROVED">Patvirtinti</option><option value="EXPIRED">Pašalinti</option><option value="REJECTED">Užblokuoti</option><option value="PENDING">Laukiantys</option></GlassSelect>
         <GlassSelect value={filter} onChange={filt(setFilter)} className={inp}><option value="">Visi kanalai</option><option value="live">Tik gyvai dabar</option><option value="expiring">Netrukus bus pašalinti</option><option value="verified">Patvirtinti ✓</option><option value="owned">Su prisijungusiu savininku</option></GlassSelect>
         <GlassSelect value={sort} onChange={filt(setSort)} className={inp}><option value="new">Naujausi</option><option value="old">Seniausi</option><option value="activated">Neseniai aktyvuoti</option><option value="name">Pagal vardą</option></GlassSelect>
         <a href="/api/admin/channels/export" className={`${inp} flex items-center hover:border-slate-600`}>Eksportuoti CSV</a>

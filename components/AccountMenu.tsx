@@ -168,7 +168,7 @@ export default function AccountMenu({ me }: { me: MeData }) {
                 {channel?.rank != null && (
                   <div className="ml-auto shrink-0 text-center rounded-xl bg-black/25 px-2.5 py-1.5" title="Vieta tarp visų, kas transliavo per pastarąsias 30 dienų">
                     <div className="text-lg font-bold leading-none text-amber-300">#{channel.rank}</div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">iš {channel.total} aktyvių</div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">iš {channel.total} transliavusių</div>
                   </div>
                 )}
                 {channel && channel.rank == null && (

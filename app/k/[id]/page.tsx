@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ch = data?.ch;
   if (!ch) return { title: "Kanalas nerastas – Streameriai.Lt" };
   const pname = PL[ch.platform].label;
-  const place = data?.rank ? ` Reitinge #${data.rank.rank} iš ${data.rankTotal} aktyvių Lietuvos streamerių.` : "";
+  const place = data?.rank ? ` Reitinge #${data.rank.rank} iš ${data.rankTotal} transliavusių Lietuvos streamerių.` : "";
   const title = `${ch.displayName} (${pname}): statistika, klipai ir reitingas – Streameriai.Lt`;
   const description = `${ch.displayName} (${pname}): transliacijų statistika, žiūrovų grafikas, klipai ir ženkliukai.${place}`;
   // ?v=2 – kad Discord/Facebook neimtų anksčiau išsaugoto (sugedusio) paveikslėlio
@@ -136,7 +136,7 @@ export default async function ChannelPage({ params }: Props) {
         )}
 
         <Stagger className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{rank ? `#${rank.rank}` : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Reitingo vieta{rank ? ` iš ${rankTotal} aktyvių` : " · per 30 d. nestreaminta"}</div></StaggerItem>
+          <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{rank ? `#${rank.rank}` : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Reitingo vieta{rank ? ` iš ${rankTotal} transliavusių` : " · per 30 d. nestreaminta"}</div></StaggerItem>
           <StaggerItem lift className={card}><div className="text-2xl font-bold text-indigo-300">{rank ? rank.score.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Taškai</div></StaggerItem>
           <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{rank?.avgViewers ? fmt(rank.avgViewers) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Vid. žiūrovai (30 d.)</div></StaggerItem>
           <StaggerItem lift className={card}><div className="text-2xl font-bold text-white">{hours ? hours.toFixed(1) : "–"}</div><div className="text-[11px] text-slate-400 mt-0.5">Valandos (30 d.){peak ? ` · pikas ${fmt(peak)}` : ""}</div></StaggerItem>
