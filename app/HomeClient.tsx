@@ -338,6 +338,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <Avatar name={me.data.user.displayName} src={me.data.user.avatarUrl} className="w-8 h-8 rounded-full text-xs" />
                 <span className="hidden sm:block text-xs font-semibold text-slate-200 max-w-[8rem] truncate">{me.data.user.displayName}</span>
                 {(me.data.unseenReplies ?? 0) > 0 && <a href="/kontaktai" className="text-xs font-semibold text-emerald-200 hover:text-emerald-100 border border-emerald-500/40 bg-emerald-500/10 rounded-md px-1.5 sm:px-2 py-1 whitespace-nowrap">Atsakymas ({me.data.unseenReplies})</a>}
+                <a href="/zenkliukai" className="max-sm:hidden text-xs font-semibold text-indigo-200 hover:text-white border border-indigo-500/40 bg-indigo-500/10 rounded-md px-2 py-1 whitespace-nowrap">Ženkliukas</a>
                 {me.data.hasVip && <a href="/vip" className="text-xs font-semibold text-amber-200 hover:text-amber-100 border border-amber-500/40 bg-amber-500/10 rounded-md px-1.5 sm:px-2 py-1 whitespace-nowrap">VIP<span className="hidden sm:inline"> kortelė</span></a>}
                 {me.data.user.isAdmin && <a href="/admin" className="max-sm:hidden text-xs font-semibold text-indigo-300 hover:text-indigo-200 border border-indigo-500/40 rounded-md px-2 py-1">Admin</a>}
                 <button onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.reload(); }} className="text-xs text-slate-400 hover:text-white transition-colors">Atsijungti</button>
