@@ -158,6 +158,12 @@ async function sync() {
       },
     });
 
+    // Automatiškai pašalintas (14 d. be transliacijų) kanalas vėl transliuoja – grąžiname į svetainę
+    if (ch.status === "EXPIRED" && ch.removedReason === "AUTO") {
+      await prisma.channel.update({ where: { id: ch.id }, data: { status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null } });
+      console.log(`  ↺ grąžintas kanalas: ${s.user_login}`);
+    }
+
     const data = {
       isLive: true,
       title: s.title,

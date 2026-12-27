@@ -40,8 +40,14 @@ async function main() {
     }
   }
 
-  // 2) paliekame tik tuos, kurių dar nėra (nepaliečiame pašalintų ar užblokuotų)
+  // 2) paliekame tik tuos, kurių dar nėra (užblokuotų ir administratoriaus pašalintų nepaliečiame)
   const ids = [...found.keys()];
+  // Automatiškai pašalinti (14 d. be transliacijų) kanalai, kurie vėl transliuoja, grąžinami
+  const back = await prisma.channel.updateMany({
+    where: { platform: "YOUTUBE", platformId: { in: ids }, status: "EXPIRED", removedReason: "AUTO" },
+    data: { status: "APPROVED", activatedAt: new Date(), removedReason: null, removedAt: null },
+  });
+  if (back.count) console.log(`  ↺ grąžinta pašalintų kanalų: ${back.count}`);
   const known = new Set(
     (await prisma.channel.findMany({ where: { platform: "YOUTUBE", platformId: { in: ids } }, select: { platformId: true } })).map((c) => c.platformId)
   );
