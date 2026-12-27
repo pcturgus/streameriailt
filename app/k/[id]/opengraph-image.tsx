@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getChannelPage } from "@/lib/publicData";
+import { ogAvatar } from "@/lib/ogAvatar";
 
 export const alt = "Streameriai.Lt kanalas";
 export const size = { width: 1200, height: 630 };
@@ -11,22 +12,6 @@ const PL: Record<string, { label: string; color: string }> = {
   KICK: { label: "Kick", color: "#2f9e1a" },
   YOUTUBE: { label: "YouTube", color: "#d11414" },
 };
-
-async function avatarData(url: string | null): Promise<string | null> {
-  if (!url || !url.startsWith("https://")) return null;
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(2500) });
-    if (!r.ok) return null;
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length > 600_000) return null;
-    // generatorius supranta tik PNG / JPEG / GIF (pvz. WebP jį sugadintų) – pagal failo pradžią
-    const mime = buf[0] === 0x89 && buf[1] === 0x50 ? "image/png" : buf[0] === 0xff && buf[1] === 0xd8 ? "image/jpeg" : buf[0] === 0x47 && buf[1] === 0x49 ? "image/gif" : null;
-    if (!mime) return null;
-    return `data:${mime};base64,${buf.toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
 
 // Šriftas su lietuviškomis raidėmis (numatytasis jų neturi)
 const font = () => fetch("https://streameriai.lt/fonts/DejaVuSans-Bold.ttf").then((r) => r.arrayBuffer());
@@ -50,7 +35,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   const { ch, rank, rankTotal, stats } = data;
   const pl = PL[ch.platform] ?? PL.TWITCH;
-  const av = await avatarData(ch.avatarUrl);
+  const av = await ogAvatar(ch.avatarUrl);
   const name = ch.displayName.length > 20 ? ch.displayName.slice(0, 19) + "…" : ch.displayName;
   const nameSize = name.length > 14 ? 76 : 96;
   const avg = rank?.avgViewers ? String(Math.round(rank.avgViewers)) : stats.length ? String(Math.round(stats.reduce((a, s) => a + s.avgViewers, 0) / stats.length)) : "–";
