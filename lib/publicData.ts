@@ -2,6 +2,7 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
 import { activeBadges, allBadges, creatorKey } from "@/lib/badgeLookup";
+import { creatorId } from "@/lib/identity";
 
 // Vieši duomenys laikomi Vercel keše, kad lankytojai nežadintų Neon bazės.
 // Kešą atnaujina workeriai (POST /api/refresh) ir admin veiksmai; TTL – tik atsarginis variantas.
@@ -102,7 +103,7 @@ export const getChannelPage = unstable_cache(
     if (!ch || ch.status !== "APPROVED") return null;
     const now = new Date();
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
-    const [vip, badgeInfos, stats, rank, rankTotal, clips] = await Promise.all([
+    const [vip, badgeInfos, stats, rank, rankTotal, clips, pool] = await Promise.all([
       prisma.vipSponsor.findFirst({
         where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
         select: { about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true, endsAt: true },
@@ -112,9 +113,16 @@ export const getChannelPage = unstable_cache(
       prisma.ranking.findUnique({ where: { channelId_period: { channelId: id, period: "30d" } } }),
       prisma.ranking.count({ where: { period: "30d" } }),
       prisma.clip.findMany({ where: { channelId: id, hidden: false }, orderBy: { views: "desc" }, take: 6 }),
+      prisma.channel.findMany({
+        where: { status: "APPROVED", id: { not: id }, NOT: { platformId: { startsWith: "seed-" } } },
+        select: { id: true, platform: true, login: true, displayName: true, mergeKey: true },
+      }),
     ]);
-    return { ch, vip, badgeInfos, stats, rank, rankTotal, clips };
+    // Kiti to paties kūrėjo kanalai (sujungti admino arba to paties vardo kitose platformose)
+    const me = creatorId(ch);
+    const others = pool.filter((c) => creatorId(c) === me).map((c) => ({ id: c.id, platform: c.platform, displayName: c.displayName }));
+    return { ch, vip, badgeInfos, stats, rank, rankTotal, clips, others };
   },
-  ["public-channel-v1"],
+  ["public-channel-v2"],
   { tags: [TAG_CHANNELS], revalidate: CHANNEL_TTL }
 );

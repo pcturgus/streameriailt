@@ -51,7 +51,7 @@ export default async function ChannelPage({ params }: Props) {
   const data = await getChannel(id);
   if (!data) notFound();
 
-  const { ch, badgeInfos, stats, rank, rankTotal, clips } = data;
+  const { ch, badgeInfos, stats, rank, rankTotal, clips, others } = data;
   const now = new Date();
   const vip = data.vip && new Date(data.vip.endsAt) > now ? data.vip : null;
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
@@ -96,6 +96,20 @@ export default async function ChannelPage({ params }: Props) {
             <ShareButton title={`${ch.displayName} – Streameriai.Lt`} text={rank ? `${ch.displayName} yra #${rank.rank} Lietuvos streamerių reitinge` : `${ch.displayName} Streameriai.Lt`} className="max-sm:w-full" />
           </div>
         </Reveal>
+
+        {others.length > 0 && (
+          <Reveal className="glass-card mt-6 rounded-xl p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Šis kūrėjas transliuoja ir čia</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {others.map((o) => (
+                <a key={o.id} href={`/k/${o.id}`} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-sm font-semibold text-slate-100 transition-all hover:-translate-y-0.5 hover:border-indigo-400/60">
+                  <span className={PL[o.platform].text}>{PL[o.platform].label}</span>
+                  <span className="text-slate-300">{o.displayName}</span>
+                </a>
+              ))}
+            </div>
+          </Reveal>
+        )}
 
         <BadgeGrid items={badgeInfos} />
 
