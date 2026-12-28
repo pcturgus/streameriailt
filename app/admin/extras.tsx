@@ -249,13 +249,15 @@ function Duplicates({ onOpen, notify }: { onOpen: (id: string) => void; notify: 
   const [busy, setBusy] = useState<string | null>(null);
   const load = () => call<Dup>("/api/admin/duplicates").then((r) => r.ok && setD(r.data));
   useEffect(() => { load(); }, []);
-  async function merge(id: string, ids: string[], label: string) {
-    if (!confirm(`Sujungti į vieną kūrėją?\n\n${label}\n\nReitinge, ženkliukuose ir pranešimuose jie bus skaičiuojami kaip vienas žmogus (pirmasis – pagrindinis). Atskirti galima bet kada. Reitingas atsinaujins per ~1 val.`)) return;
+  const [mm, setMm] = useState<(ChHit | null)[]>([null, null, null]);
+  async function merge(id: string, ids: string[], label: string): Promise<boolean> {
+    if (!confirm(`Sujungti į vieną kūrėją?\n\n${label}\n\nReitinge, ženkliukuose ir pranešimuose jie bus skaičiuojami kaip vienas žmogus (pirmasis – pagrindinis). Atskirti galima bet kada. Reitingas atsinaujins per ~1 val.`)) return false;
     setBusy(id);
     const r = await call<{ error?: string }>("/api/admin/merge", "POST", { channelIds: ids });
     setBusy(null);
     notify(r.ok, r.ok ? "Sujungta. Reitingas atsinaujins per ~1 val." : r.data.error ?? "Nepavyko");
     load();
+    return r.ok;
   }
   async function split(channelId: string) {
     setBusy(channelId);
@@ -279,6 +281,29 @@ function Duplicates({ onOpen, notify }: { onOpen: (id: string) => void; notify: 
       {!d ? <p className="text-xs text-slate-500">Kraunama…</p> : (
         <div className="space-y-5">
           <div className="flex items-center gap-2 text-xs text-slate-300"><span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-300">{d.merged}</span> kūrėjai sujungti iš kelių platformų (automatiškai arba jūsų)</div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="mb-1 text-xs font-semibold text-slate-200">Sujungti rankiniu būdu</div>
+            <p className="mb-2 text-[11px] text-slate-500">Kai to paties žmogaus kanalai turi visiškai skirtingus vardus. Pasirinkite 2–3 kanalus; pirmasis tampa pagrindiniu.</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {mm.map((c, i) => (
+                <div key={i}>
+                  <div className="mb-1 text-[11px] text-slate-500">{i === 0 ? "Pagrindinis kanalas" : i === 1 ? "Antras kanalas" : "Trečias (nebūtina)"}</div>
+                  <ChannelPicker picked={c} onPick={(x) => setMm(mm.map((y, j) => (j === i ? x : y)))} />
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <button
+                disabled={new Set(mm.filter(Boolean).map((c) => c!.id)).size < 2 || busy === "mm"}
+                onClick={async () => {
+                  const picked = mm.filter(Boolean) as ChHit[];
+                  const ok = await merge("mm", [...new Set(picked.map((c) => c.id))], picked.map((c) => `${c.displayName} (${PL[c.platform]})`).join(" + "));
+                  if (ok) setMm([null, null, null]);
+                }}
+                className={`${btn} border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50`}
+              >{busy === "mm" ? "Jungiama…" : "Sujungti pasirinktus"}</button>
+            </div>
+          </div>
           {d.manual.length > 0 && (
             <div>
               <div className="mb-2 text-xs font-semibold text-slate-200">Jūsų sujungti ({d.manual.length})</div>
