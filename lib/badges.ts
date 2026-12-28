@@ -32,7 +32,7 @@ const HEART_SP: [number, number, number][] = [[14, 16, 1], [188, 20, 1], [100, 8
 
 // Žiūrovų pakopos (30 d. vidurkis) ir retumas. Čia keičiama; ženkliukai, skyrimas ir išvaizda imami iš šio sąrašo.
 export const VIEWER_TIERS: [number, Rarity][] = [
-  [25, "common"], [50, "common"], [75, "common"], [100, "rare"], [150, "rare"], [200, "rare"], [300, "epic"],
+  [25, "common"], [50, "common"], [75, "common"], [100, "rare"], [150, "rare"], [200, "rare"], [250, "rare"], [300, "epic"],
   [400, "epic"], [500, "epic"], [750, "epic"], [1000, "legend"], [1500, "legend"], [2000, "legend"],
 ];
 const VIEWER_DEFS: BadgeDef[] = VIEWER_TIERS.map(([n, rarity]): BadgeDef => ({
