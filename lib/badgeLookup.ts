@@ -13,7 +13,7 @@ const toInfo = (r: { code: string; period: string; expiresAt: Date | null }): Ba
 });
 
 // Aktyvūs ženkliukai (nenuimti ir nepasibaigę) pagal kūrėjo raktą. Klaida neturi sugadinti puslapio.
-export async function activeBadges(creators: string[], max = 3): Promise<Map<string, BadgeInfo[]>> {
+export async function activeBadges(creators: string[], max = 12): Promise<Map<string, BadgeInfo[]>> {
   const out = new Map<string, BadgeInfo[]>();
   const keys = [...new Set(creators.filter(Boolean))];
   if (!keys.length) return out;

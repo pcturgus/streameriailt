@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import { Award, Clapperboard, Crown, Flame, Heart, Medal, MoonStar, RadioTower, ShieldCheck, Star, TrendingUp, Trophy, Users, type LucideIcon } from "lucide-react";
+import { Award, Clapperboard, Crown, Flame, Gem, Heart, Medal, MoonStar, RadioTower, ShieldCheck, Star, TrendingUp, Trophy, Users, type LucideIcon } from "lucide-react";
 import { BADGES } from "@/lib/badges";
 import { PILL, PILL_FALLBACK, type PillIcon } from "@/lib/badgePill";
 
 const ICONS: Record<PillIcon, LucideIcon> = {
   crown: Crown, medal: Medal, shield: ShieldCheck, trending: TrendingUp, trophy: Trophy, users: Users,
-  flame: Flame, moon: MoonStar, radio: RadioTower, award: Award, heart: Heart, star: Star, clap: Clapperboard,
+  flame: Flame, moon: MoonStar, radio: RadioTower, award: Award, heart: Heart, star: Star, clap: Clapperboard, gem: Gem,
 };
 
 export type PillSize = "card" | "profile";

@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
-import { isoWeekLabel } from "../lib/badges";
+import { isoWeekLabel, VIEWER_TIERS } from "../lib/badges";
 import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
 
 try {
@@ -13,7 +13,7 @@ try {
 const prisma = new PrismaClient();
 
 // ===== Ženkliukų taisyklės (skaičius galima keisti čia) =====
-const VIEWER_STEPS: [number, string][] = [[25, "viewers25"], [50, "viewers50"], [100, "viewers100"], [250, "viewers250"], [500, "viewers500"], [1000, "viewers1000"]];
+const VIEWER_STEPS: [number, string][] = VIEWER_TIERS.map(([n]) => [n, `viewers${n}`]);
 const STREAK_STEPS: [number, string][] = [[7, "streak7"], [14, "streak14"], [30, "streak30"], [100, "streak100"]];
 const LIVE_CODES = [...VIEWER_STEPS.map((x) => x[1]), ...STREAK_STEPS.map((x) => x[1]), "weekend", "visur", "veteran"];
 const ACTIVE_DAY_HOURS = 1; // diena serijai skaičiuojama, jei transliuota bent tiek valandų

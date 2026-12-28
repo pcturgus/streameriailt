@@ -373,5 +373,12 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 @keyframes bp-orbit { to { --bp-a: 360deg; } }
 @keyframes bp-sweep { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 
-/* Telefone mažose kortelėse rodomas tik svarbiausias ženkliukas, kad neuždengtų paveikslėlio (didelėje kortelėje lieka visi) */
-@media (max-width: 600px) { .gs-live .card:not(.card-big) .gs-badges > span > *:nth-child(n+2) { display: none; } }
+/* „+N“ lustas: kai ženkliukų daugiau nei telpa, likusieji parodomi užvedus pelę / paspaudus */
+.bpill-more { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; font-size: 9.5px; font-weight: 800; line-height: 1; border-radius: 7px; cursor: pointer; user-select: none; color: rgba(255, 255, 255, 0.92); border: 1.5px solid rgba(255, 255, 255, 0.28); background: rgba(8, 10, 18, 0.88); }
+.bpill-more:hover { border-color: rgba(255, 255, 255, 0.5); }
+.bp-more-m { display: none; }
+/* Telefone mažose kortelėse rodomas tik svarbiausias ženkliukas, o likusieji paslepiami po „+N“ */
+@media (max-width: 600px) {
+  .gs-live .card:not(.card-big) .gs-badges .bp-x2, .gs-live .card:not(.card-big) .gs-badges .bp-more-d { display: none; }
+  .gs-live .card:not(.card-big) .gs-badges .bp-more-m { display: inline-flex; }
+}

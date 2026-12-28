@@ -30,6 +30,17 @@ const L = (t: string, s: number, y: number, w?: number): Line => ({ t, s, y, w: 
 const SP_CORNERS: [number, number, number][] = [[14, 30, 1.2], [186, 28, 1], [170, 104, 0.9]];
 const HEART_SP: [number, number, number][] = [[14, 16, 1], [188, 20, 1], [100, 8, 0.8]];
 
+// Žiūrovų pakopos (30 d. vidurkis) ir retumas. Čia keičiama; ženkliukai, skyrimas ir išvaizda imami iš šio sąrašo.
+export const VIEWER_TIERS: [number, Rarity][] = [
+  [25, "common"], [50, "common"], [75, "common"], [100, "rare"], [150, "rare"], [200, "rare"], [300, "epic"],
+  [400, "epic"], [500, "epic"], [750, "epic"], [1000, "legend"], [1500, "legend"], [2000, "legend"],
+];
+const VIEWER_DEFS: BadgeDef[] = VIEWER_TIERS.map(([n, rarity]): BadgeDef => ({
+  code: `viewers${n}`, live: true, scope: "Vidurkis per paskutines 30 dienų", name: n === 25 ? "25 žiūrovai" : `${n} žiūrovų`, rarity,
+  how: `Vidutiniškai bent ${n} žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.`,
+  design: { p: "green", a: "wob", l: [] },
+}));
+
 const defs: BadgeDef[] = [
   // Mėnesio reitingas
   { code: "top1", name: "Mėnesio TOP 1", rarity: "legend", monthly: true, how: "Užėmė 1 vietą praėjusio mėnesio bendrame reitinge.",
@@ -52,18 +63,7 @@ const defs: BadgeDef[] = [
     design: { p: "green", a: "wob", l: [L("SAVAITĖS", 26, 42, 140), L("TOP 3", 60, 98, 150)] } },
 
   // Žiūrovų etapai
-  { code: "viewers25", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "25 žiūrovai", rarity: "common", how: "Vidutiniškai bent 25 žiūrovai per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "green", a: "wob", l: [L("25", 66, 72, 90), L("ŽIŪROVAI", 28, 106, 150)] } },
-  { code: "viewers50", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "50 žiūrovų", rarity: "common", how: "Vidutiniškai bent 50 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "cyan", a: "wob", l: [L("50", 66, 72, 90), L("ŽIŪROVŲ", 30, 106, 150)] } },
-  { code: "viewers100", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "100 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 100 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "purple", a: "bnc", l: [L("100", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers250", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "250 žiūrovų", rarity: "rare", how: "Vidutiniškai bent 250 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "pink", a: "bnc", l: [L("250", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers500", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "500 žiūrovų", rarity: "epic", how: "Vidutiniškai bent 500 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "red", a: "glw", l: [L("500", 62, 70, 110), L("ŽIŪROVŲ", 32, 108, 150)] } },
-  { code: "viewers1000", live: true, scope: "Vidurkis per paskutines 30 dienų", name: "1000 žiūrovų", rarity: "legend", how: "Vidutiniškai bent 1000 žiūrovų per 30 dienų. Pasikeitus vidurkiui, ženkliukas keičiasi.",
-    design: { p: "gold", a: "glw", bg: "flames", l: [L("1000", 56, 80, 130), L("ŽIŪROVŲ", 28, 112, 140)] } },
+  ...VIEWER_DEFS,
 
   // Pastovumas ir įpročiai
   { code: "streak7", live: true, scope: "Dienos iš eilės", name: "Serija 7 d.", rarity: "common", how: "Dabartinė serija: bent 7 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
@@ -103,7 +103,7 @@ const RARITY_WEIGHT: Record<Rarity, number> = { common: 1, rare: 2, epic: 3, leg
 // Šeimos: iš eilės einantys ženkliukai, rodomas tik aukščiausias (sąrašai nuo žemiausio iki aukščiausio)
 const FAMILIES: string[][] = [
   ["top10", "top3", "top2", "top1"],
-  ["viewers25", "viewers50", "viewers100", "viewers250", "viewers500", "viewers1000"],
+  VIEWER_TIERS.map(([n]) => `viewers${n}`),
   ["streak7", "streak14", "streak30", "streak100"],
   ["week3", "week2", "week1"],
 ];
