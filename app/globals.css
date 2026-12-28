@@ -372,3 +372,6 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 }
 @keyframes bp-orbit { to { --bp-a: 360deg; } }
 @keyframes bp-sweep { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+
+/* Telefone mažose kortelėse rodomas tik svarbiausias ženkliukas, kad neuždengtų paveikslėlio (didelėje kortelėje lieka visi) */
+@media (max-width: 600px) { .gs-live .card:not(.card-big) .gs-badges > span > *:nth-child(n+2) { display: none; } }
