@@ -132,7 +132,8 @@ async function sync() {
 
   // Papildomai tikriname mūsų sąraše esančius kanalus (kad rastume ir tuos, kurių kalba nenustatyta kaip lietuvių)
   const watch = await prisma.channel.findMany({
-    where: { platform: "TWITCH", status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } },
+    // Patvirtinti kanalai + tie, kurie prisijungė per Twitch (PENDING su savininku) – kad pastebėtume, kai jie pradeda transliuoti
+    where: { platform: "TWITCH", OR: [{ status: "APPROVED" }, { status: "PENDING", ownerId: { not: null } }], NOT: { platformId: { startsWith: "seed-" } } },
     select: { platformId: true },
   });
   const have = new Set(streams.map((s) => s.user_id));
@@ -157,6 +158,12 @@ async function sync() {
         displayName: s.user_name, avatarUrl, url, language: "lt", status: "APPROVED", platformVerified: partners.has(s.user_id),
       },
     });
+
+    // Prisijungęs savininkas pradėjo transliuoti – kanalas patvirtinamas automatiškai (rankiniu būdu nieko daryti nereikia)
+    if (ch.status === "PENDING" && ch.ownerId) {
+      await prisma.channel.update({ where: { id: ch.id }, data: { status: "APPROVED", activatedAt: new Date() } });
+      console.log(`  ✓ automatiškai patvirtintas: ${s.user_login}`);
+    }
 
     // Automatiškai pašalintas (14 d. be transliacijų) kanalas vėl transliuoja – grąžiname į svetainę
     if (ch.status === "EXPIRED" && ch.removedReason === "AUTO") {
