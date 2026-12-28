@@ -1,0 +1,35 @@
+// Ženkliukų išvaizda (neoninis piluliukas): ikona ir spalvos kiekvienam kodui.
+// Failas be priklausomybių. Pavadinimai, aprašymai ir retumas yra lib/badges.ts.
+
+export type PillIcon = "crown" | "medal" | "shield" | "trending" | "trophy" | "users" | "flame" | "moon" | "radio" | "award" | "heart" | "star" | "clap";
+export type PillLook = { i: PillIcon; ac: string; tx: string; rainbow?: boolean };
+
+export const PILL: Record<string, PillLook> = {
+  top1: { i: "crown", ac: "#fcd34d", tx: "#fff3c4" },
+  top2: { i: "medal", ac: "#cbd5e1", tx: "#f1f5f9" },
+  top3: { i: "medal", ac: "#f59e5b", tx: "#ffe2c9" },
+  top10: { i: "shield", ac: "#22d3ee", tx: "#d0f7fd" },
+  rising1: { i: "trending", ac: "#4ade80", tx: "#d1fadf" },
+  week1: { i: "trophy", ac: "#f472b6", tx: "#ffdcec" },
+  week2: { i: "medal", ac: "#22d3ee", tx: "#d0f7fd" },
+  week3: { i: "medal", ac: "#4ade80", tx: "#d1fadf" },
+  viewers25: { i: "users", ac: "#34d399", tx: "#d3f9e9" },
+  viewers50: { i: "users", ac: "#22d3ee", tx: "#d0f7fd" },
+  viewers100: { i: "users", ac: "#a78bfa", tx: "#e7defe" },
+  viewers250: { i: "users", ac: "#f472b6", tx: "#ffdcec" },
+  viewers500: { i: "users", ac: "#f87171", tx: "#ffdada" },
+  viewers1000: { i: "users", ac: "#fbbf24", tx: "#fff0c2" },
+  streak7: { i: "flame", ac: "#f59e0b", tx: "#ffeccb" },
+  streak14: { i: "flame", ac: "#f97316", tx: "#ffe0cc" },
+  streak30: { i: "flame", ac: "#ef4444", tx: "#ffd9d6" },
+  streak100: { i: "flame", ac: "#fb2c5a", tx: "#ffd3dd" },
+  weekend: { i: "moon", ac: "#a78bfa", tx: "#e7defe" },
+  visur: { i: "radio", ac: "#c084fc", tx: "#f1e3ff", rainbow: true },
+  veteran: { i: "award", ac: "#a78bfa", tx: "#e7defe" },
+  vip: { i: "heart", ac: "#fb7185", tx: "#ffe1e6" },
+  yearbest: { i: "star", ac: "#fcd34d", tx: "#fff3c4" },
+  clipking: { i: "clap", ac: "#c084fc", tx: "#f0defe" },
+  record: { i: "trophy", ac: "#fcd34d", tx: "#fff3c4" },
+};
+
+export const PILL_FALLBACK: PillLook = { i: "star", ac: "#94a3b8", tx: "#e2e8f0" };

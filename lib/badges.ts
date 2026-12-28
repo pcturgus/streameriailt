@@ -86,6 +86,8 @@ const defs: BadgeDef[] = [
     design: { p: "white", a: "beat", bg: "heart", l: [L("VIP", 48, 66, 96), L("RĖMĖJAS", 19, 90, 86)], sp: HEART_SP } },
 
   // Ypatingi
+  { code: "record", live: true, scope: "Visų laikų rekordas tarp visų kanalų", name: "Visų laikų rekordas", rarity: "legend", how: "Didžiausias žiūrovų pikas per visą svetainės istoriją tarp visų kanalų. Turi tik vienas kanalas; kai rekordą pagerina kitas (bent 5 %), ženkliukas pereina jam.",
+    design: { p: "gold", a: "glw", bg: "flames", l: [L("REKORDAS", 30, 70, 160)] } },
   { code: "yearbest", scope: "Kalendoriniai metai", name: "Metų streameris", rarity: "legend", manual: true, how: "Metų pabaigoje adminas paskelbia geriausią streamerį. Vienas per metus.",
     design: { p: "gold", a: "glw", bg: "flames", l: [L("METŲ", 30, 48, 90), L("STREAMERIS", 34, 104, 176)] } },
   { code: "clipking", name: "Klipų karalius", rarity: "rare", monthly: true, how: "Jo klipai per mėnesį surinko daugiausia peržiūrų.",
@@ -148,6 +150,8 @@ export function periodLabel(period: string): string {
     const mon = isoWeekMonday(Number(wk[1]), Number(wk[2]));
     return `${wk[1]} m. ${Number(wk[2])} sav. (${shortDate(mon)} – ${shortDate(mon + 6 * DAY)})`;
   }
+  const rec = /^rekordas:(\d+):(\d{4}-\d{2}-\d{2})$/.exec(period); // visų laikų rekordas: "rekordas:1240:2026-11-14"
+  if (rec) return `${Number(rec[1]).toLocaleString("lt-LT")} žiūrovų (${rec[2]})`;
   const m = /^(\d{4})-(\d{2})$/.exec(period);
   return m && MONTHS[Number(m[2]) - 1] ? `${m[1]} m. ${MONTHS[Number(m[2]) - 1]}` : period;
 }

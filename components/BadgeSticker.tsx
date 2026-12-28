@@ -3,15 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BADGES, BADGE_ORDER, RARITY_LABEL, durationText, pickInfos, scopeText, type BadgeInfo } from "@/lib/badges";
-import { PixelBadge } from "@/components/PixelBadge";
+import { BadgePill } from "@/components/BadgePill";
 
-// Ženkliukai piešiami pikseliais (žr. PixelBadge.tsx). w – tik dydžio užuomina: didesnis w = didesnis ženkliukas
-const scaleFor = (w: number) => (w >= 100 ? 2 : w >= 54 ? 1.25 : 1);
+// Ženkliukai – neoniniai piluliukai (žr. BadgePill.tsx). w – tik dydžio užuomina: nuo 100 – didelis (profilis), kitaip kompaktiškas
 
 export function BadgeSticker({ code, w = 80 }: { code: string; w?: number }) {
   const def = BADGES[code];
   if (!def) return null;
-  return <PixelBadge code={code} scale={scaleFor(w)} name={def.name} />;
+  return <BadgePill code={code} size={w >= 100 ? "profile" : "card"} />;
 }
 
 const RAR_CLS: Record<string, string> = { common: "text-slate-300", rare: "text-sky-300", epic: "text-purple-300", legend: "text-amber-300" };

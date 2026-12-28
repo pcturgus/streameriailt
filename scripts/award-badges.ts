@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { isoWeekLabel } from "../lib/badges";
-import { notifyNewBadges } from "../lib/notify";
+import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
 
 try {
   process.loadEnvFile();
@@ -21,6 +21,8 @@ const WEEKENDS_NEEDED = 4;
 const VETERAN_DAYS = 180;
 const STAT_DAYS = 130; // kiek dienų istorijos skaitome (serijai iki 100 d.)
 const CLIP_KING_MIN_VIEWS = 50;
+const RECORD_MIN_HOURS = 1; // rekordui skaičiuojamos tik dienos, kai transliuota bent tiek valandų
+const RECORD_BEAT = 1.05; // rekordą perima tik pralenkęs bent 5 %
 const MONTH_GRACE_DAYS = 3; // mėnesio apdovanojimai dalijami pirmomis mėnesio dienomis
 const DAY = 86_400_000;
 
@@ -292,11 +294,59 @@ async function weekly(now: Date): Promise<string> {
   return `savaitė ${period}: ${n} ženkliukų`;
 }
 
+
+// Visų laikų rekordas: didžiausias dienos žiūrovų pikas tarp visų kūrėjų. Turi vienas; perima tik pralenkęs bent 5 %.
+// Adminas nuėmęs ženkliuką (revokedAt) kūrėją diskvalifikuoja. Skaičius ir data saugomi laukelyje period: "rekordas:1240:2026-11-14".
+async function record(): Promise<string> {
+  const rows = await prisma.channelStat.findMany({
+    where: { peakViewers: { gt: 0 }, hoursStreamed: { gte: RECORD_MIN_HOURS }, channel: { status: "APPROVED", NOT: { platformId: { startsWith: "seed-" } } } },
+    orderBy: { peakViewers: "desc" },
+    take: 400,
+    select: { peakViewers: true, date: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
+  });
+  if (!rows.length) return "rekordas: nėra duomenų";
+  const disq = new Set((await prisma.badge.findMany({ where: { code: "record", revokedAt: { not: null } }, select: { creator: true } })).map((b) => b.creator));
+  type Best = { peak: number; date: Date; name: string; channelId: string };
+  const best = new Map<string, Best>(); // eilė: nuo didžiausio piko
+  for (const r of rows) {
+    const k = keyOf(r.channel);
+    if (disq.has(k) || best.has(k)) continue;
+    best.set(k, { peak: r.peakViewers, date: r.date, name: r.channel.displayName, channelId: r.channel.id });
+  }
+  const top = [...best.entries()][0];
+  if (!top) return "rekordas: nėra tinkamų kūrėjų";
+
+  const current = await prisma.badge.findFirst({ where: { code: "record", revokedAt: null, manual: false } });
+  const cur = current ? best.get(current.creator) : undefined;
+  let win: [string, Best] = top;
+  if (current && cur && top[0] !== current.creator && top[1].peak < cur.peak * RECORD_BEAT) win = [current.creator, cur];
+
+  const [creator, b] = win;
+  const period = `rekordas:${b.peak}:${b.date.toISOString().slice(0, 10)}`;
+  if (current && current.creator === creator) {
+    if (current.period === period) return "rekordas: nepasikeitė";
+    await prisma.badge.update({ where: { id: current.id }, data: { period, grantedAt: new Date() } }); // savo rekordą pagerino pats
+    return `rekordas: ${b.name} pagerino savo (${b.peak})`;
+  }
+  if (current) await prisma.badge.delete({ where: { id: current.id } });
+  await prisma.badge.create({ data: { creator, code: "record", period, expiresAt: null } });
+
+  if (current) { // buvusiam rekordininkui pranešame, kas jį pralenkė
+    try {
+      const owners = (await ownersByCreator(prisma)).get(current.creator) ?? [];
+      await pushNotifications(prisma, owners.map((o) => ({ userId: o.userId, type: "badge" as const, title: `${b.name} pagerino visų laikų rekordą (${b.peak} žiūrovų). Ženkliukas perėjo jam.`, link: `/k/${b.channelId}`, key: `recordlost:${current.creator}:${period}` })));
+    } catch (e) {
+      console.error("Rekordo pranešimo klaida:", e);
+    }
+  }
+  return `rekordas: ${b.name} (${b.peak})`;
+}
+
 async function run() {
   try {
     const now = new Date();
     const startedAt = new Date(Date.now() - 1000);
-    const parts = [await live(now), await monthly(now), await weekly(now)];
+    const parts = [await live(now), await monthly(now), await weekly(now), await record()];
     const notified = await notifyNewBadges(prisma, startedAt);
     const note = parts.join("; ") + (notified ? `; pranešimų: ${notified}` : "");
     console.log(`[${new Date().toLocaleTimeString("lt-LT")}] Ženkliukai: ${note}`);
