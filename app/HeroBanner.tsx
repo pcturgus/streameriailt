@@ -8,6 +8,7 @@ import {
 import type { VipSponsor } from "@/lib/vip";
 import VipModal from "./VipModal";
 import EventTicker from "@/components/EventTicker";
+import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
@@ -477,6 +478,22 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                         )}
                         {(vipLive ? liveMatch?.game : sponsor.game) && (
                           <p className="truncate text-[11px] text-slate-400">{vipLive ? liveMatch?.game : sponsor.game}</p>
+                        )}
+                        {(sponsor.websiteUrl || sponsor.discordUrl || sponsor.instagramUrl || sponsor.tiktokUrl) && (
+                          <div className="mt-0.5 flex flex-wrap gap-1.5 pr-8">
+                            {([
+                              ["Svetainė", sponsor.websiteUrl, <GlobeIcon key="w" className="h-3 w-3" />, "hover:border-amber-300/60 hover:text-amber-200"],
+                              ["Discord", sponsor.discordUrl, <DiscordIcon key="d" className="h-3 w-3" />, "hover:border-[#5865F2]/70 hover:text-[#aab1ff]"],
+                              ["Instagram", sponsor.instagramUrl, <InstagramIcon key="i" className="h-3 w-3" />, "hover:border-pink-400/60 hover:text-pink-300"],
+                              ["TikTok", sponsor.tiktokUrl, <TikTokIcon key="t" className="h-3 w-3" />, "hover:border-cyan-300/60 hover:text-cyan-200"],
+                            ] as const).map(([label, href, icon, hov]) =>
+                              href ? (
+                                <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow sponsored" className={`inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-2 py-1 text-[11px] font-semibold text-slate-200 transition-colors ${hov}`}>
+                                  {icon}{label}
+                                </a>
+                              ) : null
+                            )}
+                          </div>
                         )}
                         {vipLive && (
                           <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 h-16 w-8">

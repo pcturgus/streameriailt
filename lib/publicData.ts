@@ -80,9 +80,9 @@ const getVipRows = unstable_cache(
     prisma.vipSponsor.findMany({
       where: { endsAt: { gt: new Date() } },
       orderBy: { startsAt: "asc" },
-      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, startsAt: true, endsAt: true },
+      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true },
     }),
-  ["public-vip-v1"],
+  ["public-vip-v2"],
   { tags: [TAG_PUBLIC], revalidate: TTL }
 );
 export async function getActiveVip() {

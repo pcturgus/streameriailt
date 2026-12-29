@@ -8,6 +8,11 @@ export type VipSponsor = {
   url?: string | null;
   title?: string | null; // rodoma, kai kanalas offline
   game?: string | null;
+  // vizitinės kortelės nuorodos (rodomos baneryje)
+  websiteUrl?: string | null;
+  discordUrl?: string | null;
+  instagramUrl?: string | null;
+  tiktokUrl?: string | null;
 };
 
 /** Raktas aktyvių VIP aibei: platforma + mažosiomis raidėmis vardas */
