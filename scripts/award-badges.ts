@@ -3,7 +3,7 @@ import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { BADGES, isoWeekLabel, periodLabel, VIEWER_TIERS } from "../lib/badges";
 import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
-import { SITE, MEDAL, announceOnce, creatorInfo, nameLink } from "../lib/announce";
+import { SITE, MEDAL, announceOnce, creatorInfo, nameLink, type Embed } from "../lib/announce";
 
 try {
   process.loadEnvFile();
@@ -186,21 +186,20 @@ async function announceFreshBadges(since: Date) {
     const rows = fresh.filter((b) => ANNOUNCE_LIVE.test(b.code) && BADGES[b.code]);
     if (!rows.length) return;
     const info = await creatorInfo(prisma);
-    const lines: string[] = [];
+    const embeds: Embed[] = [];
+    const rest: string[] = [];
     const keys: string[] = [];
     for (const b of rows) {
       const key = `badge:${b.creator}:${b.code}`; // tas pats ženkliukas tam pačiam kūrėjui skelbiamas tik kartą
       if (await prisma.badgeRun.findUnique({ where: { period: `ann:${key}` } })) continue;
-      lines.push(`🏅 ${nameLink(info.get(b.creator), b.creator)} gavo **${BADGES[b.code].name}**`);
+      const who = info.get(b.creator);
       keys.push(key);
+      if (embeds.length < 9) embeds.push({ title: `🏅 ${who?.name ?? b.creator} gavo „${BADGES[b.code].name}“`, description: BADGES[b.code].how, color: 0xc084fc, url: who?.url ?? `${SITE}/zenkliukai`, thumbnail: who?.avatar, footer: "streameriai.lt · ženkliukai" });
+      else rest.push(`🏅 ${nameLink(who, b.creator)} gavo **${BADGES[b.code].name}**`);
     }
-    if (!lines.length) return;
-    const ok = await announceOnce(prisma, `badges:${keys.join("|").slice(0, 150)}:${Date.now()}`, {
-      title: lines.length === 1 ? "🏅 Naujas ženkliukas" : `🏅 Nauji ženkliukai (${lines.length})`,
-      description: lines.slice(0, 25).join("\n") + (lines.length > 25 ? `\n… ir dar ${lines.length - 25}` : ""),
-      color: 0xc084fc,
-      url: `${SITE}/zenkliukai`,
-    });
+    if (!keys.length) return;
+    if (rest.length) embeds.push({ title: `… ir dar ${rest.length}`, description: rest.slice(0, 25).join("\n"), color: 0xc084fc, url: `${SITE}/zenkliukai` });
+    const ok = await announceOnce(prisma, `badges:${keys.join("|").slice(0, 150)}:${Date.now()}`, embeds, keys.length === 1 ? undefined : `🏅 **Nauji ženkliukai (${keys.length})**`);
     if (ok) for (const k of keys) await prisma.badgeRun.create({ data: { period: `ann:${k}` } }).catch(() => {});
   } catch (e) {
     console.error("Ženkliukų skelbimo klaida:", e);
@@ -243,7 +242,7 @@ async function monthly(now: Date): Promise<string> {
 
   const clips = await prisma.clip.findMany({
     where: { hidden: false, createdAt: { gte: new Date(Date.UTC(py, pm - 1, 1)), lt: new Date(Date.UTC(py, pm, 1)) }, channel: { status: "APPROVED" } },
-    select: { views: true, title: true, platform: true, platformId: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
+    select: { views: true, title: true, platform: true, platformId: true, thumbnailUrl: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
   const views = new Map<string, number>();
   for (const c of clips) views.set(keyOf(c.channel), (views.get(keyOf(c.channel)) ?? 0) + c.views);
@@ -264,28 +263,29 @@ async function announceMonth(
   top: MonthTop,
   rising: { growthPct: number | null; channel: Key } | null,
   king: [string, number] | undefined,
-  clips: { views: number; title: string; platform: string; platformId: string; channel: Key & { id: string } }[],
+  clips: { views: number; title: string; platform: string; platformId: string; thumbnailUrl: string | null; channel: Key & { id: string } }[],
 ) {
   try {
     const info = await creatorInfo(prisma);
     const who = (c: Key) => nameLink(info.get(keyOf(c)), c.displayName);
-    const lines = top.map((r) => `${MEDAL[r.rank - 1] ?? `**${r.rank}.**`} ${who(r.channel)} · ${r.avgViewers} vid. žiūrovų`);
+    const COLORS = [0xfcd34d, 0xcbd5e1, 0xf59e5b];
+    const embeds: Embed[] = top.slice(0, 3).map((r, i) => {
+      const inf = info.get(keyOf(r.channel));
+      return { title: `${MEDAL[i]} ${r.channel.displayName}`, description: `**${r.avgViewers}** vid. žiūrovų per mėnesį`, color: COLORS[i], url: inf?.url, thumbnail: inf?.avatar };
+    });
+    const rest = top.slice(3).map((r) => `**${r.rank}.** ${who(r.channel)} · ${r.avgViewers} vid.`);
+    if (rest.length) embeds.push({ title: `Kiti TOP ${top.length}`, description: rest.join("\n"), color: 0x7c3aed });
     const extra: string[] = [];
     if (rising) extra.push(`📈 **Mėnesio augimas:** ${who(rising.channel)}${rising.growthPct ? ` (+${Math.round(rising.growthPct)}%)` : ""}`);
     if (king) extra.push(`🎬 **Klipų karalius:** ${nameLink(info.get(king[0]), king[0])} (${king[1].toLocaleString("lt-LT")} peržiūrų)`);
     extra.push(`🏅 **Išdalinta mėnesio ženkliukų:** ${granted}`);
+    embeds.push({ title: "Mėnesio akcentai", description: extra.join("\n"), color: 0xec4899, url: SITE });
     const best = [...clips].sort((a, b) => b.views - a.views)[0];
     if (best && best.views > 0) {
       const link = best.platform === "TWITCH" ? `https://clips.twitch.tv/${best.platformId}` : `${SITE}/k/${best.channel.id}`;
-      extra.push(`⭐ **Mėnesio klipas:** [${best.title.slice(0, 80)}](${link}) · ${best.channel.displayName} · ${best.views.toLocaleString("lt-LT")} peržiūrų`);
+      embeds.push({ title: `⭐ Mėnesio klipas: ${best.title.slice(0, 120)}`, description: `${best.channel.displayName} · ${best.views.toLocaleString("lt-LT")} peržiūrų`, color: 0xfcd34d, url: link, image: best.thumbnailUrl ?? undefined, footer: "streameriai.lt · pilnas reitingas svetainėje" });
     }
-    await announceOnce(prisma, `month:${period}`, {
-      title: `👑 ${periodLabel(period)} TOP ${top.length}`,
-      description: lines.join("\n") + "\n\n" + extra.join("\n"),
-      color: 0xfcd34d,
-      url: SITE,
-      footer: "streameriai.lt · pilnas reitingas svetainėje",
-    });
+    await announceOnce(prisma, `month:${period}`, embeds, `👑 **${periodLabel(period)} TOP ${top.length}**`);
   } catch (e) {
     console.error("Mėnesio skelbimo klaida:", e);
   }
@@ -356,21 +356,17 @@ async function announceWeek(period: string, monday: number, ranked: { creator: s
     const info = await creatorInfo(prisma);
     const prevRows = await prisma.badge.findMany({ where: { period: isoWeekLabel(monday - 7 * DAY), code: { in: ["week1", "week2", "week3"] } }, select: { creator: true, code: true } });
     const prev = new Map(prevRows.map((b) => [b.creator, Number(b.code.slice(4))]));
-    const lines = ranked.map((r, i) => {
+    const COLORS = [0xfcd34d, 0xcbd5e1, 0xf59e5b];
+    const embeds: Embed[] = ranked.map((r, i) => {
       const before = prev.get(r.creator);
       const move = before === undefined ? " 🆕" : before > i + 1 ? ` ▲${before - (i + 1)}` : before < i + 1 ? ` ▼${i + 1 - before}` : "";
-      return `${MEDAL[i]} ${nameLink(info.get(r.creator), r.creator)}${move} · ${Math.round(r.avg)} vid. žiūrovų · ${Math.round(r.hours)} val. · ${r.activeDays} d.`;
+      const inf = info.get(r.creator);
+      return { title: `${MEDAL[i]} ${inf?.name ?? r.creator}${move}`, description: `**${Math.round(r.avg)}** vid. žiūrovų · ${Math.round(r.hours)} val. · ${r.activeDays} aktyvios dienos`, color: COLORS[i], url: inf?.url, thumbnail: inf?.avatar };
     });
-    const extra = longest ? `\n\n🔥 **Ilgiausia transliacija:** ${longest.name}, ${Math.round(longest.hours * 10) / 10} val.` : "";
     const end = new Date(monday + 6 * DAY);
     const fmt = (t: number | Date) => new Date(t).toLocaleDateString("lt-LT", { timeZone: "UTC", month: "long", day: "numeric" });
-    await announceOnce(prisma, `week:${period}`, {
-      title: `🏆 Savaitės TOP 3 · ${fmt(monday)} – ${fmt(end)}`,
-      description: lines.join("\n") + extra,
-      color: 0xec4899,
-      url: SITE,
-      footer: "streameriai.lt · reitingas atnaujinamas kas savaitę",
-    });
+    const extra = longest ? `\n🔥 Ilgiausia transliacija: **${longest.name}**, ${Math.round(longest.hours * 10) / 10} val.` : "";
+    await announceOnce(prisma, `week:${period}`, embeds, `🏆 **Savaitės TOP 3 · ${fmt(monday)} – ${fmt(end)}**${extra}`);
   } catch (e) {
     console.error("Savaitės skelbimo klaida:", e);
   }
@@ -379,11 +375,12 @@ async function announceWeek(period: string, monday: number, ranked: { creator: s
 async function announceRecord(period: string, creator: string, b: { peak: number; name: string; channelId: string }, beaten: { creator: string; peak: number } | null) {
   try {
     const info = await creatorInfo(prisma);
-    const who = nameLink(info.get(creator), b.name);
+    const winner = info.get(creator);
+    const who = nameLink(winner, b.name);
     const text = beaten
       ? `${who} pasiekė **${b.peak.toLocaleString("lt-LT")}** žiūrovų vienu metu ir aplenkė ${nameLink(info.get(beaten.creator), beaten.creator)} (${beaten.peak.toLocaleString("lt-LT")}).`
       : `${who} pagerino savo visų laikų rekordą: **${b.peak.toLocaleString("lt-LT")}** žiūrovų vienu metu.`;
-    await announceOnce(prisma, `record:${period}`, { title: "🏆 Naujas visų laikų rekordas!", description: text, color: 0xfcd34d, url: `${SITE}/zenkliukai` });
+    await announceOnce(prisma, `record:${period}`, { title: "🏆 Naujas visų laikų rekordas!", description: text, color: 0xfcd34d, url: `${SITE}/zenkliukai`, thumbnail: winner?.avatar });
   } catch (e) {
     console.error("Rekordo skelbimo klaida:", e);
   }
