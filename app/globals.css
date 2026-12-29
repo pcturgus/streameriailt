@@ -374,10 +374,8 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 @keyframes bp-sweep { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 
 /* „+N“ lustas: kai ženkliukų daugiau nei telpa, likusieji parodomi užvedus pelę / paspaudus */
-/* Savaitės TOP 1 (epinis): pulsuojanti švytėsena ir blizgesys, ramesnis už legendinį */
+/* Savaitės TOP 1 (epinis): vos juntamas lėtas švytėsenos pulsavimas, daug ramesnis už legendinius */
 @media (prefers-reduced-motion: no-preference) {
-  .bpill-hot { animation: bp-pulse 2.4s ease-in-out infinite; }
-  .bpill-hot::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent); transform: skewX(-20deg); animation: bp-glint 3.2s ease-in-out infinite; pointer-events: none; }
+  .bpill-hot { animation: bp-pulse 4.5s ease-in-out infinite; }
 }
-@keyframes bp-pulse { 0%, 100% { box-shadow: 0 0 4px 0 color-mix(in srgb, var(--ac) 40%, transparent); } 50% { box-shadow: 0 0 14px 2px color-mix(in srgb, var(--ac) 80%, transparent); } }
-@keyframes bp-glint { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes bp-pulse { 0%, 100% { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--ac) 30%, transparent); } 50% { box-shadow: 0 0 8px 0 color-mix(in srgb, var(--ac) 55%, transparent); } }
