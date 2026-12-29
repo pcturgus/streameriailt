@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/session";
 import { logAdmin } from "@/lib/adminlog";
 import { parseVipProfile } from "@/lib/vipProfile";
 import { isVipKind, vipKind } from "@/lib/vip";
+import { identity } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,21 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const v = await prisma.vipSponsor.findUnique({ where: { id } });
   if (!v) return NextResponse.json({ error: "Rėmėjas nerastas" }, { status: 404 });
 
+  // To paties kūrėjo kitos platformos su ta pačia vieta (pridėtos kartu): extend / end / settings taikomi visoms
+  const who = identity(v.login || v.displayName);
+  const sibs = (await prisma.vipSponsor.findMany({ where: { startsAt: v.startsAt, endsAt: v.endsAt }, select: { id: true, login: true, displayName: true } }))
+    .filter((x) => identity(x.login || x.displayName) === who)
+    .map((x) => x.id);
+  if (!sibs.includes(id)) sibs.push(id);
+
   if (b?.action === "end") {
-    await prisma.vipSponsor.update({ where: { id }, data: { endsAt: new Date() } });
+    await prisma.vipSponsor.updateMany({ where: { id: { in: sibs } }, data: { endsAt: new Date() } });
     await logAdmin(admin, "VIP rėmėjas užbaigtas", v.displayName);
   } else if (b?.action === "extend") {
     const days = Math.round(Number(b.days));
     if (!Number.isFinite(days) || days < 1 || days > 365) return NextResponse.json({ error: "Trukmė nuo 1 iki 365 d." }, { status: 400 });
     const base = Math.max(v.endsAt.getTime(), Date.now());
-    await prisma.vipSponsor.update({ where: { id }, data: { endsAt: new Date(base + days * 86_400_000) } });
+    await prisma.vipSponsor.updateMany({ where: { id: { in: sibs } }, data: { endsAt: new Date(base + days * 86_400_000) } });
     await logAdmin(admin, "VIP rėmėjas pratęstas", `${v.displayName} +${days} d.`);
   } else if (b?.settings && typeof b.settings === "object") {
     const st = b.settings;
@@ -40,7 +48,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     if (st.endsAt) { const d = new Date(st.endsAt); if (Number.isNaN(d.getTime())) return NextResponse.json({ error: "Neteisinga pabaigos data" }, { status: 400 }); data.endsAt = d; }
     const from = data.startsAt ?? v.startsAt, to = data.endsAt ?? v.endsAt;
     if (to.getTime() <= from.getTime()) return NextResponse.json({ error: "Pabaiga turi būti po pradžios" }, { status: 400 });
-    await prisma.vipSponsor.update({ where: { id }, data });
+    await prisma.vipSponsor.updateMany({ where: { id: { in: sibs } }, data });
     await logAdmin(admin, "VIP nustatymai pakeisti", `${v.displayName}${data.kind ? ` · ${vipKind(data.kind).label}` : ""}`);
   } else if (b?.profile && typeof b.profile === "object") {
     const parsed = parseVipProfile(b.profile);

@@ -655,9 +655,10 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = await call<{ error?: string }>("/api/admin/vip", "POST", { input, platform, days: Number(days), startsAt: startsAt || undefined, title, game, kind });
+    const r = await call<{ error?: string; created?: string[]; failed?: { input: string; error: string }[] }>("/api/admin/vip", "POST", { input, platform, days: Number(days), startsAt: startsAt || undefined, title, game, kind });
     setBusy(false);
-    notify(r.ok, r.ok ? "VIP vieta pridėta" : (r.data.error ?? "Nepavyko pridėti"));
+    const bad = r.data.failed ?? [];
+    notify(r.ok && bad.length === 0, r.ok ? `VIP vieta pridėta: ${(r.data.created ?? []).join(" + ")}${bad.length ? `. Nepavyko: ${bad.map((f) => `${f.input} (${f.error})`).join("; ")}` : ""}` : (r.data.error ?? "Nepavyko pridėti"));
     if (r.ok) { setInput(""); setTitle(""); setGame(""); setStartsAt(""); bump(); }
   }
   async function patch(id: string, body: object, okText: string) {
@@ -678,7 +679,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
         <div className="text-sm font-semibold text-white mb-1">Pridėti VIP vietą</div>
         <p className="text-[11px] text-slate-500 mb-3">Kanalas rodomas pagrindiniame baneryje nuo pradžios datos iki pabaigos ir pats išsijungia. Mokami rėmėjai visada rodomi pirmi. Vardas ir nuotrauka paimami iš platformos.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Nuoroda ar vardas (pvz. https://twitch.tv/vardas)" className={`${inp} sm:col-span-2`} />
+          <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} placeholder={"Nuoroda ar vardas (pvz. https://twitch.tv/vardas)\nKelios platformos: kiekviena nuoroda naujoje eilutėje"} className={`${inp} sm:col-span-2 resize-y`} />
           <GlassSelect value={platform} onChange={(e) => setPlatform(e.target.value)} className={inp} aria-label="Platforma paprastam vardui">
             <option value="">Platforma pagal nuorodą</option><option value="TWITCH">Paprastas vardas: Twitch</option><option value="KICK">Paprastas vardas: Kick</option><option value="YOUTUBE">Paprastas vardas: YouTube</option>
           </GlassSelect>

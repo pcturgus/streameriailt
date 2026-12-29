@@ -6,6 +6,7 @@ import {
   Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown,
 } from "lucide-react";
 import { vipKind, type VipSponsor } from "@/lib/vip";
+import { identity } from "@/lib/identity";
 import { VipKindIcon } from "@/components/VipChip";
 import VipModal from "./VipModal";
 import EventTicker from "@/components/EventTicker";
@@ -208,7 +209,16 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   }, []);
 
   // VIP rotacija kas 10 s (nepriklausomai nuo LIVE / OFFLINE)
-  const vipCount = vipSponsors.length;
+  // To paties kūrėjo kelios platformos baneryje rodomos viena kortele: ta, kurioje šiuo metu transliuoja (daugiau žiūrovų), kitaip pirma
+  const vipList = (() => {
+    const groups = new Map<string, VipSponsor[]>();
+    for (const v of vipSponsors) { const k = identity(v.login || v.displayName) || v.id; groups.set(k, [...(groups.get(k) ?? []), v]); }
+    return [...groups.values()].map((g) => {
+      const live = g.map((v) => ({ v, s: streams.find((x) => x.platform === v.platform && x.login.toLowerCase() === v.login.toLowerCase()) })).filter((x) => x.s);
+      return live.length ? live.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0].v : g[0];
+    });
+  })();
+  const vipCount = vipList.length;
   useEffect(() => {
     if (vipCount <= 1) { setVipIndex(0); return; }
     const t = setInterval(() => setVipIndex((i) => (i + 1) % vipCount), 10000);
@@ -240,7 +250,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
 
   // VIP: tikri duomenys iš gyvų transliacijų, jei rėmėjo kanalas šiuo metu transliuoja
-  const sponsor = vipCount > 0 ? vipSponsors[vipIndex % vipCount] : null;
+  const sponsor = vipCount > 0 ? vipList[vipIndex % vipCount] : null;
   const liveMatch = sponsor
     ? streams.find((s) => s.platform === sponsor.platform && s.login.toLowerCase() === sponsor.login.toLowerCase())
     : undefined;

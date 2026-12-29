@@ -22,32 +22,44 @@ export async function GET() {
   });
 }
 
-// POST /api/admin/vip { input, platform?, days, startsAt?, title?, game? }
+// POST /api/admin/vip { input, platform?, days, startsAt?, title?, game?, kind? }
+// input: viena ar kelios nuorodos (kiekviena naujoje eilutėje, per tarpą ar kablelį), pvz. to paties kūrėjo Kick ir Twitch.
 export async function POST(req: Request) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const b = (await req.json().catch(() => null)) as { input?: string; platform?: string; days?: number; startsAt?: string; title?: string; game?: string; kind?: string } | null;
-  const input = b?.input?.trim() ?? "";
+  const tokens = [...new Set((b?.input ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean))].slice(0, 6);
   const days = Math.round(Number(b?.days));
-  if (!input) return NextResponse.json({ error: "Įveskite kanalo nuorodą ar vardą" }, { status: 400 });
+  if (!tokens.length) return NextResponse.json({ error: "Įveskite kanalo nuorodą ar vardą" }, { status: 400 });
   if (!Number.isFinite(days) || days < 1 || days > 365) return NextResponse.json({ error: "Trukmė turi būti nuo 1 iki 365 dienų" }, { status: 400 });
-
-  const platform = detectPlatform(input) ?? (b?.platform && b.platform in Platform ? (b.platform as Platform) : null);
-  if (!platform) return NextResponse.json({ error: "Nepavyko nustatyti platformos – pasirinkite ją sąraše" }, { status: 400 });
-
-  let ch;
-  try { ch = await resolveChannel(platform, input); } catch { return NextResponse.json({ error: "Nepavyko pasiekti platformos" }, { status: 502 }); }
-  if (!ch) return NextResponse.json({ error: "Kanalas nerastas" }, { status: 404 });
 
   const kind = isVipKind(b?.kind) ? b!.kind : "PAID";
   const startsAt = b?.startsAt && !Number.isNaN(Date.parse(b.startsAt)) ? new Date(b.startsAt) : new Date();
   const endsAt = new Date(startsAt.getTime() + days * 86_400_000);
-  const row = await prisma.vipSponsor.create({
-    data: {
-      platform: ch.platform, login: ch.login, displayName: ch.displayName, avatarUrl: ch.avatarUrl, url: ch.url,
-      title: b?.title?.trim().slice(0, 140) || null, game: b?.game?.trim().slice(0, 80) || null, kind, startsAt, endsAt,
-    },
-  });
-  await logAdmin(admin, "Pridėta VIP vieta", `${ch.displayName} (${ch.platform}), ${vipKind(kind).label}, ${days} d.`);
-  return NextResponse.json({ ok: true, id: row.id });
+  const fallback = b?.platform && b.platform in Platform ? (b.platform as Platform) : null;
+
+  const created: string[] = [];
+  const failed: { input: string; error: string }[] = [];
+  for (const input of tokens) {
+    const platform = detectPlatform(input) ?? (tokens.length === 1 ? fallback : null);
+    if (!platform) { failed.push({ input, error: "Nepavyko nustatyti platformos – įklijuokite pilną nuorodą" }); continue; }
+    let ch;
+    try { ch = await resolveChannel(platform, input); } catch { failed.push({ input, error: "Nepavyko pasiekti platformos" }); continue; }
+    if (!ch) { failed.push({ input, error: "Kanalas nerastas" }); continue; }
+    const dup = await prisma.vipSponsor.findFirst({
+      where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } },
+      select: { id: true },
+    });
+    if (dup) { failed.push({ input, error: `${ch.displayName} (${ch.platform}) jau turi VIP vietą tuo laikotarpiu` }); continue; }
+    await prisma.vipSponsor.create({
+      data: {
+        platform: ch.platform, login: ch.login, displayName: ch.displayName, avatarUrl: ch.avatarUrl, url: ch.url,
+        title: b?.title?.trim().slice(0, 140) || null, game: b?.game?.trim().slice(0, 80) || null, kind, startsAt, endsAt,
+      },
+    });
+    created.push(`${ch.displayName} (${ch.platform})`);
+  }
+  if (!created.length) return NextResponse.json({ error: failed.map((f) => f.error).join("; ") || "Nepavyko pridėti", failed }, { status: failed.some((f) => f.error.includes("pasiekti")) ? 502 : 400 });
+  await logAdmin(admin, "Pridėta VIP vieta", `${created.join(" + ")}, ${vipKind(kind).label}, ${days} d.`);
+  return NextResponse.json({ ok: true, created, failed });
 }
