@@ -364,7 +364,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           liveCount={live.data ? new Set(streams.map((x) => identity(x.channel.mergeKey || x.channel.login))).size : null}
           viewers={live.data ? live.data.totals.viewers : null}
           counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
-          streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers }))}
+          streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers, thumbnailUrl: x.thumbnailUrl }))}
           avatars={(() => {
             const seen = new Set<string>();
             const out: { key: string; url: string; name: string; platform: Platform; href: string; viewers: number }[] = [];
@@ -434,7 +434,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
                   const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
                   const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
-                  const bdg = s.badges?.length ? <div className="gs-badges"><BadgeRow items={s.badges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
+                  const cardBadges = isVip ? (s.badges ?? []).filter((b) => b.code !== "vip") : (s.badges ?? []);
+                  const bdg = cardBadges.length ? <div className="gs-badges"><BadgeRow items={cardBadges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
                     <TiltA tilt={3}
                       key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot}

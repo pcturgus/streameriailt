@@ -11,7 +11,7 @@ import EventTicker from "@/components/EventTicker";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
-export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number };
+export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number; thumbnailUrl?: string | null };
 
 const BRAND: Record<Plat, string> = {
   TWITCH: "M11.571 4.714h1.715v5.143H11.571zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z",
@@ -97,6 +97,62 @@ function GlassCard({ children, className = "", delay = 0, visible, glow = "rgba(
       <div ref={spot} aria-hidden="true" className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300" />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>
+  );
+}
+
+
+// VIP banerio miniatiūra: gyvai – streamo kadras, offline – avataras ant gradiento
+function VipThumb({ href, src, avatar, name, color, live, viewers }: {
+  href?: string | null; src: string | null; avatar?: string | null; name: string; color: string; live: boolean; viewers?: number;
+}) {
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setBad(false); }, [src]);
+  // Kick miniatiūros 720 px aukščio, pakanka 360
+  const small = src ? src.replace(/(web\.kick\.com\/api\/v1\/channels\/[^?]+\/thumbnail\.jpe?g\?height=)720/, "$1360") : null;
+  const showImg = live && !!small && !bad;
+  const inner = (
+    <>
+      {showImg ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={small!} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" decoding="async" />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5" style={{ background: `radial-gradient(circle at 50% 35%, ${color}40, #120d2a 70%)` }}>
+          {avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full border-2 border-amber-400/80 object-cover shadow-[0_0_22px_rgba(251,191,36,0.3)]" />
+          ) : (
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#0B0E17] text-base font-bold text-white">{name.slice(0, 2).toUpperCase()}</span>
+          )}
+          {!live && <span className="text-[11px] font-semibold text-slate-300">Dabar offline</span>}
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
+      <span className="absolute left-2 top-2">
+        {live ? (
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/95 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(225,29,72,0.6)]">
+            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />LIVE
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-500/40 bg-slate-900/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />OFFLINE
+          </span>
+        )}
+      </span>
+      {live && typeof viewers === "number" && (
+        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-white/10 bg-black/60 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+          <Users className="h-3 w-3 text-emerald-400" />{fmt(viewers)}
+        </span>
+      )}
+      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md border border-amber-400/50 bg-black/65 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-300">
+        <Crown className="h-3 w-3" />VIP RĖMĖJAS
+      </span>
+    </>
+  );
+  const cls = "group relative block aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-[0_0_24px_rgba(251,191,36,0.12)] sm:w-[46%]";
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-label={name}>{inner}</a>
+  ) : (
+    <div className={cls}>{inner}</div>
   );
 }
 
@@ -385,67 +441,54 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       : "from-amber-950/45 via-[#1a1318]/90 to-red-950/70"
                     }`}
                   >
-                    <div className="relative z-10 mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {vipLive ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(225,29,72,0.6)]">
-                            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />LIVE
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-500/40 bg-slate-800/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />OFFLINE
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-amber-300">
-                          <Crown className="h-3 w-3 text-amber-300" />VIP RĖMĖJAS
-                        </span>
-                      </div>
-                      {vipLive && liveMatch && (
-                        <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/45 px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums">
-                          <Users className="h-3.5 w-3.5 text-emerald-400" />
-                          <span>{fmt(liveMatch.viewers)} žiūrovai</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="relative z-10 flex items-end justify-between gap-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-[#0B0E17] text-sm font-bold text-white shadow-[0_0_16px_rgba(251,191,36,0.3)]">
-                          {sponsor.avatarUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={sponsor.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" />
-                          ) : (
-                            sponsor.displayName.slice(0, 2).toUpperCase()
-                          )}
-                          <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0E17] ${vipLive ? "" : "opacity-45"}`} style={{ backgroundColor: vipColor }} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            {sponsor.url ? (
-                              <a href={sponsor.url} target="_blank" rel="noopener noreferrer" className="truncate text-sm font-bold text-white hover:text-amber-200 sm:text-base">{sponsor.displayName}</a>
+                    <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                      {/* Miniatiūra (gyvai) arba avataras ant gradiento (offline) */}
+                      <VipThumb
+                        href={sponsor.url}
+                        src={vipLive ? liveMatch?.thumbnailUrl ?? null : null}
+                        avatar={sponsor.avatarUrl}
+                        name={sponsor.displayName}
+                        color={vipColor}
+                        live={vipLive}
+                        viewers={liveMatch?.viewers}
+                      />
+                      <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-[#0B0E17] text-xs font-bold text-white shadow-[0_0_16px_rgba(251,191,36,0.3)]">
+                            {sponsor.avatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={sponsor.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" />
                             ) : (
-                              <span className="truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
+                              sponsor.displayName.slice(0, 2).toUpperCase()
                             )}
-                            <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ backgroundColor: `${vipColor}25`, color: vipColor }}>
+                            <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0E17] ${vipLive ? "" : "opacity-45"}`} style={{ backgroundColor: vipColor }} />
+                          </div>
+                          <div className="min-w-0">
+                            {sponsor.url ? (
+                              <a href={sponsor.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-white hover:text-amber-200 sm:text-base">{sponsor.displayName}</a>
+                            ) : (
+                              <span className="block truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
+                            )}
+                            <span className="mt-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ backgroundColor: `${vipColor}25`, color: vipColor }}>
                               <Brand p={sponsor.platform} className="h-2.5 w-2.5" />
                               <span>{PLABEL[sponsor.platform]}</span>
                             </span>
                           </div>
-                          {(vipLive ? liveMatch?.title : sponsor.title) && (
-                            <p className="mt-0.5 truncate text-xs text-slate-300">{vipLive ? liveMatch?.title : sponsor.title}</p>
-                          )}
-                          {(vipLive ? liveMatch?.game : sponsor.game) && (
-                            <p className="mt-0.5 truncate text-[11px] text-slate-400">{vipLive ? liveMatch?.game : sponsor.game}</p>
-                          )}
                         </div>
+                        {(vipLive ? liveMatch?.title : sponsor.title) && (
+                          <p className="line-clamp-2 text-xs font-medium leading-snug text-slate-200">{vipLive ? liveMatch?.title : sponsor.title}</p>
+                        )}
+                        {(vipLive ? liveMatch?.game : sponsor.game) && (
+                          <p className="truncate text-[11px] text-slate-400">{vipLive ? liveMatch?.game : sponsor.game}</p>
+                        )}
+                        {vipLive && (
+                          <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 h-16 w-8">
+                            <Heart className="hb-heart-1 absolute bottom-0 right-1 h-3.5 w-3.5 fill-rose-400 text-rose-400" />
+                            <Flame className="hb-heart-2 absolute bottom-0 right-3 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                            <Heart className="hb-heart-3 absolute bottom-0 right-0 h-3 w-3 fill-indigo-400 text-indigo-400" />
+                          </div>
+                        )}
                       </div>
-                      {vipLive && (
-                        <div aria-hidden="true" className="pointer-events-none relative h-16 w-8 shrink-0">
-                          <Heart className="hb-heart-1 absolute bottom-0 right-1 h-3.5 w-3.5 fill-rose-400 text-rose-400" />
-                          <Flame className="hb-heart-2 absolute bottom-0 right-3 h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                          <Heart className="hb-heart-3 absolute bottom-0 right-0 h-3 w-3 fill-indigo-400 text-indigo-400" />
-                        </div>
-                      )}
                     </div>
 
                     <div className="relative z-10 mt-2 flex items-center justify-between border-t border-white/[0.07] pt-2 text-[11px] text-amber-200/80">
