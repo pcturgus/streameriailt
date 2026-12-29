@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { BADGES } from "@/lib/badges";
+import { VIP_KINDS, VIP_KIND_KEYS } from "@/lib/vip";
 import { creatorId } from "@/lib/identity";
 import { getBoard, getLive } from "@/lib/publicData";
 
@@ -15,9 +16,16 @@ export type SiteEvent = {
   text: string; // tekstas po vardo
   at: string | null; // ISO laikas (reitingo įvykiams – null)
   badge?: string; // ženkliuko kodas iš lib/badges.ts – rodomas tikras ženkliukas
+  note?: string; // papildomas paaiškinimas po ženkliuku (dovanotas VIP: „dovana už aktyvumą“)
 };
 
 const HOUR = 3600_000;
+
+// Dovanotos VIP vietos ženkliukui: tai, ką adminas pasirinko („Savaitės pasirinkimas · dovana už aktyvumą“)
+function giftNote(code: string): string | undefined {
+  const k = VIP_KIND_KEYS.map((x) => VIP_KINDS[x]).find((x) => x.gift && x.badge === code);
+  return k?.footer.split(" · ")[1];
+}
 
 const getTimed = unstable_cache(
   async () => {
@@ -55,11 +63,11 @@ const getTimed = unstable_cache(
       const c = byCreator.get(b.creator);
       const def = BADGES[b.code];
       if (!c || !def) continue;
-      out.push({ id: `b-${b.id}`, kind: "badge", name: c.displayName, avatar: c.avatarUrl, href: `/k/${c.id}`, text: "gavo ženkliuką", badge: b.code, at: b.grantedAt.toISOString() });
+      out.push({ id: `b-${b.id}`, kind: "badge", name: c.displayName, avatar: c.avatarUrl, href: `/k/${c.id}`, text: "gavo ženkliuką", badge: b.code, note: giftNote(b.code), at: b.grantedAt.toISOString() });
     }
     return out;
   },
-  ["site-events-v1"],
+  ["site-events-v2"],
   { tags: ["public"], revalidate: 1800 }
 );
 

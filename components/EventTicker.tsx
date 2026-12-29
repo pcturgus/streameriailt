@@ -67,6 +67,7 @@ export default function EventTicker() {
               : null}
             <span className="truncate"><b className="font-semibold text-white">{e.name}</b> {e.text}</span>
             {e.badge && BADGES[e.badge] && <span className="shrink-0" title={BADGES[e.badge].name}><BadgeSticker code={e.badge} w={42} /></span>}
+            {e.note && <span className="hidden shrink-0 text-slate-400 sm:inline">· {e.note}</span>}
             {e.at && <span className="shrink-0 text-[11px] text-slate-500">{ago(e.at)}</span>}
           </motion.a>
         ) : (
