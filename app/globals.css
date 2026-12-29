@@ -141,11 +141,17 @@ html { -webkit-text-size-adjust: 100%; }
   color: #fde68a; background: rgba(245,158,11,.14); border: 1px solid rgba(251,191,36,.4);
 }
 .vip-chip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); animation: vip-shine 3.2s ease-in-out infinite; }
+/* VIP baneris, kai kanalas nestreamina: avataras lėtai „kvėpuoja“ kanalo tipo spalva */
+.vip-rest { animation: vip-rest 4.5s ease-in-out infinite; }
+@keyframes vip-rest {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--rc, #fbbf24) 16%, transparent), 0 0 16px color-mix(in srgb, var(--rc, #fbbf24) 22%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--rc, #fbbf24) 9%, transparent), 0 0 30px color-mix(in srgb, var(--rc, #fbbf24) 45%, transparent); }
+}
 @keyframes vip-spin { to { --vip-a: 360deg; } }
 @keyframes vip-glow { 0%, 100% { box-shadow: 0 0 0 transparent; } 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--vc1, #fbbf24) 18%, transparent); } }
 @keyframes vip-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) {
-  .vip-card, .vip-card::before, .vip-chip::after { animation: none !important; }
+  .vip-card, .vip-card::before, .vip-chip::after, .vip-rest { animation: none !important; }
 }
 
 /* VIP langas: įėjimo ir fono animacijos */

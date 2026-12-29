@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useSpring } from "framer-motion";
 import {
-  Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown,
+  Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown, Moon,
 } from "lucide-react";
-import { vipKind, type VipSponsor } from "@/lib/vip";
+import { vipKind, type VipKindDef, type VipSponsor } from "@/lib/vip";
 import { identity } from "@/lib/identity";
 import { VipKindIcon } from "@/components/VipChip";
 import VipModal from "./VipModal";
@@ -105,8 +105,8 @@ function GlassCard({ children, className = "", delay = 0, visible, glow = "rgba(
 
 
 // VIP banerio miniatiūra: gyvai – streamo kadras, offline – avataras ant gradiento
-function VipThumb({ href, src, avatar, name, color, live, viewers }: {
-  href?: string | null; src: string | null; avatar?: string | null; name: string; color: string; live: boolean; viewers?: number;
+function VipThumb({ href, src, avatar, name, color, kind, live, viewers }: {
+  href?: string | null; src: string | null; avatar?: string | null; name: string; color: string; kind: VipKindDef; live: boolean; viewers?: number;
 }) {
   const [bad, setBad] = useState(false);
   useEffect(() => { setBad(false); }, [src]);
@@ -119,25 +119,28 @@ function VipThumb({ href, src, avatar, name, color, live, viewers }: {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={small!} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" decoding="async" />
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5" style={{ background: `radial-gradient(circle at 50% 35%, ${color}40, #120d2a 70%)` }}>
+        <div
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2"
+          style={{ background: live ? `radial-gradient(circle at 50% 35%, ${color}40, #120d2a 70%)` : `radial-gradient(circle at 50% 40%, ${kind.accent}40, transparent 62%), radial-gradient(circle at 15% 95%, ${color}33, transparent 55%), radial-gradient(circle at 90% 5%, ${kind.alt}26, transparent 50%), linear-gradient(160deg, #1b1340, #0d0a22)` }}
+        >
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-14 w-14 rounded-full border-2 border-amber-400/80 object-cover shadow-[0_0_22px_rgba(251,191,36,0.3)]" />
+            <img src={avatar} alt="" referrerPolicy="no-referrer" className={`h-14 w-14 rounded-full border-2 object-cover ${live ? "" : "vip-rest"}`} style={{ borderColor: kind.accent, ["--rc" as string]: kind.accent }} />
           ) : (
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#0B0E17] text-base font-bold text-white">{name.slice(0, 2).toUpperCase()}</span>
+            <span className={`flex h-14 w-14 items-center justify-center rounded-full border-2 bg-[#0B0E17] text-base font-bold text-white ${live ? "" : "vip-rest"}`} style={{ borderColor: kind.accent, ["--rc" as string]: kind.accent }}>{name.slice(0, 2).toUpperCase()}</span>
           )}
-          {!live && <span className="text-[11px] font-semibold text-slate-300">Dabar offline</span>}
+          {!live && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: kind.light }}><Moon className="h-3 w-3" aria-hidden="true" />Šiuo metu ilsisi</span>}
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
+      {live && <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />}
       <span className="absolute left-2 top-2">
         {live ? (
           <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/95 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(225,29,72,0.6)]">
             <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />LIVE
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-500/40 bg-slate-900/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />OFFLINE
+          <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider" style={{ color: kind.light, borderColor: `${kind.accent}66`, background: `${kind.accent}1f` }}>
+            <Moon className="h-3 w-3" aria-hidden="true" />Ilsisi
           </span>
         )}
       </span>
@@ -466,6 +469,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                         avatar={sponsor.avatarUrl}
                         name={sponsor.displayName}
                         color={vipColor}
+                        kind={kind}
                         live={vipLive}
                         viewers={vipLive ? vipViewers : undefined}
                       />
