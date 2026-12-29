@@ -1236,7 +1236,7 @@ const NAV: { group: string; items: { k: Tab; label: string; icon: string }[] }[]
   ] },
   { group: "Sistema", items: [{ k: "logs", label: "Žurnalas", icon: "M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" }] },
 ];
-const TITLE: Record<Tab, string> = { overview: "Apžvalga", channels: "Kanalai", clips: "Klipai", vip: "VIP rėmėjai", users: "Vartotojai", messages: "Žinutės", tools: "Ženkliukai ir pranešimai", logs: "Žurnalas" };
+const TITLE: Record<Tab, string> = { overview: "Apžvalga", channels: "Kanalai", creators: "Kūrėjai ir medaliai", clips: "Klipai", vip: "VIP rėmėjai", users: "Vartotojai", messages: "Žinutės", tools: "Ženkliukai ir pranešimai", logs: "Žurnalas" };
 
 export default function AdminClient({ name }: { name: string }) {
   const [tab, setTab] = useState<Tab>("overview");
