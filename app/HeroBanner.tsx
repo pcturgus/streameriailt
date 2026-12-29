@@ -209,13 +209,19 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   }, []);
 
   // VIP rotacija kas 10 s (nepriklausomai nuo LIVE / OFFLINE)
-  // To paties kūrėjo kelios platformos baneryje rodomos viena kortele: ta, kurioje šiuo metu transliuoja (daugiau žiūrovų), kitaip pirma
-  const vipList = (() => {
+  // To paties kūrėjo kelios platformos baneryje rodomos viena kortele: pagrindinė ta, kurioje daugiau žiūrovų (kitaip pirma);
+  // trūkstami laukai (avataras, nuorodos, tekstai) pasiimami iš kitos platformos
+  type VipGroup = { primary: VipSponsor; members: { v: VipSponsor; s?: HeroStream }[] };
+  const vipList: VipGroup[] = (() => {
     const groups = new Map<string, VipSponsor[]>();
     for (const v of vipSponsors) { const k = identity(v.login || v.displayName) || v.id; groups.set(k, [...(groups.get(k) ?? []), v]); }
-    return [...groups.values()].map((g) => {
-      const live = g.map((v) => ({ v, s: streams.find((x) => x.platform === v.platform && x.login.toLowerCase() === v.login.toLowerCase()) })).filter((x) => x.s);
-      return live.length ? live.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0].v : g[0];
+    return [...groups.values()].map((g): VipGroup => {
+      const members = g.map((v) => ({ v, s: streams.find((x) => x.platform === v.platform && x.login.toLowerCase() === v.login.toLowerCase()) }));
+      const liveSorted = members.filter((m) => m.s).sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0));
+      const base = liveSorted[0]?.v ?? g[0];
+      const pick = <K extends "avatarUrl" | "title" | "game" | "websiteUrl" | "discordUrl" | "instagramUrl" | "tiktokUrl">(k: K) => base[k] || g.find((x) => x[k])?.[k] || null;
+      const primary: VipSponsor = { ...base, avatarUrl: pick("avatarUrl"), title: pick("title"), game: pick("game"), websiteUrl: pick("websiteUrl"), discordUrl: pick("discordUrl"), instagramUrl: pick("instagramUrl"), tiktokUrl: pick("tiktokUrl") };
+      return { primary, members };
     });
   })();
   const vipCount = vipList.length;
@@ -250,11 +256,12 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
 
   // VIP: tikri duomenys iš gyvų transliacijų, jei rėmėjo kanalas šiuo metu transliuoja
-  const sponsor = vipCount > 0 ? vipList[vipIndex % vipCount] : null;
-  const liveMatch = sponsor
-    ? streams.find((s) => s.platform === sponsor.platform && s.login.toLowerCase() === sponsor.login.toLowerCase())
-    : undefined;
-  const vipLive = !!liveMatch;
+  const grp = vipCount > 0 ? vipList[vipIndex % vipCount] : null;
+  const sponsor = grp?.primary ?? null;
+  const liveMembers = grp ? grp.members.filter((m) => m.s) : [];
+  const liveMatch = liveMembers.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0]?.s; // pagrindinė platforma: daugiausia žiūrovų
+  const vipLive = liveMembers.length > 0;
+  const vipViewers = liveMembers.reduce((n, m) => n + (m.s?.viewers ?? 0), 0); // visų platformų žiūrovai kartu
   const vipColor = sponsor ? PCOLOR[sponsor.platform] : "#fbbf24";
   const kind = vipKind(sponsor?.kind);
 
@@ -460,7 +467,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                         name={sponsor.displayName}
                         color={vipColor}
                         live={vipLive}
-                        viewers={liveMatch?.viewers}
+                        viewers={vipLive ? vipViewers : undefined}
                       />
                       <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1.5">
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -479,10 +486,19 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                             ) : (
                               <span className="block truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
                             )}
-                            <span className="mt-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ backgroundColor: `${vipColor}25`, color: vipColor }}>
-                              <Brand p={sponsor.platform} className="h-2.5 w-2.5" />
-                              <span>{PLABEL[sponsor.platform]}</span>
-                            </span>
+                            <div className="mt-0.5 flex flex-wrap gap-1">
+                              {grp!.members.map(({ v, s: st }) => {
+                                const col = PCOLOR[v.platform];
+                                const chip = (
+                                  <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase" style={{ backgroundColor: `${col}25`, color: col, opacity: vipLive && !st ? 0.5 : 1 }}>
+                                    <Brand p={v.platform} className="h-2.5 w-2.5" />
+                                    <span>{PLABEL[v.platform]}</span>
+                                    {st && grp!.members.length > 1 && <span className="tabular-nums text-white/80">· {fmt(st.viewers)}</span>}
+                                  </span>
+                                );
+                                return v.url ? <a key={v.id} href={v.url} target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-80">{chip}</a> : <span key={v.id}>{chip}</span>;
+                              })}
+                            </div>
                           </div>
                         </div>
                         {(vipLive ? liveMatch?.title : sponsor.title) && (

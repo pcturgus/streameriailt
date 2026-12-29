@@ -51,9 +51,14 @@ export async function POST(req: Request) {
       select: { id: true },
     });
     if (dup) { failed.push({ input, error: `${ch.displayName} (${ch.platform}) jau turi VIP vietą tuo laikotarpiu` }); continue; }
+    let avatarUrl = ch.avatarUrl;
+    if (!avatarUrl) {
+      const known = await prisma.channel.findFirst({ where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, avatarUrl: { not: null } }, select: { avatarUrl: true } }).catch(() => null);
+      avatarUrl = known?.avatarUrl ?? null;
+    }
     await prisma.vipSponsor.create({
       data: {
-        platform: ch.platform, login: ch.login, displayName: ch.displayName, avatarUrl: ch.avatarUrl, url: ch.url,
+        platform: ch.platform, login: ch.login, displayName: ch.displayName, avatarUrl, url: ch.url,
         title: b?.title?.trim().slice(0, 140) || null, game: b?.game?.trim().slice(0, 80) || null, kind, startsAt, endsAt,
       },
     });

@@ -76,13 +76,26 @@ export const getClips = unstable_cache(
 
 // Ir suplanuoti rėmėjai: pradžia / pabaiga tikrinama jau po kešo
 const getVipRows = unstable_cache(
-  () =>
-    prisma.vipSponsor.findMany({
+  async () => {
+    const rows = await prisma.vipSponsor.findMany({
       where: { endsAt: { gt: new Date() } },
       orderBy: { startsAt: "asc" },
       select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, kind: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true },
-    }),
-  ["public-vip-v3"],
+    });
+    // Kick API avataro neduoda: trūkstamą imame iš kanalų katalogo (to paties kūrėjo bet kurios platformos)
+    const need = rows.filter((r) => !r.avatarUrl);
+    if (!need.length) return rows;
+    const chans = await prisma.channel
+      .findMany({
+        where: { avatarUrl: { not: null }, OR: need.map((r) => ({ login: { equals: r.login, mode: "insensitive" as const } })) },
+        select: { platform: true, login: true, avatarUrl: true },
+      })
+      .catch(() => []);
+    const exact = new Map(chans.map((c) => [`${c.platform}:${c.login.toLowerCase()}`, c.avatarUrl]));
+    const anyPlat = new Map(chans.map((c) => [c.login.toLowerCase(), c.avatarUrl]));
+    return rows.map((r) => (r.avatarUrl ? r : { ...r, avatarUrl: exact.get(`${r.platform}:${r.login.toLowerCase()}`) ?? anyPlat.get(r.login.toLowerCase()) ?? null }));
+  },
+  ["public-vip-v4"],
   { tags: [TAG_PUBLIC], revalidate: TTL }
 );
 export async function getActiveVip() {
