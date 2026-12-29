@@ -14,6 +14,7 @@ export type VipSponsor = {
   instagramUrl?: string | null;
   tiktokUrl?: string | null;
   kind?: string | null; // žr. VIP_KINDS
+  group?: string; // to paties kūrėjo kelios platformos turi tą patį (baneryje rodomos viena kortele)
 };
 
 /** Raktas aktyvių VIP aibei: platforma + mažosiomis raidėmis vardas */

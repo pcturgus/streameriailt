@@ -214,7 +214,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   type VipGroup = { primary: VipSponsor; members: { v: VipSponsor; s?: HeroStream }[] };
   const vipList: VipGroup[] = (() => {
     const groups = new Map<string, VipSponsor[]>();
-    for (const v of vipSponsors) { const k = identity(v.login || v.displayName) || v.id; groups.set(k, [...(groups.get(k) ?? []), v]); }
+    for (const v of vipSponsors) { const k = v.group || identity(v.login || v.displayName) || v.id; groups.set(k, [...(groups.get(k) ?? []), v]); }
     return [...groups.values()].map((g): VipGroup => {
       const members = g.map((v) => ({ v, s: streams.find((x) => x.platform === v.platform && x.login.toLowerCase() === v.login.toLowerCase()) }));
       const liveSorted = members.filter((m) => m.s).sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0));

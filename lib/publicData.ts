@@ -2,7 +2,7 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { PUBLIC_CHANNEL } from "@/lib/publicChannel";
 import { activeBadges, allBadges, creatorKey } from "@/lib/badgeLookup";
-import { creatorId } from "@/lib/identity";
+import { creatorId, identity } from "@/lib/identity";
 
 // Vieši duomenys laikomi Vercel keše, kad lankytojai nežadintų Neon bazės.
 // Kešą atnaujina workeriai (POST /api/refresh) ir admin veiksmai; TTL – tik atsarginis variantas.
@@ -80,31 +80,57 @@ const getVipRows = unstable_cache(
     const rows = await prisma.vipSponsor.findMany({
       where: { endsAt: { gt: new Date() } },
       orderBy: { startsAt: "asc" },
-      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, kind: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true },
+      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, kind: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true, createdAt: true },
     });
-    // Kick API avataro neduoda: trūkstamą imame iš kanalų katalogo (to paties kūrėjo bet kurios platformos)
-    const need = rows.filter((r) => !r.avatarUrl);
-    if (!need.length) return rows;
+    if (!rows.length) return [];
+    // Kick API avataro neduoda: trūkstamą imame iš kanalų katalogo (to paties kūrėjo bet kurios platformos).
+    // Katalogas taip pat duoda kūrėjo raktą (įskaitant admino sujungimus), pagal kurį jungiamos platformos.
     const chans = await prisma.channel
       .findMany({
-        where: { avatarUrl: { not: null }, OR: need.map((r) => ({ login: { equals: r.login, mode: "insensitive" as const } })) },
-        select: { platform: true, login: true, avatarUrl: true },
+        where: { OR: rows.map((r) => ({ login: { equals: r.login, mode: "insensitive" as const } })) },
+        select: { id: true, platform: true, login: true, displayName: true, mergeKey: true, avatarUrl: true },
       })
       .catch(() => []);
-    const exact = new Map(chans.map((c) => [`${c.platform}:${c.login.toLowerCase()}`, c.avatarUrl]));
-    const anyPlat = new Map(chans.map((c) => [c.login.toLowerCase(), c.avatarUrl]));
-    return rows.map((r) => (r.avatarUrl ? r : { ...r, avatarUrl: exact.get(`${r.platform}:${r.login.toLowerCase()}`) ?? anyPlat.get(r.login.toLowerCase()) ?? null }));
+    const exact = new Map(chans.map((c) => [`${c.platform}:${c.login.toLowerCase()}`, c]));
+    return rows.map((r) => {
+      const c = exact.get(`${r.platform}:${r.login.toLowerCase()}`);
+      const other = chans.find((x) => x.login.toLowerCase() === r.login.toLowerCase() && x.avatarUrl);
+      return { ...r, avatarUrl: r.avatarUrl || c?.avatarUrl || other?.avatarUrl || null, creator: c ? creatorId(c) : "" };
+    });
   },
-  ["public-vip-v4"],
+  ["public-vip-v5"],
   { tags: [TAG_PUBLIC], revalidate: TTL }
 );
+
+// To paties kūrėjo VIP vietos (kelios platformos) gauna bendrą `group`: sutampa vardas / katalogo kūrėjo raktas,
+// arba vietos pridėtos kartu (tas pats tipas ir datos, sukurtos per kelias sekundes), pvz. Kick + YouTube, kur vardai skiriasi.
+function groupVip<T extends { id: string; login: string; displayName: string; kind: string; startsAt: Date | string; endsAt: Date | string; createdAt: Date | string; creator?: string }>(rows: T[]): string[] {
+  const parent = rows.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const union = (a: number, b: number) => { parent[find(a)] = find(b); };
+  const seen = new Map<string, number>();
+  rows.forEach((r, i) => {
+    for (const k of [r.creator, identity(r.login), identity(r.displayName)]) {
+      if (!k) continue;
+      const j = seen.get(k);
+      if (j === undefined) seen.set(k, i); else union(i, j);
+    }
+  });
+  const t = (d: Date | string) => new Date(d).getTime();
+  for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+    const a = rows[i], b = rows[j];
+    if (a.kind === b.kind && t(a.startsAt) === t(b.startsAt) && t(a.endsAt) === t(b.endsAt) && Math.abs(t(a.createdAt) - t(b.createdAt)) < 15_000) union(i, j);
+  }
+  return rows.map((_, i) => rows[find(i)].id);
+}
 export async function getActiveVip() {
   const now = Date.now();
-  return (await getVipRows())
+  const active = (await getVipRows())
     .filter((v) => new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
     .sort((a, b) => Number(a.kind !== "PAID") - Number(b.kind !== "PAID")) // mokami visada pirmi (rūšiavimas stabilus)
-    .slice(0, 20)
-    .map(({ startsAt: _s, endsAt: _e, ...v }) => v);
+    .slice(0, 20);
+  const groups = groupVip(active);
+  return active.map(({ startsAt: _s, endsAt: _e, createdAt: _c, creator: _k, ...v }, i) => ({ ...v, group: groups[i] }));
 }
 
 // Viskas, ko reikia kanalo puslapiui (išskyrus „gyvai“ būseną – ji imama iš getLive)
