@@ -482,7 +482,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                             ) : (
                               sponsor.displayName.slice(0, 2).toUpperCase()
                             )}
-                            <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0E17] ${vipLive ? "" : "opacity-45"}`} style={{ backgroundColor: vipColor }} />
+                            {vipLive && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B0E17]" style={{ backgroundColor: "#22c55e" }} title="Transliuoja" />}
                           </div>
                           <div className="min-w-0">
                             {sponsor.url ? (
