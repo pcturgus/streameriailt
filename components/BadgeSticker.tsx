@@ -55,56 +55,17 @@ function BadgeHover({ info, children, className = "" }: { info: BadgeInfo; child
   );
 }
 
-// „+N“: likusių ženkliukų sąrašas užvedus pelę (arba paspaudus telefone)
-function MoreChip({ list, className = "" }: { list: BadgeInfo[]; className?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
-  const show = () => {
-    const r = ref.current?.getBoundingClientRect();
-    if (!r) return;
-    const below = r.top < 300;
-    setPos({ x: Math.min(Math.max(r.left + r.width / 2, 160), window.innerWidth - 160), y: below ? r.bottom + 10 : r.top - 10, below });
-  };
-  const hide = () => setPos(null);
-  useEffect(() => {
-    if (!pos) return;
-    window.addEventListener("scroll", hide, true);
-    return () => window.removeEventListener("scroll", hide, true);
-  }, [pos]);
-  return (
-    <span ref={ref} tabIndex={0} role="button" aria-label={`Dar ${list.length} ženkliukai`} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={() => (pos ? hide() : show())} className={`bpill-more outline-none ${className}`}>
-      +{list.length}
-      {pos && createPortal(
-        <span role="tooltip" style={{ position: "fixed", left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
-          className="z-[100] pointer-events-none flex w-72 max-w-[calc(100vw-24px)] flex-col items-start gap-2 rounded-xl border border-slate-600 bg-slate-950/95 px-3.5 py-3 text-left shadow-2xl">
-          {list.map((i) => (
-            <span key={i.code} className="flex w-full flex-col items-start gap-0.5">
-              <BadgePill code={i.code} size="card" />
-              <span className="text-[11px] leading-snug text-slate-400">{BADGES[i.code]?.how}</span>
-            </span>
-          ))}
-        </span>,
-        document.body
-      )}
-    </span>
-  );
-}
-
-// Eilutė ženkliukų (gyvose kortelėse prie vardo). Kas netelpa (daugiau nei max), sutraukiama į „+N“
-export default function BadgeRow({ items, w = 64, max = 2, className = "" }: { items: BadgeInfo[]; w?: number; max?: number; className?: string }) {
+// Eilutė ženkliukų (gyvose kortelėse prie vardo). Rodomi visi, nereikalingų slėpti ar sutraukti į „+N“ nebėra. max paliktas tik suderinamumui
+export default function BadgeRow({ items, w = 64, className = "" }: { items: BadgeInfo[]; w?: number; max?: number; className?: string }) {
   const all = pickInfos(items, 50);
   if (!all.length) return null;
-  const shown = all.slice(0, max);
-  const hidden = all.slice(max);
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className}`}>
-      {shown.map((i, idx) => (
-        <BadgeHover key={i.code} info={i} className={idx >= 1 ? "bp-x2" : ""}>
+      {all.map((i) => (
+        <BadgeHover key={i.code} info={i}>
           <BadgeSticker code={i.code} w={w} />
         </BadgeHover>
       ))}
-      {hidden.length > 0 && <MoreChip list={hidden} className="bp-more-d" />}
-      {all.length > 1 && <MoreChip list={all.slice(1)} className="bp-more-m" />}
     </span>
   );
 }
