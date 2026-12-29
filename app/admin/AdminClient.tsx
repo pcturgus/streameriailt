@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import ScheduleEditor from "@/components/ScheduleEditor";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { GlassSelect } from "@/components/ui/glass-select";
+import BadgeRow from "@/components/BadgeSticker";
+import type { BadgeInfo } from "@/lib/badges";
 import { parseSchedule, serializeSchedule } from "@/lib/vipSchedule";
 import { CountUp, SearchPalette, TodoPanel, ToolsTab } from "./extras";
 
@@ -42,7 +44,7 @@ type UserRow = { id: string; displayName: string; avatarUrl: string | null; isAd
 type LogRow = { id: string; adminName: string; action: string; target: string; createdAt: string };
 type Notify = (ok: boolean, text: string) => void;
 type Shared = { refreshKey: number; notify: Notify; bump: () => void; openDrawer: (id: string) => void };
-type Tab = "overview" | "channels" | "clips" | "vip" | "users" | "messages" | "tools" | "logs";
+type Tab = "overview" | "channels" | "creators" | "clips" | "vip" | "users" | "messages" | "tools" | "logs";
 
 const PL: Record<Plat, string> = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" };
 const PC: Record<Plat, string> = { TWITCH: "text-purple-400", KICK: "text-emerald-400", YOUTUBE: "text-red-400" };
@@ -722,6 +724,129 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   );
 }
 
+/* ================= KŪREJAI IR MEDALIAI ================= */
+type CreatorRow = {
+  key: string; name: string; avatarUrl: string | null; channelId: string; login: string; platform: Plat; platforms: Plat[];
+  rank: number | null; avg: number; hours: number; growth: number | null; qualified: boolean; streak: number; active30: number; followers: number;
+  badges: BadgeInfo[];
+  next: { label: string; have: number; target: number; left: number; unit: string; pct: number }[];
+  closest: number;
+  vip: { kind: string; endsAt: string } | null; gifts90: number; lastGiftEnd: string | null;
+};
+
+function CreatorsTab({ refreshKey, notify, bump, openDrawer }: Shared) {
+  const [items, setItems] = useState<CreatorRow[] | null>(null);
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("rank");
+  const [filter, setFilter] = useState("all");
+  const [giftId, setGiftId] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await call<{ items: CreatorRow[] }>("/api/admin/creators");
+    if (r.ok) setItems(r.data.items);
+  }, []);
+  useEffect(() => { load(); }, [load, refreshKey]);
+
+  const list = (items ?? [])
+    .filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()) || c.login.toLowerCase().includes(q.toLowerCase()))
+    .filter((c) => filter === "all" || (filter === "novip" && !c.vip) || (filter === "close" && c.closest <= 15) || (filter === "nogift" && c.gifts90 === 0 && !c.vip))
+    .sort((a, b) => sort === "avg" ? b.avg - a.avg : sort === "streak" ? b.streak - a.streak : sort === "close" ? a.closest - b.closest : sort === "badges" ? b.badges.length - a.badges.length : (a.rank ?? 1e9) - (b.rank ?? 1e9));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ieškoti kūrėjo..." className={`${inp} w-full sm:w-60`} />
+        <GlassSelect value={sort} onChange={(e) => setSort(e.target.value)} className={inp} aria-label="Rūšiavimas">
+          <option value="rank">Pagal reitingą</option><option value="avg">Pagal žiūrovus</option><option value="streak">Pagal seriją</option>
+          <option value="close">Arčiausiai kito medalio</option><option value="badges">Daugiausia ženkliukų</option>
+        </GlassSelect>
+        <GlassSelect value={filter} onChange={(e) => setFilter(e.target.value)} className={inp} aria-label="Filtras">
+          <option value="all">Visi kūrėjai</option><option value="novip">Be VIP dabar</option><option value="nogift">Be VIP ir be dovanos per 90 d.</option><option value="close">Arti kito medalio (iki 15 %)</option>
+        </GlassSelect>
+        <span className="text-[11px] text-slate-500">{items ? `${list.length} iš ${items.length}` : ""}</span>
+      </div>
+      <p className="text-[11px] text-slate-500">Žiūrovų ir serijos skaičiai tokie patys, kaip skaičiuoja ženkliukų skyrimas (30 d. vidurkis, iš eilės aktyvios dienos). Padeda išsirinkti, kam padovanoti VIP.</p>
+
+      <div className={`${card} divide-y divide-white/[0.06]`}>
+        {!items ? <div className="p-8 text-center text-xs text-slate-500">Kraunama...</div> : list.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">Nieko nerasta</div> : list.map((c) => (
+          <div key={c.key} className="p-3">
+            <div className="flex flex-wrap items-start gap-3">
+              <Avatar c={{ displayName: c.name, avatarUrl: c.avatarUrl }} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <button onClick={() => openDrawer(c.channelId)} className="text-sm font-semibold text-white hover:text-indigo-300 truncate max-w-full">{c.name}</button>
+                  {c.platforms.map((p) => <span key={p} className={`text-[11px] ${PC[p]}`}>{PL[p]}</span>)}
+                  {c.vip && <span className="px-2 py-0.5 rounded-md border text-[11px]" style={{ color: vipKind(c.vip.kind).light, borderColor: `${vipKind(c.vip.kind).accent}66`, background: `${vipKind(c.vip.kind).accent}1a` }}>{vipKind(c.vip.kind).label} iki {ymd(c.vip.endsAt)}</span>}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {c.rank ? `#${c.rank} reitinge` : "Reitinge nėra"} · {c.avg} vid. žiūrovų · {c.hours} val. per 30 d. · {c.active30} aktyvių dienų
+                  {c.growth != null && <> · augimas {c.growth > 0 ? "+" : ""}{Math.round(c.growth)} %</>}
+                  {!c.qualified && c.rank ? " · neatitinka reikalavimų ženkliukams" : ""}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Dovanotų VIP per 90 d.: {c.gifts90}{c.lastGiftEnd ? ` · paskutinė baigėsi ${ymd(c.lastGiftEnd)}` : ""}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <button onClick={() => setGiftId(giftId === c.key ? null : c.key)} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>{giftId === c.key ? "Uždaryti" : c.vip ? "Pratęsti / pakeisti VIP" : "Dovanoti VIP"}</button>
+                <button onClick={() => openDrawer(c.channelId)} className={`${btn} border-slate-700 text-slate-300 hover:bg-slate-700/50`}>Ženkliukai</button>
+              </div>
+            </div>
+
+            <div className="mt-2 grid gap-3 md:grid-cols-2">
+              <div>
+                <div className="text-[11px] text-slate-500 mb-1">Turi ženkliukų: {c.badges.length}</div>
+                {c.badges.length ? <BadgeRow items={c.badges} w={42} /> : <span className="text-[11px] text-slate-600">Dar neturi</span>}
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-slate-500">Iki kito medalio</div>
+                {c.next.length === 0 ? <span className="text-[11px] text-slate-600">Aukščiausios pakopos pasiektos</span> : c.next.map((n) => (
+                  <div key={n.label}>
+                    <div className="flex justify-between text-[11px]"><span className="text-slate-300">{n.label}: {n.have}/{n.target}{n.unit === "d." ? " d." : ""}</span><span className={n.left <= Math.max(1, n.target * 0.15) ? "text-emerald-300" : "text-slate-500"}>trūksta {n.left} {n.unit}</span></div>
+                    <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400" style={{ width: `${Math.round(n.pct)}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {giftId === c.key && <GiftVip c={c} notify={notify} onDone={() => { setGiftId(null); bump(); load(); }} />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GiftVip({ c, notify, onDone }: { c: CreatorRow; notify: Notify; onDone: () => void }) {
+  const [kind, setKind] = useState("WEEK_PICK");
+  const [days, setDays] = useState("7");
+  const [title, setTitle] = useState("");
+  const [game, setGame] = useState("");
+  const [busy, setBusy] = useState(false);
+  const k = vipKind(kind);
+  async function submit() {
+    setBusy(true);
+    const r = await call<{ error?: string }>("/api/admin/vip", "POST", { input: c.login, platform: c.platform, days: Number(days), kind, title, game });
+    setBusy(false);
+    notify(r.ok, r.ok ? `VIP paskirtas: ${c.name}` : (r.data.error ?? "Nepavyko"));
+    if (r.ok) onDone();
+  }
+  return (
+    <div className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.03] p-3 space-y-2">
+      <div className="text-[11px] text-amber-300 font-semibold">Skirti VIP vietą: {c.name} ({PL[c.platform]})</div>
+      {c.vip && <div className="text-[11px] text-slate-400">Šiuo metu jau turi aktyvią vietą iki {ymd(c.vip.endsAt)}. Nauja vieta bus pridėta atskirai; esamą pratęsi skiltyje „VIP rėmėjai“.</div>}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <GlassSelect value={kind} onChange={(e) => setKind(e.target.value)} className={inp} aria-label="VIP tipas">
+          {VIP_KIND_KEYS.map((x) => <option key={x} value={x}>{VIP_KINDS[x].gift ? "Dovana: " : "Mokamas: "}{VIP_KINDS[x].label}</option>)}
+        </GlassSelect>
+        <input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" placeholder="Dienų" aria-label="Trukmė dienomis" className={inp} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Tekstas, kai kanalas offline (nebūtina)" className={inp} />
+        <input value={game} onChange={(e) => setGame(e.target.value)} maxLength={80} placeholder="Žaidimas offline (nebūtina)" className={inp} />
+      </div>
+      <p className="text-[11px]" style={{ color: k.light }}>Baneryje: „{k.footer}“.</p>
+      <button disabled={busy || !Number(days)} onClick={submit} className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Skiriama..." : "Skirti VIP"}</button>
+    </div>
+  );
+}
+
 /* ================= VARTOTOJAI ================= */
 function UsersTab({ refreshKey, openDrawer, notify, bump }: Shared) {
   const [q, setQ] = useState("");
@@ -1100,6 +1225,7 @@ const NAV: { group: string; items: { k: Tab; label: string; icon: string }[] }[]
   { group: "Pagrindinis", items: [
     { k: "overview", label: "Apžvalga", icon: "M3 12l9-9 9 9M5 10v10h14V10" },
     { k: "channels", label: "Kanalai", icon: "M3 7h18v12H3zM10 10l5 3-5 3z" },
+    { k: "creators", label: "Kūrėjai ir medaliai", icon: "M12 15a6 6 0 100-12 6 6 0 000 12zM8.5 14L7 22l5-3 5 3-1.5-8" },
     { k: "users", label: "Vartotojai", icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 7a3 3 0 010 6M21.5 20c0-2.5-1.5-4.5-4-5.3" },
     { k: "messages", label: "Žinutės", icon: "M4 5h16v11H9l-5 4z" },
   ] },
@@ -1198,6 +1324,7 @@ export default function AdminClient({ name }: { name: string }) {
             <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}>
               {tab === "overview" && <OverviewTab {...shared} go={setTab} />}
               {tab === "channels" && <ChannelsTab {...shared} />}
+              {tab === "creators" && <CreatorsTab {...shared} />}
               {tab === "clips" && <ClipsTab {...shared} />}
               {tab === "vip" && <VipTab {...shared} />}
               {tab === "users" && <UsersTab {...shared} />}

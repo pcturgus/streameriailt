@@ -3,6 +3,7 @@ import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { BADGES, isoWeekLabel, periodLabel, VIEWER_TIERS } from "../lib/badges";
 import { vipKind, VIP_BADGE_CODES } from "../lib/vip";
+import { STREAK_STEPS, ACTIVE_DAY_HOURS, VETERAN_DAYS, STAT_DAYS, DAY, currentStreak } from "../lib/badgeRules";
 import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
 import { SITE, MEDAL, announceOnce, creatorInfo, nameLink, type Embed } from "../lib/announce";
 
@@ -16,16 +17,11 @@ const prisma = new PrismaClient();
 
 // ===== Ženkliukų taisyklės (skaičius galima keisti čia) =====
 const VIEWER_STEPS: [number, string][] = VIEWER_TIERS.map(([n]) => [n, `viewers${n}`]);
-const STREAK_STEPS: [number, string][] = [[7, "streak7"], [14, "streak14"], [30, "streak30"], [100, "streak100"]];
 const LIVE_CODES = [...VIEWER_STEPS.map((x) => x[1]), ...STREAK_STEPS.map((x) => x[1]), "veteran"];
-const ACTIVE_DAY_HOURS = 1; // diena serijai skaičiuojama, jei transliuota bent tiek valandų
-const VETERAN_DAYS = 180;
-const STAT_DAYS = 130; // kiek dienų istorijos skaitome (serijai iki 100 d.)
 const CLIP_KING_MIN_VIEWS = 50;
 const RECORD_MIN_HOURS = 1; // rekordui skaičiuojamos tik dienos, kai transliuota bent tiek valandų
 const RECORD_BEAT = 1.05; // rekordą perima tik pralenkęs bent 5 %
 const MONTH_GRACE_DAYS = 3; // mėnesio apdovanojimai dalijami pirmomis mėnesio dienomis
-const DAY = 86_400_000;
 
 // Savaitės reitingas
 const WEEK_MIN_DAYS = 3; // per savaitę bent tiek aktyvių dienų
@@ -45,17 +41,6 @@ function vilnius(d: Date) {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Vilnius", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
   const g = (t: string) => Number(p.find((x) => x.type === t)!.value);
   return { y: g("year"), m: g("month"), d: g("day") };
-}
-
-// Dabartinė serija: iš eilės einančios aktyvios dienos iki šiandien (arba iki vakar, jei šiandien dar netransliavo)
-function currentStreak(days: Map<number, number>, today: number): number {
-  let t = (days.get(today) ?? 0) >= ACTIVE_DAY_HOURS ? today : today - DAY;
-  let n = 0;
-  while ((days.get(t) ?? 0) >= ACTIVE_DAY_HOURS) {
-    n++;
-    t -= DAY;
-  }
-  return n;
 }
 
 const median = (v: number[]) => {
