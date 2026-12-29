@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
-import { isoWeekLabel, VIEWER_TIERS } from "../lib/badges";
+import { BADGES, isoWeekLabel, periodLabel, VIEWER_TIERS } from "../lib/badges";
 import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
+import { SITE, MEDAL, announceOnce, creatorInfo, nameLink } from "../lib/announce";
 
 try {
   process.loadEnvFile();
@@ -73,6 +74,7 @@ async function insert(grants: Grant[]): Promise<number> {
 
 // „Gyvi“ ženkliukai: tikrinami kas valandą. Kas nebeatitinka sąlygos, pašalinamas.
 async function live(now: Date): Promise<string> {
+  const t0 = new Date(Date.now() - 1000);
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const from = new Date(today - STAT_DAYS * DAY);
   const channels = await prisma.channel.findMany({
@@ -172,7 +174,37 @@ async function live(now: Date): Promise<string> {
   const vipGone = await prisma.badge.deleteMany({ where: { code: "vip", manual: false, creator: { notIn: vipKeys } } });
   removed += vipGone.count;
 
+  await announceFreshBadges(t0);
   return `gyvi: +${added} / -${removed}`;
+}
+
+// Nauji „gyvi“ ženkliukai (žiūrovų etapai, serijos, veteranas) vienu pranešimu į Discord. Mėnesio ir savaitės ženkliukus pristato suvestinės.
+const ANNOUNCE_LIVE = /^(viewers\d+|streak\d+|veteran)$/;
+async function announceFreshBadges(since: Date) {
+  try {
+    const fresh = await prisma.badge.findMany({ where: { grantedAt: { gte: since }, revokedAt: null, manual: false, period: "" }, select: { creator: true, code: true } });
+    const rows = fresh.filter((b) => ANNOUNCE_LIVE.test(b.code) && BADGES[b.code]);
+    if (!rows.length) return;
+    const info = await creatorInfo(prisma);
+    const lines: string[] = [];
+    const keys: string[] = [];
+    for (const b of rows) {
+      const key = `badge:${b.creator}:${b.code}`; // tas pats ženkliukas tam pačiam kūrėjui skelbiamas tik kartą
+      if (await prisma.badgeRun.findUnique({ where: { period: `ann:${key}` } })) continue;
+      lines.push(`🏅 ${nameLink(info.get(b.creator), b.creator)} gavo **${BADGES[b.code].name}**`);
+      keys.push(key);
+    }
+    if (!lines.length) return;
+    const ok = await announceOnce(prisma, `badges:${keys.join("|").slice(0, 150)}:${Date.now()}`, {
+      title: lines.length === 1 ? "🏅 Naujas ženkliukas" : `🏅 Nauji ženkliukai (${lines.length})`,
+      description: lines.slice(0, 25).join("\n") + (lines.length > 25 ? `\n… ir dar ${lines.length - 25}` : ""),
+      color: 0xc084fc,
+      url: `${SITE}/zenkliukai`,
+    });
+    if (ok) for (const k of keys) await prisma.badgeRun.create({ data: { period: `ann:${k}` } }).catch(() => {});
+  } catch (e) {
+    console.error("Ženkliukų skelbimo klaida:", e);
+  }
 }
 
 // Mėnesio apdovanojimai: reitingo pirmas dešimtukas, didžiausias augimas, klipų karalius
@@ -193,7 +225,7 @@ async function monthly(now: Date): Promise<string> {
 
   const top = await prisma.ranking.findMany({
     where: { period: "30d", qualified: true, rank: { lte: 10 }, channel: { status: "APPROVED" } },
-    select: { rank: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
+    select: { rank: true, avgViewers: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
     orderBy: { rank: "asc" },
   });
   if (!top.length) return "mėnesio: reitingas tuščias";
@@ -205,13 +237,13 @@ async function monthly(now: Date): Promise<string> {
 
   const rising = await prisma.ranking.findFirst({
     where: { period: "rising", rank: 1, channel: { status: "APPROVED" } },
-    select: { channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
+    select: { growthPct: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
   if (rising) give(keyOf(rising.channel), "rising1");
 
   const clips = await prisma.clip.findMany({
     where: { hidden: false, createdAt: { gte: new Date(Date.UTC(py, pm - 1, 1)), lt: new Date(Date.UTC(py, pm, 1)) }, channel: { status: "APPROVED" } },
-    select: { views: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
+    select: { views: true, title: true, platform: true, platformId: true, channel: { select: { id: true, login: true, displayName: true, mergeKey: true } } },
   });
   const views = new Map<string, number>();
   for (const c of clips) views.set(keyOf(c.channel), (views.get(keyOf(c.channel)) ?? 0) + c.views);
@@ -220,7 +252,43 @@ async function monthly(now: Date): Promise<string> {
 
   const n = await insert(grants);
   await prisma.badgeRun.create({ data: { period } });
+  await announceMonth(period, n, top, rising, king, clips);
   return `mėnuo ${period}: ${n} ženkliukų`;
+}
+
+// Mėnesio suvestinė į Discord: TOP 10, augimas, klipų karalius, mėnesio klipas
+type MonthTop = { rank: number; avgViewers: number; channel: Key }[];
+async function announceMonth(
+  period: string,
+  granted: number,
+  top: MonthTop,
+  rising: { growthPct: number | null; channel: Key } | null,
+  king: [string, number] | undefined,
+  clips: { views: number; title: string; platform: string; platformId: string; channel: Key & { id: string } }[],
+) {
+  try {
+    const info = await creatorInfo(prisma);
+    const who = (c: Key) => nameLink(info.get(keyOf(c)), c.displayName);
+    const lines = top.map((r) => `${MEDAL[r.rank - 1] ?? `**${r.rank}.**`} ${who(r.channel)} · ${r.avgViewers} vid. žiūrovų`);
+    const extra: string[] = [];
+    if (rising) extra.push(`📈 **Mėnesio augimas:** ${who(rising.channel)}${rising.growthPct ? ` (+${Math.round(rising.growthPct)}%)` : ""}`);
+    if (king) extra.push(`🎬 **Klipų karalius:** ${nameLink(info.get(king[0]), king[0])} (${king[1].toLocaleString("lt-LT")} peržiūrų)`);
+    extra.push(`🏅 **Išdalinta mėnesio ženkliukų:** ${granted}`);
+    const best = [...clips].sort((a, b) => b.views - a.views)[0];
+    if (best && best.views > 0) {
+      const link = best.platform === "TWITCH" ? `https://clips.twitch.tv/${best.platformId}` : `${SITE}/k/${best.channel.id}`;
+      extra.push(`⭐ **Mėnesio klipas:** [${best.title.slice(0, 80)}](${link}) · ${best.channel.displayName} · ${best.views.toLocaleString("lt-LT")} peržiūrų`);
+    }
+    await announceOnce(prisma, `month:${period}`, {
+      title: `👑 ${periodLabel(period)} TOP ${top.length}`,
+      description: lines.join("\n") + "\n\n" + extra.join("\n"),
+      color: 0xfcd34d,
+      url: SITE,
+      footer: "streameriai.lt · pilnas reitingas svetainėje",
+    });
+  } catch (e) {
+    console.error("Mėnesio skelbimo klaida:", e);
+  }
 }
 
 // Savaitės TOP 3: praėjusios savaitės (pirmadienis–sekmadienis) reitingas, skiriamas pirmą kartą paleidus savaitės pradžioje
@@ -276,9 +344,50 @@ async function weekly(now: Date): Promise<string> {
   const expiresAt = new Date(monday + 14 * DAY); // galioja visą kitą savaitę
   const n = await insert(ranked.map((r, i) => ({ creator: r.creator, code: `week${i + 1}`, period, expiresAt })));
   await prisma.badgeRun.create({ data: { period } });
+  const longest = [...stats].filter((x) => x.hoursStreamed > 0).sort((a, b) => b.hoursStreamed - a.hoursStreamed)[0];
+  await announceWeek(period, monday, ranked, longest ? { name: longest.channel.displayName, hours: longest.hoursStreamed } : null);
   return `savaitė ${period}: ${n} ženkliukų`;
 }
 
+
+// Savaitės suvestinė į Discord: TOP 3 su pokyčiu prieš praeitą savaitę, ilgiausia transliacija
+async function announceWeek(period: string, monday: number, ranked: { creator: string; avg: number; hours: number; activeDays: number }[], longest: { name: string; hours: number } | null) {
+  try {
+    const info = await creatorInfo(prisma);
+    const prevRows = await prisma.badge.findMany({ where: { period: isoWeekLabel(monday - 7 * DAY), code: { in: ["week1", "week2", "week3"] } }, select: { creator: true, code: true } });
+    const prev = new Map(prevRows.map((b) => [b.creator, Number(b.code.slice(4))]));
+    const lines = ranked.map((r, i) => {
+      const before = prev.get(r.creator);
+      const move = before === undefined ? " 🆕" : before > i + 1 ? ` ▲${before - (i + 1)}` : before < i + 1 ? ` ▼${i + 1 - before}` : "";
+      return `${MEDAL[i]} ${nameLink(info.get(r.creator), r.creator)}${move} · ${Math.round(r.avg)} vid. žiūrovų · ${Math.round(r.hours)} val. · ${r.activeDays} d.`;
+    });
+    const extra = longest ? `\n\n🔥 **Ilgiausia transliacija:** ${longest.name}, ${Math.round(longest.hours * 10) / 10} val.` : "";
+    const end = new Date(monday + 6 * DAY);
+    const fmt = (t: number | Date) => new Date(t).toLocaleDateString("lt-LT", { timeZone: "UTC", month: "long", day: "numeric" });
+    await announceOnce(prisma, `week:${period}`, {
+      title: `🏆 Savaitės TOP 3 · ${fmt(monday)} – ${fmt(end)}`,
+      description: lines.join("\n") + extra,
+      color: 0xec4899,
+      url: SITE,
+      footer: "streameriai.lt · reitingas atnaujinamas kas savaitę",
+    });
+  } catch (e) {
+    console.error("Savaitės skelbimo klaida:", e);
+  }
+}
+
+async function announceRecord(period: string, creator: string, b: { peak: number; name: string; channelId: string }, beaten: { creator: string; peak: number } | null) {
+  try {
+    const info = await creatorInfo(prisma);
+    const who = nameLink(info.get(creator), b.name);
+    const text = beaten
+      ? `${who} pasiekė **${b.peak.toLocaleString("lt-LT")}** žiūrovų vienu metu ir aplenkė ${nameLink(info.get(beaten.creator), beaten.creator)} (${beaten.peak.toLocaleString("lt-LT")}).`
+      : `${who} pagerino savo visų laikų rekordą: **${b.peak.toLocaleString("lt-LT")}** žiūrovų vienu metu.`;
+    await announceOnce(prisma, `record:${period}`, { title: "🏆 Naujas visų laikų rekordas!", description: text, color: 0xfcd34d, url: `${SITE}/zenkliukai` });
+  } catch (e) {
+    console.error("Rekordo skelbimo klaida:", e);
+  }
+}
 
 // Visų laikų rekordas: didžiausias dienos žiūrovų pikas tarp visų kūrėjų. Turi vienas; perima tik pralenkęs bent 5 %.
 // Adminas nuėmęs ženkliuką (revokedAt) kūrėją diskvalifikuoja. Skaičius ir data saugomi laukelyje period: "rekordas:1240:2026-11-14".
@@ -311,10 +420,13 @@ async function record(): Promise<string> {
   if (current && current.creator === creator) {
     if (current.period === period) return "rekordas: nepasikeitė";
     await prisma.badge.update({ where: { id: current.id }, data: { period, grantedAt: new Date() } }); // savo rekordą pagerino pats
+    await announceRecord(period, creator, b, null);
     return `rekordas: ${b.name} pagerino savo (${b.peak})`;
   }
   if (current) await prisma.badge.delete({ where: { id: current.id } });
   await prisma.badge.create({ data: { creator, code: "record", period, expiresAt: null } });
+
+  await announceRecord(period, creator, b, current && cur ? { creator: current.creator, peak: cur.peak } : null);
 
   if (current) { // buvusiam rekordininkui pranešame, kas jį pralenkė
     try {
