@@ -74,12 +74,8 @@ const defs: BadgeDef[] = [
     design: { p: "fire", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("30 D.", 60, 104, 150)] } },
   { code: "streak100", live: true, scope: "Dienos iš eilės", name: "Serija 100 d.", rarity: "legend", how: "Dabartinė serija: bent 100 dienas iš eilės po valandą. Praleidus dieną ženkliukas dingsta.",
     design: { p: "red", a: "glw", bg: "flames", l: [L("SERIJA", 26, 48, 140), L("100 D.", 60, 104, 160)] } },
-  { code: "weekend", live: true, scope: "Paskutiniai 4 savaitgaliai", name: "Savaitgalis", rarity: "common", how: "Streamino kiekvieną savaitgalį per paskutines 4 savaites. Praleidus savaitgalį dingsta.",
-    design: { p: "purple", a: "wob", l: [L("SAVAITGALIS", 32, 74, 176)] } },
 
   // Platformos ir bendruomenė
-  { code: "visur", live: true, scope: "Dabartinė būsena (trys platformos)", name: "Visur", rarity: "epic", how: "Streamina bent trijose platformose: Kick, YouTube ir Twitch. Dingsta, jei vienas kanalas nebelieka svetainėje.",
-    design: { p: "rainbow", a: "bnc", plat: true, l: [L("VISUR", 56, 76, 150)] } },
   { code: "veteran", live: true, scope: "Nuo prisijungimo prie svetainės", name: "Veteranas", rarity: "rare", how: "Kanalas svetainėje jau bent 6 mėnesius ir aktyvus. Dingsta, jei 30 dienų nestreamina.",
     design: { p: "purple", a: "wob", l: [L("VETERANAS", 40, 76, 178)] } },
   { code: "vip", scope: "Kol galioja VIP vieta", name: "VIP rėmėjas", rarity: "rare", how: "Turi aktyvią VIP vietą. Dingsta, kai VIP laikas pasibaigia.",

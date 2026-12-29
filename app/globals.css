@@ -374,6 +374,13 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
 @keyframes bp-sweep { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 
 /* „+N“ lustas: kai ženkliukų daugiau nei telpa, likusieji parodomi užvedus pelę / paspaudus */
+/* Savaitės TOP 1 (epinis): pulsuojanti švytėsena ir blizgesys, ramesnis už legendinį */
+@media (prefers-reduced-motion: no-preference) {
+  .bpill-hot { animation: bp-pulse 2.4s ease-in-out infinite; }
+  .bpill-hot::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent); transform: skewX(-20deg); animation: bp-glint 3.2s ease-in-out infinite; pointer-events: none; }
+}
+@keyframes bp-pulse { 0%, 100% { box-shadow: 0 0 4px 0 color-mix(in srgb, var(--ac) 40%, transparent); } 50% { box-shadow: 0 0 14px 2px color-mix(in srgb, var(--ac) 80%, transparent); } }
+@keyframes bp-glint { 0%, 55% { left: -60%; } 100% { left: 130%; } }
 .bpill-more { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; font-size: 9.5px; font-weight: 800; line-height: 1; border-radius: 7px; cursor: pointer; user-select: none; color: rgba(255, 255, 255, 0.92); border: 1.5px solid rgba(255, 255, 255, 0.28); background: rgba(8, 10, 18, 0.88); }
 .bpill-more:hover { border-color: rgba(255, 255, 255, 0.5); }
 .bp-more-m { display: none; }

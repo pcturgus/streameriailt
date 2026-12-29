@@ -15,9 +15,8 @@ const prisma = new PrismaClient();
 // ===== Ženkliukų taisyklės (skaičius galima keisti čia) =====
 const VIEWER_STEPS: [number, string][] = VIEWER_TIERS.map(([n]) => [n, `viewers${n}`]);
 const STREAK_STEPS: [number, string][] = [[7, "streak7"], [14, "streak14"], [30, "streak30"], [100, "streak100"]];
-const LIVE_CODES = [...VIEWER_STEPS.map((x) => x[1]), ...STREAK_STEPS.map((x) => x[1]), "weekend", "visur", "veteran"];
+const LIVE_CODES = [...VIEWER_STEPS.map((x) => x[1]), ...STREAK_STEPS.map((x) => x[1]), "veteran"];
 const ACTIVE_DAY_HOURS = 1; // diena serijai skaičiuojama, jei transliuota bent tiek valandų
-const WEEKENDS_NEEDED = 4;
 const VETERAN_DAYS = 180;
 const STAT_DAYS = 130; // kiek dienų istorijos skaitome (serijai iki 100 d.)
 const CLIP_KING_MIN_VIEWS = 50;
@@ -55,17 +54,6 @@ function currentStreak(days: Map<number, number>, today: number): number {
     t -= DAY;
   }
   return n;
-}
-
-// Ar kiekvieną iš paskutinių N pasibaigusių savaitgalių buvo transliuota bent vieną dieną
-function weekendsInARow(days: Map<number, number>, today: number): boolean {
-  const dow = new Date(today).getUTCDay(); // 0 = sekmadienis
-  const lastSunday = today - (dow === 0 ? 7 : dow) * DAY;
-  for (let i = 0; i < WEEKENDS_NEEDED; i++) {
-    const sun = lastSunday - i * 7 * DAY;
-    if (!((days.get(sun) ?? 0) >= ACTIVE_DAY_HOURS || (days.get(sun - DAY) ?? 0) >= ACTIVE_DAY_HOURS)) return false;
-  }
-  return true;
 }
 
 const median = (v: number[]) => {
@@ -124,8 +112,7 @@ async function live(now: Date): Promise<string> {
   // Ką tikrinome šį kartą. Jei duomenų nėra (pvz. reitingas nepasiskaičiavo), nieko netriname.
   const sync = new Set<string>();
   if (ranking.length) VIEWER_STEPS.forEach(([, c]) => sync.add(c));
-  if (stats.length) [...STREAK_STEPS.map((x) => x[1]), "weekend", "veteran"].forEach((c) => sync.add(c));
-  if (channels.length) sync.add("visur");
+  if (stats.length) [...STREAK_STEPS.map((x) => x[1]), "veteran"].forEach((c) => sync.add(c));
 
   const want = new Map<string, Set<string>>();
   const add = (creator: string, code: string) => {
@@ -149,9 +136,7 @@ async function live(now: Date): Promise<string> {
       const n = currentStreak(d, today);
       const step = [...STREAK_STEPS].reverse().find(([min]) => n >= min);
       if (step) add(k, step[1]);
-      if (weekendsInARow(d, today)) add(k, "weekend");
     }
-    if (info.platforms.size >= 3) add(k, "visur");
     const activeRecently = !!d && [...d.entries()].some(([t, h]) => t >= recent && h >= ACTIVE_DAY_HOURS);
     if (info.created.getTime() <= cutoffVeteran && activeRecently) add(k, "veteran");
   }
@@ -345,6 +330,7 @@ async function record(): Promise<string> {
 async function run() {
   try {
     const now = new Date();
+    await prisma.badge.deleteMany({ where: { code: { in: ["weekend", "visur"] } } }); // pašalinti ženkliukai
     const startedAt = new Date(Date.now() - 1000);
     const parts = [await live(now), await monthly(now), await weekly(now), await record()];
     const notified = await notifyNewBadges(prisma, startedAt);

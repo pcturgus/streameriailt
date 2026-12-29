@@ -16,7 +16,7 @@ export function BadgePill({ code, size = "card", className = "" }: { code: strin
   if (!def) return null;
   const look = PILL[code] ?? PILL_FALLBACK;
   const Icon = ICONS[look.i];
-  const cls = ["bpill", size === "card" ? "bpill-card" : "bpill-profile", def.rarity === "legend" ? "bpill-legend" : "", look.rainbow ? "bpill-rainbow" : "", className].filter(Boolean).join(" ");
+  const cls = ["bpill", size === "card" ? "bpill-card" : "bpill-profile", def.rarity === "legend" ? "bpill-legend" : "", look.rainbow ? "bpill-rainbow" : "", code === "week1" ? "bpill-hot" : "", className].filter(Boolean).join(" ");
   return (
     <span className={cls} style={{ "--ac": look.ac, "--tx": look.tx } as CSSProperties}>
       <Icon aria-hidden="true" strokeWidth={size === "card" ? 2.4 : 2.2} />
