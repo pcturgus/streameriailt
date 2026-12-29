@@ -5,7 +5,8 @@ import { animate, motion, useMotionValue, useSpring } from "framer-motion";
 import {
   Radio, Eye, TrendingUp, Activity, ChevronRight, Trophy, Flame, Users, Heart, Crown,
 } from "lucide-react";
-import type { VipSponsor } from "@/lib/vip";
+import { vipKind, type VipSponsor } from "@/lib/vip";
+import { VipKindIcon } from "@/components/VipChip";
 import VipModal from "./VipModal";
 import EventTicker from "@/components/EventTicker";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
@@ -245,6 +246,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
     : undefined;
   const vipLive = !!liveMatch;
   const vipColor = sponsor ? PCOLOR[sponsor.platform] : "#fbbf24";
+  const kind = vipKind(sponsor?.kind);
 
   const reveal = (d: number) => ({ transitionDelay: `${d}ms`, transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" });
   const rv = visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6";
@@ -429,11 +431,11 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
               </GlassCard>
 
               {/* VIP blokas */}
-              <GlassCard delay={480} visible={visible} glow="rgba(251,191,36,0.22)" className="col-span-2 p-1.5 ring-1 ring-amber-400/25">
+              <GlassCard delay={480} visible={visible} glow={sponsor ? kind.glow : "rgba(251,191,36,0.22)"} className={`col-span-2 p-1.5 ring-1 ${sponsor ? kind.ring : "ring-amber-400/25"}`}>
                 {sponsor ? (
                   <div
                     key={sponsor.id}
-                    className={`hb-vip-in relative overflow-hidden rounded-xl border border-amber-400/20 bg-gradient-to-br p-2.5 sm:p-3 ${
+                    className={`hb-vip-in relative overflow-hidden rounded-xl border ${kind.border} bg-gradient-to-br p-2.5 sm:p-3 ${
                       sponsor.platform === "TWITCH" ? "from-amber-950/55 via-[#171429]/90 to-purple-950/80"
                       : sponsor.platform === "KICK" ? "from-amber-950/45 via-[#131824]/90 to-emerald-950/70"
                       : "from-amber-950/45 via-[#1a1318]/90 to-red-950/70"
@@ -452,7 +454,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       />
                       <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1.5">
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-amber-400 bg-[#0B0E17] text-xs font-bold text-white shadow-[0_0_16px_rgba(251,191,36,0.3)]">
+                          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 bg-[#0B0E17] text-xs font-bold text-white" style={{ borderColor: kind.accent, boxShadow: `0 0 16px ${kind.accent}4d` }}>
                             {sponsor.avatarUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={sponsor.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full rounded-full object-cover" />
@@ -506,10 +508,11 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                     </div>
 
                     <div className="relative z-10 mt-2 flex items-center justify-between border-t border-white/[0.07] pt-2 text-[11px] text-amber-200/80">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Crown className="hb-crown h-3.5 w-3.5 shrink-0 fill-amber-400/25 text-amber-400" />Rezervuota tik VIP rėmėjams
+                      <span className="inline-flex min-w-0 items-center gap-1.5" style={{ color: kind.accent }}>
+                        <VipKindIcon kind={sponsor.kind} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate font-semibold" style={{ color: kind.light }}>{kind.footer}</span>
                       </span>
-                      <button type="button" onClick={() => setVipOpen(true)} className="font-semibold text-amber-300 underline underline-offset-2 transition-colors hover:text-amber-200">
+                      <button type="button" onClick={() => setVipOpen(true)} className="shrink-0 font-semibold text-amber-300 underline underline-offset-2 transition-colors hover:text-amber-200">
                         Tapti VIP rėmėju
                       </button>
                     </div>

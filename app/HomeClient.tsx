@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Radio, Crown, Trophy, Film, Search, Play, Eye, X,
+  Radio, Trophy, Film, Search, Play, Eye, X,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
-import { vipKey, type VipSponsor } from "@/lib/vip";
+import { vipKey, VIP_BADGE_CODES, type VipSponsor } from "@/lib/vip";
+import VipChip from "@/components/VipChip";
 import HeroBanner from "./HeroBanner";
 import BadgeRow from "@/components/BadgeSticker";
 import AccountMenu, { type MeData } from "@/components/AccountMenu";
@@ -151,6 +152,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
   const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
+  const vipKinds = useMemo(() => { const m = new Map<string, string>(); for (const s of vip.data?.sponsors ?? []) { const k = vipKey(s.platform, s.login); if (!m.has(k) || s.kind === "PAID") m.set(k, s.kind ?? "PAID"); } return m; }, [vip.data]);
   const me = useApi<Omit<MeData, "user"> & { user: MeData["user"] | null }>("/api/auth/me", 300_000);
 
   const [plat, setPlat] = useState<"all" | Platform>("all");
@@ -432,9 +434,11 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const s = g.primary;
                   const big: boolean = false;
                   const isVip = g.all.some((x) => vipKeys.has(vipKey(x.channel.platform, x.channel.login)));
+                  const vkinds = g.all.map((x) => vipKinds.get(vipKey(x.channel.platform, x.channel.login))).filter(Boolean) as string[];
+                  const vkind = vkinds.includes("PAID") ? "PAID" : vkinds[0] ?? "PAID";
                   const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
                   const pic = <div className="pic"><Thumb src={s.thumbnailUrl} seed={s.channel.displayName + s.game} className="relative" /></div>;
-                  const cardBadges = isVip ? (s.badges ?? []).filter((b) => b.code !== "vip") : (s.badges ?? []);
+                  const cardBadges = isVip ? (s.badges ?? []).filter((b) => !VIP_BADGE_CODES.includes(b.code)) : (s.badges ?? []);
                   const bdg = cardBadges.length ? <div className="gs-badges"><BadgeRow items={cardBadges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
                     <TiltA tilt={3}
@@ -446,7 +450,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       exit={{ opacity: 0, scale: 0.85, filter: "blur(6px)", transition: { duration: 0.2 } }}
                       whileHover={{ y: -4, scale: 1.015, zIndex: 5 }}
                       transition={{ type: "spring", stiffness: 300, damping: 24 }}
-                      className={`card glass${big ? " card-big" : ""}${isVip ? " vip-card" : " glow-border"}`}
+                      className={`card glass${big ? " card-big" : ""}${isVip ? ` vip-card vk-${vkind}` : " glow-border"}`}
                     >
                       {big ? pic : <div className="shot">{pic}{bdg}</div>}
                       <span className="chip chip-p">
@@ -459,7 +463,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         <span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
                         <div className="grow">
                           {big && bdg}
-                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="hb-crown w-2.5 h-2.5" />VIP</span>}</div>
+                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <VipChip kind={vkind} />}</div>
                           <div className="what">{s.title}</div>
                           <div className="game">{s.game}</div>
                         </div>

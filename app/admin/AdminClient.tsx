@@ -1,5 +1,6 @@
 "use client";
 
+import { VIP_KINDS, VIP_KIND_KEYS, vipKind } from "@/lib/vip";
 import { useCallback, useEffect, useState } from "react";
 import ScheduleEditor from "@/components/ScheduleEditor";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -25,7 +26,7 @@ type Overview = {
   series: { date: string; active: number; hours: number; viewers: number; newChannels: number }[];
   openMessages: number; days: number;
 };
-type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; about: string | null; schedule: string | null; discordUrl: string | null; instagramUrl: string | null; tiktokUrl: string | null; websiteUrl: string | null; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
+type VipRow = { id: string; platform: Plat; login: string; displayName: string; avatarUrl: string | null; url: string | null; title: string | null; game: string | null; about: string | null; schedule: string | null; discordUrl: string | null; instagramUrl: string | null; tiktokUrl: string | null; websiteUrl: string | null; kind: string; startsAt: string; endsAt: string; state: "active" | "scheduled" | "expired" };
 type Detail = {
   channel: Ch & { platformId: string; language: string };
   liveTitle: string | null; rank: number | null; rankTotal: number; score: number | null;
@@ -193,7 +194,7 @@ function OverviewTab({ refreshKey, notify, bump, openDrawer, go }: Shared & { go
             {[14, 30, 90].map((n) => <button key={n} onClick={() => setDays(n)} aria-pressed={days === n} className={`px-3 py-1 text-[11px] rounded-md transition-colors ${days === n ? "bg-indigo-500/30 text-white" : "text-slate-400 hover:text-white"}`}>{n} d.</button>)}
           </div>
         </div>
-        <p className="text-[11px] text-slate-500 mb-3">Duomenys iš dienos statistikos. „Žiūrovų suma“ – visų kanalų vidutinių žiūrovų suma per dieną (apytikslė bendra auditorija).</p>
+        <p className="text-[11px] text-slate-500 mb-1">Duomenys iš dienos statistikos. „Žiūrovų suma“ – visų kanalų vidutinių žiūrovų suma per dieną (apytikslė bendra auditorija).</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Bars title="Transliavę kanalai" unit="kan." color="#818CF8" data={serie("active")} />
           <Bars title="Žiūrovų suma (vid.)" unit="žiūr." color="#34D399" data={serie("viewers")} />
@@ -602,6 +603,40 @@ function VipProfile({ v, onSave }: { v: VipRow; onSave: (profile: object) => Pro
   );
 }
 
+const toDay = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+function VipSettings({ v, onSave }: { v: VipRow; onSave: (settings: object) => Promise<void> }) {
+  const [f, setF] = useState({ kind: v.kind || "PAID", title: v.title ?? "", game: v.game ?? "", startsAt: toDay(v.startsAt), endsAt: toDay(v.endsAt) });
+  const [busy, setBusy] = useState(false);
+  const k = vipKind(f.kind);
+  return (
+    <div className="basis-full w-full mt-1 rounded-lg border border-white/10 bg-white/[0.02] p-3 space-y-2">
+      <div className="text-[11px] font-semibold text-slate-300">VIP nustatymai</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label className="text-[11px] text-slate-500 sm:col-span-2">Tipas
+          <GlassSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} className={`${inp} mt-1 w-full`} aria-label="VIP tipas">
+            {VIP_KIND_KEYS.map((x) => <option key={x} value={x}>{VIP_KINDS[x].gift ? "Dovana: " : "Mokamas: "}{VIP_KINDS[x].label}</option>)}
+          </GlassSelect>
+          <span className="mt-1 block" style={{ color: k.light }}>{k.adminHint}. Baneryje: „{k.footer}“.</span>
+        </label>
+        <label className="text-[11px] text-slate-500">Pradžia
+          <input type="date" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} className={`${inp} mt-1 w-full`} />
+        </label>
+        <label className="text-[11px] text-slate-500">Pabaiga (imtinai)
+          <input type="date" value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} className={`${inp} mt-1 w-full`} />
+        </label>
+        <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={140} placeholder="Tekstas, kai kanalas offline" className={inp} />
+        <input value={f.game} onChange={(e) => setF({ ...f, game: e.target.value })} maxLength={80} placeholder="Žaidimas / kategorija offline" className={inp} />
+      </div>
+      <button disabled={busy || !f.startsAt || !f.endsAt} onClick={async () => {
+        setBusy(true);
+        await onSave({ kind: f.kind, title: f.title, game: f.game, startsAt: new Date(`${f.startsAt}T00:00:00`).toISOString(), endsAt: new Date(`${f.endsAt}T23:59:59`).toISOString() });
+        setBusy(false);
+      }} className={`${btn} border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50`}>{busy ? "Saugoma..." : "Išsaugoti nustatymus"}</button>
+    </div>
+  );
+}
+
 function VipTab({ refreshKey, notify, bump }: Shared) {
   const [items, setItems] = useState<VipRow[] | null>(null);
   const [input, setInput] = useState("");
@@ -610,6 +645,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   const [startsAt, setStartsAt] = useState("");
   const [title, setTitle] = useState("");
   const [game, setGame] = useState("");
+  const [kind, setKind] = useState("PAID");
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   useEffect(() => { call<{ items: VipRow[] }>("/api/admin/vip").then((r) => r.ok && setItems(r.data.items)); }, [refreshKey]);
@@ -617,9 +653,9 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = await call<{ error?: string }>("/api/admin/vip", "POST", { input, platform, days: Number(days), startsAt: startsAt || undefined, title, game });
+    const r = await call<{ error?: string }>("/api/admin/vip", "POST", { input, platform, days: Number(days), startsAt: startsAt || undefined, title, game, kind });
     setBusy(false);
-    notify(r.ok, r.ok ? "VIP rėmėjas pridėtas" : (r.data.error ?? "Nepavyko pridėti"));
+    notify(r.ok, r.ok ? "VIP vieta pridėta" : (r.data.error ?? "Nepavyko pridėti"));
     if (r.ok) { setInput(""); setTitle(""); setGame(""); setStartsAt(""); bump(); }
   }
   async function patch(id: string, body: object, okText: string) {
@@ -637,12 +673,15 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
   return (
     <div className="space-y-4">
       <form onSubmit={add} className={`${card} p-4`}>
-        <div className="text-sm font-semibold text-white mb-1">Pridėti VIP rėmėją</div>
-        <p className="text-[11px] text-slate-500 mb-3">Rėmėjas rodomas pagrindiniame baneryje nuo pradžios datos iki pabaigos ir pats išsijungia. Vardas ir nuotrauka paimami iš platformos.</p>
+        <div className="text-sm font-semibold text-white mb-1">Pridėti VIP vietą</div>
+        <p className="text-[11px] text-slate-500 mb-3">Kanalas rodomas pagrindiniame baneryje nuo pradžios datos iki pabaigos ir pats išsijungia. Mokami rėmėjai visada rodomi pirmi. Vardas ir nuotrauka paimami iš platformos.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Nuoroda ar vardas (pvz. https://twitch.tv/vardas)" className={`${inp} sm:col-span-2`} />
           <GlassSelect value={platform} onChange={(e) => setPlatform(e.target.value)} className={inp} aria-label="Platforma paprastam vardui">
             <option value="">Platforma pagal nuorodą</option><option value="TWITCH">Paprastas vardas: Twitch</option><option value="KICK">Paprastas vardas: Kick</option><option value="YOUTUBE">Paprastas vardas: YouTube</option>
+          </GlassSelect>
+          <GlassSelect value={kind} onChange={(e) => setKind(e.target.value)} className={inp} aria-label="VIP tipas">
+            {VIP_KIND_KEYS.map((k) => <option key={k} value={k}>{VIP_KINDS[k].gift ? "Dovana: " : "Mokamas: "}{VIP_KINDS[k].label}</option>)}
           </GlassSelect>
           <div className="flex gap-2">
             <input value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" placeholder="Dienų" aria-label="Trukmė dienomis" className={`${inp} w-24`} />
@@ -651,6 +690,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Tekstas, kai kanalas offline (nebūtina)" className={inp} />
           <input value={game} onChange={(e) => setGame(e.target.value)} maxLength={80} placeholder="Žaidimas / kategorija offline (nebūtina)" className={inp} />
         </div>
+        <p className="mt-2 text-[11px] text-slate-500">{vipKind(kind).adminHint}. {vipKind(kind).gift ? "Rodoma kitaip nei mokamas VIP: kitas užrašas, spalva ir ženkliukas." : "Rodoma kaip VIP rėmėjas."}</p>
         <button disabled={busy || !input.trim()} className="mt-3 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Pridedama..." : "Pridėti"}</button>
       </form>
 
@@ -663,15 +703,17 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
                 <span className="text-xs font-semibold text-white truncate">{v.displayName}</span>
                 <span className={`text-[11px] ${PC[v.platform]}`}>{PL[v.platform]}</span>
                 <span className={`px-2 py-0.5 rounded-md border text-[11px] ${VS[v.state].cls}`}>{VS[v.state].label}</span>
+                <span className="px-2 py-0.5 rounded-md border text-[11px]" style={{ color: vipKind(v.kind).light, borderColor: `${vipKind(v.kind).accent}66`, background: `${vipKind(v.kind).accent}1a` }}>{vipKind(v.kind).label}</span>
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5">{ymd(v.startsAt)} – {ymd(v.endsAt)}{v.title ? ` · ${v.title}` : ""}</div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setEditId(editId === v.id ? null : v.id)} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>{editId === v.id ? "Uždaryti kortelę" : "Kortelė"}</button>
+              <button onClick={() => setEditId(editId === v.id ? null : v.id)} className={`${btn} border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/10`}>{editId === v.id ? "Uždaryti" : "Redaguoti"}</button>
               <button onClick={() => patch(v.id, { action: "extend", days: 30 }, "Pratęsta 30 d.")} className={`${btn} border-amber-500/40 text-amber-300 hover:bg-amber-500/10`}>+30 d.</button>
               {v.state !== "expired" && <button onClick={() => patch(v.id, { action: "end" }, "Užbaigta")} className={`${btn} border-slate-600 text-slate-300 hover:bg-slate-700/50`}>Užbaigti dabar</button>}
               <button onClick={() => del(v)} className={`${btn} border-red-500/40 text-red-300 hover:bg-red-500/10`}>Ištrinti</button>
             </div>
+            {editId === v.id && <VipSettings key={`s${v.id}`} v={v} onSave={async (settings) => { await patch(v.id, { settings }, "Nustatymai išsaugoti"); }} />}
             {editId === v.id && <VipProfile key={v.id} v={v} onSave={async (profile) => { await patch(v.id, { profile }, "Kortelė išsaugota"); }} />}
           </div>
         ))}

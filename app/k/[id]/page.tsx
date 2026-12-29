@@ -3,10 +3,11 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getChannelPage, getLive } from "@/lib/publicData";
 import { BadgeGrid } from "@/components/BadgeSticker";
-import { Crown } from "lucide-react";
 import ScheduleView from "@/components/ScheduleView";
 import ViewersChart from "@/components/ViewersChart";
 import ShareButton from "@/components/ShareButton";
+import { vipKind } from "@/lib/vip";
+import VipChip, { VipKindIcon } from "@/components/VipChip";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 import { Reveal } from "@/components/ui/reveal";
 import { MotionRoot, PressLink, Stagger, StaggerItem, StaggerLink } from "@/components/ui/motion";
@@ -85,7 +86,7 @@ export default async function ChannelPage({ params }: Props) {
           )}
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white truncate">
-              {ch.displayName} {vip && <span className="vip-chip align-middle ml-1 !text-[11px] !px-2 !py-1" title="VIP rėmėjas"><Crown className="w-3.5 h-3.5" />VIP</span>} {ch.verified && <span className="text-indigo-400 text-xl align-middle" title="Patvirtintas kanalas">✓</span>}
+              {ch.displayName} {vip && <VipChip kind={vip.kind} className="align-middle ml-1 !text-[11px] !px-2 !py-1" iconClass="w-3.5 h-3.5" />} {ch.verified && <span className="text-indigo-400 text-xl align-middle" title="Patvirtintas kanalas">✓</span>}
             </h1>
             <p className={`text-sm mt-1 ${pl.text}`}>{pl.label}{ch.followers ? ` · ${fmt(ch.followers)} sekėjų` : ""}</p>
           </div>
@@ -115,7 +116,7 @@ export default async function ChannelPage({ params }: Props) {
 
         {vip && (vip.about || vip.schedule || vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (
           <Reveal className="glass-card mt-6 rounded-xl !border-amber-400/25 bg-gradient-to-br from-amber-500/[0.08] to-transparent p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300"><Crown className="w-4 h-4" />Apie kanalą</div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider" style={{ color: vipKind(vip.kind).accent }}><VipKindIcon kind={vip.kind} className="w-4 h-4" />Apie kanalą</div>
             {vip.about && <p className="mt-2 text-sm text-slate-200 whitespace-pre-wrap break-words">{vip.about}</p>}
             {vip.schedule && <ScheduleView raw={vip.schedule} />}
             {(vip.discordUrl || vip.instagramUrl || vip.tiktokUrl || vip.websiteUrl) && (

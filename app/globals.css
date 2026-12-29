@@ -126,11 +126,15 @@ html { -webkit-text-size-adjust: 100%; }
 .vip-card { position: relative; border-color: transparent !important; animation: vip-glow 3.6s ease-in-out infinite; }
 .vip-card::before {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; padding: 1.5px;
-  background: conic-gradient(from var(--vip-a), #f59e0b, #fde68a 18%, #f97316 38%, rgba(245,158,11,.25) 55%, #fde68a 78%, #f59e0b);
+  background: conic-gradient(from var(--vip-a), var(--vc1, #f59e0b), var(--vc2, #fde68a) 18%, var(--vc3, #f97316) 38%, color-mix(in srgb, var(--vc1, #f59e0b) 25%, transparent) 55%, var(--vc2, #fde68a) 78%, var(--vc1, #f59e0b));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: vip-spin 5s linear infinite;
 }
+/* dovanotų VIP tipų spalvos (žr. lib/vip.ts) */
+.vk-WEEK_PICK { --vc1: #a78bfa; --vc2: #ddd6fe; --vc3: #818cf8; }
+.vk-RISING { --vc1: #34d399; --vc2: #a7f3d0; --vc3: #22d3ee; }
+.vk-COMMUNITY { --vc1: #f472b6; --vc2: #fbcfe8; --vc3: #fb7185; }
 .vip-chip {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 3px;
   font-size: 9px; font-weight: 800; letter-spacing: .06em; line-height: 1; padding: 3px 5px; border-radius: 5px;
@@ -138,7 +142,7 @@ html { -webkit-text-size-adjust: 100%; }
 }
 .vip-chip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); animation: vip-shine 3.2s ease-in-out infinite; }
 @keyframes vip-spin { to { --vip-a: 360deg; } }
-@keyframes vip-glow { 0%, 100% { box-shadow: 0 0 0 rgba(251,191,36,0); } 50% { box-shadow: 0 0 22px rgba(251,191,36,.16); } }
+@keyframes vip-glow { 0%, 100% { box-shadow: 0 0 0 transparent; } 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--vc1, #fbbf24) 18%, transparent); } }
 @keyframes vip-shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) {
   .vip-card, .vip-card::before, .vip-chip::after { animation: none !important; }

@@ -80,15 +80,16 @@ const getVipRows = unstable_cache(
     prisma.vipSponsor.findMany({
       where: { endsAt: { gt: new Date() } },
       orderBy: { startsAt: "asc" },
-      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true },
+      select: { id: true, platform: true, login: true, displayName: true, avatarUrl: true, url: true, title: true, game: true, kind: true, websiteUrl: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, startsAt: true, endsAt: true },
     }),
-  ["public-vip-v2"],
+  ["public-vip-v3"],
   { tags: [TAG_PUBLIC], revalidate: TTL }
 );
 export async function getActiveVip() {
   const now = Date.now();
   return (await getVipRows())
     .filter((v) => new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
+    .sort((a, b) => Number(a.kind !== "PAID") - Number(b.kind !== "PAID")) // mokami visada pirmi (rūšiavimas stabilus)
     .slice(0, 20)
     .map(({ startsAt: _s, endsAt: _e, ...v }) => v);
 }
@@ -106,7 +107,7 @@ export const getChannelPage = unstable_cache(
     const [vip, badgeInfos, stats, rank, rankTotal, clips, pool] = await Promise.all([
       prisma.vipSponsor.findFirst({
         where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
-        select: { about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true, endsAt: true },
+        select: { kind: true, about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true, endsAt: true },
       }).catch(() => null),
       allBadges(creatorKey(ch)),
       prisma.channelStat.findMany({ where: { channelId: id, date: { gte: from } }, orderBy: { date: "asc" } }),
@@ -123,6 +124,6 @@ export const getChannelPage = unstable_cache(
     const others = pool.filter((c) => creatorId(c) === me).map((c) => ({ id: c.id, platform: c.platform, displayName: c.displayName }));
     return { ch, vip, badgeInfos, stats, rank, rankTotal, clips, others };
   },
-  ["public-channel-v2"],
+  ["public-channel-v3"],
   { tags: [TAG_CHANNELS], revalidate: CHANNEL_TTL }
 );

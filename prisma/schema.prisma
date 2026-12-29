@@ -221,6 +221,7 @@ model VipSponsor {
   instagramUrl String?
   tiktokUrl    String?
   websiteUrl   String?
+  kind         String   @default("PAID") // PAID | WEEK_PICK | RISING | COMMUNITY (žr. lib/vip.ts)
   startsAt    DateTime @default(now())
   endsAt      DateTime
   createdAt   DateTime @default(now())

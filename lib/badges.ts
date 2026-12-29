@@ -81,6 +81,13 @@ const defs: BadgeDef[] = [
   { code: "vip", scope: "Kol galioja VIP vieta", name: "VIP rėmėjas", rarity: "rare", how: "Turi aktyvią VIP vietą. Dingsta, kai VIP laikas pasibaigia.",
     design: { p: "white", a: "beat", bg: "heart", l: [L("VIP", 48, 66, 96), L("RĖMĖJAS", 19, 90, 86)], sp: HEART_SP } },
 
+  { code: "vippick", scope: "Kol galioja dovanota vieta", name: "Savaitės pasirinkimas", rarity: "rare", how: "Svetainės komandos pasirinktas kanalas už aktyvumą. Dingsta, kai vieta pasibaigia.",
+    design: { p: "purple", a: "glw", l: [L("SAVAITĖS", 26, 56, 140), L("PASIRINKIMAS", 22, 92, 170)] } },
+  { code: "viprising", scope: "Kol galioja dovanota vieta", name: "Kylanti žvaigždė", rarity: "rare", how: "Sparčiai augantis kanalas, išrinktas svetainės pagrindiniame baneryje. Dingsta, kai vieta pasibaigia.",
+    design: { p: "green", a: "bnc", l: [L("KYLANTI", 28, 56, 140), L("ŽVAIGŽDĖ", 28, 92, 150)] } },
+  { code: "vipcomm", scope: "Kol galioja dovanota vieta", name: "Bendruomenės pasirinkimas", rarity: "rare", how: "Kanalą išrinko svetainės bendruomenė. Dingsta, kai vieta pasibaigia.",
+    design: { p: "pink", a: "beat", bg: "heart", l: [L("BENDRUOMENĖS", 20, 56, 170), L("PASIRINKIMAS", 22, 92, 170)], sp: HEART_SP } },
+
   // Ypatingi
   { code: "record", live: true, scope: "Visų laikų rekordas tarp visų kanalų", name: "Visų laikų rekordas", rarity: "legend", how: "Didžiausias žiūrovų pikas per visą svetainės istoriją tarp visų kanalų. Turi tik vienas kanalas; kai rekordą pagerina kitas (bent 5 %), ženkliukas pereina jam.",
     design: { p: "gold", a: "glw", bg: "flames", l: [L("REKORDAS", 30, 70, 160)] } },

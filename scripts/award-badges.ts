@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { identity, creatorId } from "../lib/identity";
 import { reportRun } from "../lib/health";
 import { BADGES, isoWeekLabel, periodLabel, VIEWER_TIERS } from "../lib/badges";
+import { vipKind, VIP_BADGE_CODES } from "../lib/vip";
 import { notifyNewBadges, ownersByCreator, pushNotifications } from "../lib/notify";
 import { SITE, MEDAL, announceOnce, creatorInfo, nameLink, type Embed } from "../lib/announce";
 
@@ -158,21 +159,32 @@ async function live(now: Date): Promise<string> {
     }
   }
 
-  // VIP: galioja tol, kol aktyvi VIP vieta. Adminų nuimtas ženkliukas (revokedAt) neatkuriamas.
+  // VIP: galioja tol, kol aktyvi vieta. Ženkliukas priklauso nuo tipo (mokamas / dovanota); mokamas turi pirmenybę.
+  // Adminų nuimtas ženkliukas (revokedAt) neatkuriamas.
   const sponsors = await prisma.vipSponsor.findMany({ where: { startsAt: { lte: now }, endsAt: { gt: now } }, orderBy: { endsAt: "asc" } });
-  const vipKeys: string[] = [];
+  const wanted = new Map<string, { code: string; endsAt: Date; gift: boolean }>();
   for (const s of sponsors) {
     const creator = identity(s.login || s.displayName);
     if (!creator) continue;
-    vipKeys.push(creator);
+    const kind = vipKind(s.kind);
+    const cur = wanted.get(creator);
+    if (cur && !cur.gift && kind.gift) continue; // mokamas jau yra
+    if (cur && cur.gift === kind.gift && cur.endsAt >= s.endsAt) continue;
+    wanted.set(creator, { code: kind.badge, endsAt: s.endsAt, gift: kind.gift });
+  }
+  for (const [creator, w] of wanted) {
     await prisma.badge.upsert({
-      where: { creator_code_period: { creator, code: "vip", period: "" } },
-      create: { creator, code: "vip", period: "", expiresAt: s.endsAt },
-      update: { expiresAt: s.endsAt },
+      where: { creator_code_period: { creator, code: w.code, period: "" } },
+      create: { creator, code: w.code, period: "", expiresAt: w.endsAt },
+      update: { expiresAt: w.endsAt },
     });
   }
-  const vipGone = await prisma.badge.deleteMany({ where: { code: "vip", manual: false, creator: { notIn: vipKeys } } });
-  removed += vipGone.count;
+  const vipOld = await prisma.badge.findMany({ where: { code: { in: VIP_BADGE_CODES }, manual: false }, select: { id: true, creator: true, code: true } });
+  const vipGoneIds = vipOld.filter((x) => wanted.get(x.creator)?.code !== x.code).map((x) => x.id);
+  if (vipGoneIds.length) {
+    const vipGone = await prisma.badge.deleteMany({ where: { id: { in: vipGoneIds } } });
+    removed += vipGone.count;
+  }
 
   await announceFreshBadges(t0);
   return `gyvi: +${added} / -${removed}`;
