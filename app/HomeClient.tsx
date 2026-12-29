@@ -459,7 +459,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         <span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
                         <div className="grow">
                           {big && bdg}
-                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="w-2.5 h-2.5" />VIP</span>}</div>
+                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <span className="vip-chip shrink-0" title="VIP rėmėjas"><Crown className="hb-crown w-2.5 h-2.5" />VIP</span>}</div>
                           <div className="what">{s.title}</div>
                           <div className="game">{s.game}</div>
                         </div>

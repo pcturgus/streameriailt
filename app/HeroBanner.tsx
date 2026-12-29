@@ -144,7 +144,7 @@ function VipThumb({ href, src, avatar, name, color, live, viewers }: {
         </span>
       )}
       <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md border border-amber-400/50 bg-black/65 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-300">
-        <Crown className="h-3 w-3" />VIP RĖMĖJAS
+        <Crown className="hb-crown h-3 w-3 fill-amber-400/25" />VIP RĖMĖJAS
       </span>
     </>
   );
