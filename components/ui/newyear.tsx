@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Snow } from "@/components/ui/snow";
 
 // Sezoninis fonas: nuo gruodžio 31 d. iki sausio 7 d. – Naujųjų metų tema (auksiniai burbuliukai, blizgučiai, fejerverkai,
-// skaičiavimas iki vidurnakčio ir finalas), kitu metu – sniegas. Laikas skaičiuojamas pagal Vilnių (žiemą UTC+2).
+// skaičiavimas iki vidurnakčio, kas pusminutį fejerverkai išrašo metus), kitu metu – sniegas. Laikas skaičiuojamas pagal Vilnių (žiemą UTC+2).
 const OFFSET = 2 * 3600 * 1000;
 const DAY = 86400000;
 type Phase = { kind: "before" | "after"; year: number; midnight: number } | null;
@@ -22,24 +22,11 @@ export function SeasonFx() {
   const path = usePathname();
   const [phase, setPhase] = useState<Phase | undefined>(undefined);
   const [now, setNow] = useState(0);
-  const [finale, setFinale] = useState(0); // finalo pabaigos laikas (ms), 0 = nėra
   const [hidden, setHidden] = useState(false);
-  const prev = useRef<Phase>(null);
 
   useEffect(() => {
     try { if (sessionStorage.getItem("ny-pill-hidden") === "1") setHidden(true); } catch {}
-    const tick = () => {
-      const t = Date.now();
-      const p = phaseAt(t);
-      setNow(t);
-      setPhase(p);
-      // Finalas: laikrodis ką tik pasiekė nulį, arba atidaryta per pirmas 10 min. po vidurnakčio
-      const justFlipped = prev.current?.kind === "before" && p?.kind === "after";
-      const fresh = p?.kind === "after" && t - p.midnight < 10 * 60 * 1000 && prev.current === null;
-      if (justFlipped) setFinale(t + 25000);
-      else if (fresh) setFinale(Math.max(t + 1000, p.midnight + 25000));
-      prev.current = p;
-    };
+    const tick = () => { const t = Date.now(); setNow(t); setPhase(phaseAt(t)); };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
@@ -61,13 +48,14 @@ export function SeasonFx() {
   const ss = String(s % 60).padStart(2, "0");
   return (
     <>
-      <FireworksCanvas finaleUntil={finale} />
+      <div className="ny-ghost" aria-hidden="true">{phase.year}</div>
+      <FireworksCanvas year={phase.year} />
       {!hidden && (
         <div className="ny-pill" role="status">
           <span aria-hidden="true">{phase.kind === "before" ? "🎆" : "🥂"}</span>
           {phase.kind === "before"
-            ? <span>Iki {phase.year} liko <b className="ny-time">{hh}:{mm}:{ss}</b></span>
-            : <span>Su Naujaisiais {phase.year}!</span>}
+            ? <span>Iki <span className="ny-year">{phase.year}</span> liko <b className="ny-time">{hh}:{mm}:{ss}</b></span>
+            : <span>Su Naujaisiais <span className="ny-year">{phase.year}</span>!</span>}
           <button type="button" aria-label="Paslėpti" onClick={() => { setHidden(true); try { sessionStorage.setItem("ny-pill-hidden", "1"); } catch {} }}>×</button>
         </div>
       )}
@@ -76,11 +64,12 @@ export function SeasonFx() {
 }
 
 const COLORS = ["#ffd36b", "#ff7ac8", "#6ee7ff", "#a78bfa", "#ffffff", "#fb923c"];
+const CONF = ["#ffd36b", "#ff7ac8", "#6ee7ff", "#a78bfa", "#fb923c", "#86efac"];
 
-function FireworksCanvas({ finaleUntil }: { finaleUntil: number }) {
+function FireworksCanvas({ year }: { year: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const fin = useRef(finaleUntil);
-  fin.current = finaleUntil;
+  const yearRef = useRef(year);
+  yearRef.current = year;
   useEffect(() => {
     const cv = canvas.current;
     if (!cv) return;
@@ -88,20 +77,26 @@ function FireworksCanvas({ finaleUntil }: { finaleUntil: number }) {
     if (!ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const R = (a: number, b: number) => a + Math.random() * (b - a);
-    let W = 1, H = 1, raf = 0, running = false, last = performance.now(), t = 0, nextFw = 1.5;
+    const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+    let W = 1, H = 1, raf = 0, running = false, last = performance.now(), t = 0, nextFw = 1.5, nextText = 5;
     type Bub = { x: number; y: number; r: number; v: number; ph: number; a: number };
     type Spk = { x: number; y: number; r: number; ph: number; sp: number };
-    type Rocket = { x: number; y: number; ty: number; vy: number; c: string };
+    type Conf = { x: number; y: number; w: number; h: number; v: number; ph: number; sw: number; rot: number; sr: number; c: string; a: number };
+    type Rocket = { x: number; y: number; ty: number; vy: number; c: string; text?: boolean };
     type Part = { x: number; y: number; vx: number; vy: number; life: number; dec: number; c: string };
-    let bubbles: Bub[] = [], sparks: Spk[] = [];
-    const rockets: Rocket[] = [], parts: Part[] = [];
+    type Dot = { sx: number; sy: number; tx: number; ty: number; age: number; c: string };
+    let bubbles: Bub[] = [], sparks: Spk[] = [], conf: Conf[] = [];
+    const rockets: Rocket[] = [], parts: Part[] = [], dots: Dot[] = [];
 
+    const newConf = (init: boolean): Conf => ({
+      x: R(0, W), y: init ? R(-20, H) : R(-30, -5), w: R(5, 9), h: R(3, 6), v: R(26, 58), ph: R(0, 6.28),
+      sw: R(0.8, 2.2), rot: R(0, 6.28), sr: R(-4, 4), c: CONF[(Math.random() * CONF.length) | 0], a: R(0.55, 0.9),
+    });
     const populate = () => {
       const mobile = W < 640;
-      const nb = Math.min(mobile ? 16 : 46, Math.round(W / 26));
-      const ns = Math.min(mobile ? 20 : 54, Math.round(W / 24));
-      bubbles = Array.from({ length: nb }, () => ({ x: R(0, W), y: R(0, H), r: R(1.5, 5), v: R(14, 38), ph: R(0, 6.28), a: R(0.15, 0.45) }));
-      sparks = Array.from({ length: ns }, () => ({ x: R(0, W), y: R(0, H), r: R(0.8, 2.2), ph: R(0, 6.28), sp: R(0.8, 2.2) }));
+      bubbles = Array.from({ length: Math.min(mobile ? 16 : 46, Math.round(W / 26)) }, () => ({ x: R(0, W), y: R(0, H), r: R(1.5, 5), v: R(14, 38), ph: R(0, 6.28), a: R(0.15, 0.45) }));
+      sparks = Array.from({ length: Math.min(mobile ? 20 : 54, Math.round(W / 24)) }, () => ({ x: R(0, W), y: R(0, H), r: R(0.8, 2.2), ph: R(0, 6.28), sp: R(0.8, 2.2) }));
+      conf = Array.from({ length: Math.min(mobile ? 14 : 44, Math.round(W / 22)) }, () => newConf(true));
     };
     const resize = () => {
       W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
@@ -112,59 +107,92 @@ function FireworksCanvas({ finaleUntil }: { finaleUntil: number }) {
       populate();
       if (reduce) drawStatic();
     };
-    const launch = (big: boolean) => {
-      rockets.push({ x: R(W * 0.1, W * 0.9), y: H + 10, ty: R(H * 0.1, H * (big ? 0.55 : 0.45)), vy: -R(330, 470), c: COLORS[(Math.random() * 5) | 0] });
+    const launch = (text = false) => {
+      rockets.push({ x: text ? W / 2 : R(W * 0.1, W * 0.9), y: H + 10, ty: text ? Math.max(H * 0.3, 120) : R(H * 0.1, H * 0.45), vy: text ? -520 : -R(330, 470), c: text ? "#ffd36b" : COLORS[(Math.random() * 5) | 0], text });
     };
-    const burst = (x: number, y: number, c: string, big: boolean) => {
-      const n = (big ? R(64, 92) : R(44, 66)) | 0, two = Math.random() < 0.4;
+    const burst = (x: number, y: number, c: string) => {
+      const n = R(44, 66) | 0, two = Math.random() < 0.4;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + R(-0.05, 0.05), s = R(70, big ? 210 : 170) * (two && i % 2 ? 0.55 : 1);
-        parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, dec: R(0.45, 0.8), c: two && i % 2 ? "#fff" : c });
+        const a = (i / n) * 6.283 + R(-0.05, 0.05), sp = R(70, 170) * (two && i % 2 ? 0.55 : 1);
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: R(0.45, 0.8), c: two && i % 2 ? "#fff" : c });
       }
     };
-    const drawBubbles = (dt: number, k: number) => {
+    // Metų skaičius iš kibirkščių (pvz. „2027“)
+    const writeYear = (ox: number, oy: number) => {
+      const o = document.createElement("canvas"), w = 300, h = 100;
+      o.width = w; o.height = h;
+      const c = o.getContext("2d");
+      if (!c) return;
+      c.fillStyle = "#000"; c.font = "900 96px system-ui, Segoe UI, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(String(yearRef.current), w / 2, h / 2 + 4);
+      const d = c.getImageData(0, 0, w, h).data, k = Math.min(W * 0.62, 520) / w, cx = W / 2, cy = Math.max(H * 0.3, 120);
+      for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
+        if (d[(y * w + x) * 4 + 3] > 140) dots.push({ sx: ox, sy: oy, tx: cx + (x - w / 2) * k, ty: cy + (y - h / 2) * k, age: -R(0, 0.25), c: Math.random() < 0.2 ? "#fff" : "#ffd36b" });
+      }
+    };
+    const drawBubbles = (dt: number) => {
       for (const b of bubbles) {
         b.y -= b.v * dt; b.x += Math.sin(t * 1.2 + b.ph) * 10 * dt;
         if (b.y < -10) { b.y = H + 10; b.x = R(0, W); }
-        ctx.globalAlpha = b.a * k;
+        ctx.globalAlpha = b.a * 0.8;
         const g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 0, b.x, b.y, b.r);
         g.addColorStop(0, "rgba(255,245,200,.9)"); g.addColorStop(0.6, "rgba(245,181,60,.35)"); g.addColorStop(1, "rgba(245,181,60,.05)");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
-    const drawSparks = (k: number) => {
+    const drawSparks = () => {
       ctx.fillStyle = "#ffe9a8";
       for (const s of sparks) {
-        ctx.globalAlpha = ((Math.sin(t * s.sp + s.ph) + 1) / 2) * 0.8 * k;
+        ctx.globalAlpha = ((Math.sin(t * s.sp + s.ph) + 1) / 2) * 0.64;
         ctx.fillRect(s.x - s.r, s.y - 0.4, s.r * 2, 0.8); ctx.fillRect(s.x - 0.4, s.y - s.r, 0.8, s.r * 2);
       }
       ctx.globalAlpha = 1;
     };
-    const drawFw = (dt: number, big: boolean) => {
+    const drawConf = (dt: number) => {
+      for (let i = 0; i < conf.length; i++) {
+        const c = conf[i];
+        c.y += c.v * dt; c.x += Math.sin(t * c.sw + c.ph) * 22 * dt; c.rot += c.sr * dt;
+        if (c.y > H + 12) { conf[i] = newConf(false); continue; }
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+        ctx.globalAlpha = c.a * (0.55 + 0.45 * Math.abs(Math.cos(c.rot * 1.7)));
+        ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    };
+    const drawFw = (dt: number) => {
       nextFw -= dt;
-      if (nextFw <= 0) { launch(big); if (big && Math.random() < 0.5) launch(big); nextFw = (big ? 0.22 : 3.2) * R(0.7, 1.4); }
+      if (nextFw <= 0) { launch(); nextFw = 3.4 * R(0.7, 1.4); }
+      nextText -= dt;
+      if (nextText <= 0) { launch(true); nextText = R(28, 45); }
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i]; r.y += r.vy * dt; r.vy *= 0.985;
         ctx.fillStyle = "rgba(255,230,160,.8)"; ctx.fillRect(r.x - 1, r.y, 2, 8);
-        if (r.y <= r.ty || r.vy > -60) { burst(r.x, r.y, r.c, big); rockets.splice(i, 1); }
+        if (r.y <= r.ty || r.vy > -60) { if (r.text) writeYear(r.x, r.y); else burst(r.x, r.y, r.c); rockets.splice(i, 1); }
       }
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i]; p.vy += 90 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
         if (p.life <= 0) { parts.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.max(0, p.life) * 0.9; ctx.fillStyle = p.c;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = Math.max(0, p.life) * 0.9; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, 6.283); ctx.fill();
+      }
+      for (let i = dots.length - 1; i >= 0; i--) {
+        const p = dots[i]; p.age += dt;
+        if (p.age < 0) continue;
+        let a = 1, x: number, y: number;
+        if (p.age < 1.1) { const e = ease(p.age / 1.1); x = p.sx + (p.tx - p.sx) * e; y = p.sy + (p.ty - p.sy) * e; }
+        else if (p.age < 4) { x = p.tx + Math.sin(p.age * 5 + p.tx) * 0.6; y = p.ty + Math.cos(p.age * 4 + p.ty) * 0.6; a = 0.75 + 0.25 * Math.sin(p.age * 9 + p.tx * 0.3); }
+        else { const f = (p.age - 4) / 1.6; if (f >= 1) { dots.splice(i, 1); continue; } x = p.tx; y = p.ty + f * f * 90; a = 1 - f; }
+        ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(x, y, 1.9, 0, 6.283); ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
-    const drawStatic = () => { ctx.clearRect(0, 0, W, H); drawBubbles(0, 1); drawSparks(1); };
+    const drawStatic = () => { ctx.clearRect(0, 0, W, H); drawBubbles(0); drawSparks(); };
 
     const frame = (now: number) => {
       if (!running) return;
       const dt = Math.min((now - last) / 1000, 0.05); last = now; t += dt;
       ctx.clearRect(0, 0, W, H);
-      const big = Date.now() < fin.current;
-      drawBubbles(dt, 0.8); drawSparks(0.8); drawFw(dt, big);
+      drawBubbles(dt); drawSparks(); drawConf(dt); drawFw(dt);
       raf = requestAnimationFrame(frame);
     };
     const start = () => { if (reduce || running || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); };
