@@ -400,10 +400,6 @@ html[data-season="ny"] .scroll-head-flake::after { content: "\2726"; font-size: 
 @keyframes ny-pill-glow { 0%,100% { box-shadow: 0 0 14px rgba(245,181,60,.16); } 50% { box-shadow: 0 0 26px rgba(245,181,60,.38); } }
 @media (max-width: 640px) { .ny-pill { left: 10px; bottom: 10px; font-size: 11.5px; } }
 @media (prefers-reduced-motion: reduce) { .ny-pill { animation: none; } }
-.ny-ghost { position: fixed; right: -2%; top: 12vh; z-index: -6; pointer-events: none; font-weight: 900; font-size: clamp(90px, 19vw, 230px); line-height: 1; letter-spacing: -.03em; color: transparent; -webkit-text-stroke: 1.6px rgba(245,181,60,.28); background: linear-gradient(100deg, transparent 35%, rgba(255,226,150,.5) 50%, transparent 65%) 0 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 18px rgba(245,181,60,.22)); animation: ny-sweep 6s ease-in-out infinite, ny-float 7s ease-in-out infinite; }
-@keyframes ny-sweep { 0% { background-position: 130% 0; } 60%, 100% { background-position: -60% 0; } }
-@keyframes ny-float { 50% { transform: translateY(-10px); } }
 .ny-pill .ny-year { background: linear-gradient(90deg, #ffe9a8, #fff, #ffd36b, #ffe9a8) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ny-shim 3s linear infinite; font-weight: 900; }
 @keyframes ny-shim { to { background-position: -250% 0; } }
-@media (max-width: 640px) { .ny-ghost { font-size: 84px; top: 9vh; } }
-@media (prefers-reduced-motion: reduce) { .ny-ghost, .ny-pill .ny-year { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ny-pill .ny-year { animation: none; } }

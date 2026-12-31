@@ -48,7 +48,6 @@ export function SeasonFx() {
   const ss = String(s % 60).padStart(2, "0");
   return (
     <>
-      <div className="ny-ghost" aria-hidden="true">{phase.year}</div>
       <FireworksCanvas year={phase.year} />
       {!hidden && (
         <div className="ny-pill" role="status">
@@ -78,7 +77,7 @@ function FireworksCanvas({ year }: { year: number }) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const R = (a: number, b: number) => a + Math.random() * (b - a);
     const ease = (x: number) => 1 - Math.pow(1 - x, 3);
-    let W = 1, H = 1, raf = 0, running = false, last = performance.now(), t = 0, nextFw = 1.5, nextText = 5;
+    let W = 1, H = 1, zone = 0, textSide = 0, raf = 0, running = false, last = performance.now(), t = 0, nextFw = 1.5, nextText = 5;
     type Bub = { x: number; y: number; r: number; v: number; ph: number; a: number };
     type Spk = { x: number; y: number; r: number; ph: number; sp: number };
     type Conf = { x: number; y: number; w: number; h: number; v: number; ph: number; sw: number; rot: number; sr: number; c: string; a: number };
@@ -100,6 +99,8 @@ function FireworksCanvas({ year }: { year: number }) {
     };
     const resize = () => {
       W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+      // Fejerverkai tik šonuose: turinys užima ~1216 px per vidurį (max-w-7xl su paddingu), likusi vieta abipus – fejerverkams
+      zone = W < 900 ? 0 : Math.max(0, (W - 1216) / 2 - 12);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
       cv.style.width = `${W}px`; cv.style.height = `${H}px`;
@@ -108,12 +109,16 @@ function FireworksCanvas({ year }: { year: number }) {
       if (reduce) drawStatic();
     };
     const launch = (text = false) => {
-      rockets.push({ x: text ? W / 2 : R(W * 0.1, W * 0.9), y: H + 10, ty: text ? Math.max(H * 0.3, 120) : R(H * 0.1, H * 0.45), vy: text ? -520 : -R(330, 470), c: text ? "#ffd36b" : COLORS[(Math.random() * 5) | 0], text });
+      let side = Math.random() < 0.5 ? 0 : 1;
+      if (text) { textSide = 1 - textSide; side = textSide; }
+      const x = text ? (side ? W - zone / 2 : zone / 2) : (side ? W - zone : 0) + R(zone * 0.15, zone * 0.85);
+      rockets.push({ x, y: H + 10, ty: text ? Math.max(H * 0.3, 120) : R(H * 0.1, H * 0.45), vy: text ? -520 : -R(330, 470), c: text ? "#ffd36b" : COLORS[(Math.random() * 5) | 0], text });
     };
     const burst = (x: number, y: number, c: string) => {
+      const vs = Math.max(0.5, Math.min(1, zone / 300));
       const n = R(44, 66) | 0, two = Math.random() < 0.4;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + R(-0.05, 0.05), sp = R(70, 170) * (two && i % 2 ? 0.55 : 1);
+        const a = (i / n) * 6.283 + R(-0.05, 0.05), sp = R(70, 170) * vs * (two && i % 2 ? 0.55 : 1);
         parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: R(0.45, 0.8), c: two && i % 2 ? "#fff" : c });
       }
     };
@@ -125,7 +130,7 @@ function FireworksCanvas({ year }: { year: number }) {
       if (!c) return;
       c.fillStyle = "#000"; c.font = "900 96px system-ui, Segoe UI, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(String(yearRef.current), w / 2, h / 2 + 4);
-      const d = c.getImageData(0, 0, w, h).data, k = Math.min(W * 0.62, 520) / w, cx = W / 2, cy = Math.max(H * 0.3, 120);
+      const d = c.getImageData(0, 0, w, h).data, k = Math.min(zone * 0.92, 320) / w, cx = ox, cy = Math.max(H * 0.3, 120);
       for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
         if (d[(y * w + x) * 4 + 3] > 140) dots.push({ sx: ox, sy: oy, tx: cx + (x - w / 2) * k, ty: cy + (y - h / 2) * k, age: -R(0, 0.25), c: Math.random() < 0.2 ? "#fff" : "#ffd36b" });
       }
@@ -192,7 +197,12 @@ function FireworksCanvas({ year }: { year: number }) {
       if (!running) return;
       const dt = Math.min((now - last) / 1000, 0.05); last = now; t += dt;
       ctx.clearRect(0, 0, W, H);
-      drawBubbles(dt); drawSparks(); drawConf(dt); drawFw(dt);
+      drawBubbles(dt); drawSparks(); drawConf(dt);
+      if (zone >= 80) {
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, zone, H); ctx.rect(W - zone, 0, zone, H); ctx.clip();
+        drawFw(dt);
+        ctx.restore();
+      }
       raf = requestAnimationFrame(frame);
     };
     const start = () => { if (reduce || running || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); };
