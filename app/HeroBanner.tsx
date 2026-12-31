@@ -422,7 +422,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
               <GlassCard delay={380} visible={visible} glow="rgba(168,85,247,0.22)" className="col-span-2 p-3">
                 <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-slate-200">
                   <TrendingUp className="w-4 h-4 text-indigo-400" />
-                  <span>Gyvai pagal platformas</span>
+                  <span>Šiuo metu transliuoja pagal platformas</span>
                 </div>
                 <div className="mb-3 flex h-2 w-full gap-1 overflow-hidden rounded-full bg-white/[0.06] p-0.5">
                   {(["TWITCH", "KICK", "YOUTUBE"] as Plat[]).map((p) => (
@@ -443,7 +443,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                         <div className="mb-1 text-lg font-extrabold leading-none text-white tabular-nums sm:text-xl">
                           <AnimatedCounter value={liveCount === null ? null : counts[p]} duration={1100} />
                         </div>
-                        <div className="text-xs font-medium text-slate-400">{PLABEL[p]}</div>
+                        <div className="text-xs font-medium text-slate-400">{PLABEL[p]} <span className="text-slate-500">· kanalų</span></div>
                       </div>
                     </div>
                   ))}
