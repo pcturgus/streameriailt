@@ -415,7 +415,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           </div>
 
           {live.err && !live.data ? (
-            <Empty title="Nepavyko gauti duomenų" text="Patikrinkite, ar veikia serveris (npm run dev) ir duomenų bazė." />
+            <Empty title="Atnaujiname duomenis 🛠️" text={backText()} />
           ) : !live.data ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[0, 1, 2].map((i) => <div key={i} className="h-72 rounded-xl bg-slate-900/60 border border-slate-800 animate-pulse" />)}
@@ -519,7 +519,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               <span className="ml-auto text-[11px] text-slate-500">{!clipsFiltered && clipsInScope.length > clipsAll.length ? `${clipsAll.length} iš ${clipsInScope.length} klipų (iki 2 iš kanalo)` : `${clipsAll.length} klipų`}</span>
             </div>
           )}
-          {!clipsApi.data ? <div className="text-xs text-slate-500">{clipsApi.err ? "Nepavyko gauti klipų" : "Kraunama..."}</div>
+          {!clipsApi.data ? <div className="text-xs text-slate-500">{clipsApi.err ? "Klipai atnaujinami – " + backText() : "Kraunama..."}</div>
             : clipsApi.data.clips.length === 0 ? <Empty title="Šiuo metu klipų nėra" text="Kol kas rodomi Twitch klipai, o Kick klipai bus pridėti vėliau, kai atsiras tokia galimybė." />
             : clipsAll.length === 0 ? (
               <div className="text-center py-14 bg-slate-900/40 rounded-xl border border-slate-800">
@@ -660,7 +660,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               );
             })()}
             <div className="glass-card rounded-xl p-1 flex flex-col">
-              {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Nepavyko gauti reitingo" : "Kraunama..."}</div>
+              {!board.data ? <div className="p-8 text-center text-xs text-slate-500">{board.err ? "Reitingas atnaujinamas – " + backText() : "Kraunama..."}</div>
                 : board.data.items.length === 0 ? <div className="p-8 text-center text-xs text-slate-500">{boardTab === "rising" ? "Kylančių sąrašas atsiras, kai susikaups bent 8 dienų istorija." : boardTab === "new" ? "Šiuo metu naujokų sąraše nieko nėra. Nauji kūrėjai čia pasirodys po pirmų transliacijų." : "Reitingas dar neskaičiuotas"}</div>
                 : (() => {
                   const its = board.data.items;
@@ -855,6 +855,14 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     </div>
     </MotionConfig>
   );
+}
+
+function backText() {
+  // Neon mėnesio limitas atsinaujina ~sausio 1 d. 00:00 UTC (02:00 Vilniuje)
+  const early = Date.now() < Date.UTC(2027, 0, 1, 0, 0, 0);
+  return early
+    ? "Vyksta techniniai atnaujinimai. Grįšime sausio 1 d. – kai tik atsinaujins mėnesio resursai (apie 02:00 val.). Ačiū už kantrybę!"
+    : "Vyksta techniniai atnaujinimai. Bandykite po kelių minučių – netrukus grįšime.";
 }
 
 function Empty({ title, text }: { title: string; text: string }) {
