@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuroraBg, ScrollProgress } from "@/components/ui/aurora";
-import { Snow } from "@/components/ui/snow";
+import { SeasonFx } from "@/components/ui/newyear";
 import { Analytics } from "@vercel/analytics/next";
 
 const title = "Streameriai.Lt – Lietuvos streameriai: gyvos transliacijos, klipai ir reitingas";
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased selection:bg-indigo-500 selection:text-white font-sans">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <AuroraBg />
-        <Snow />
+        <SeasonFx />
         <ScrollProgress />
         {children}
         <Analytics />

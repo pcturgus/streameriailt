@@ -389,3 +389,14 @@ body { background: transparent !important; } /* kitaip body fonas uždengia spal
   .bpill-hot { animation: bp-pulse 4.5s ease-in-out infinite; }
 }
 @keyframes bp-pulse { 0%, 100% { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--ac) 30%, transparent); } 50% { box-shadow: 0 0 8px 0 color-mix(in srgb, var(--ac) 55%, transparent); } }
+
+/* Naujųjų metų tema (įjungia components/ui/newyear.tsx: html[data-season="ny"]) */
+html[data-season="ny"] .scroll-head-flake { font-size: 0; color: #ffe9a8; text-shadow: none; }
+html[data-season="ny"] .scroll-head-flake::after { content: "\2726"; font-size: 17px; line-height: 1; color: #ffe9a8; text-shadow: 0 0 6px #f5b53c, 0 0 14px #f97316; display: block; }
+.ny-pill { position: fixed; left: 16px; bottom: 16px; z-index: 80; display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #ffe9a8; border: 1px solid rgba(245,181,60,.4); background: linear-gradient(90deg, rgba(58,38,6,.88), rgba(42,22,72,.88)); box-shadow: 0 0 22px rgba(245,181,60,.2); animation: ny-pill-glow 3.2s ease-in-out infinite; }
+.ny-pill .ny-time { color: #fff; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.ny-pill button { all: unset; cursor: pointer; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 999px; color: #ffe9a8aa; font-size: 15px; line-height: 1; }
+.ny-pill button:hover { background: rgba(255,255,255,.12); color: #fff; }
+@keyframes ny-pill-glow { 0%,100% { box-shadow: 0 0 14px rgba(245,181,60,.16); } 50% { box-shadow: 0 0 26px rgba(245,181,60,.38); } }
+@media (max-width: 640px) { .ny-pill { left: 10px; bottom: 10px; font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { .ny-pill { animation: none; } }
