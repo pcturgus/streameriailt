@@ -81,11 +81,12 @@ function FireworksCanvas({ year }: { year: number }) {
     type Bub = { x: number; y: number; r: number; v: number; ph: number; a: number };
     type Spk = { x: number; y: number; r: number; ph: number; sp: number };
     type Conf = { x: number; y: number; w: number; h: number; v: number; ph: number; sw: number; rot: number; sr: number; c: string; a: number };
-    type Rocket = { x: number; y: number; ty: number; vy: number; c: string; text?: boolean };
-    type Part = { x: number; y: number; vx: number; vy: number; life: number; dec: number; c: string };
+    type Rocket = { x: number; y: number; y0: number; ty: number; age: number; dur: number; c: string; text?: boolean };
+    type Part = { x: number; y: number; vx: number; vy: number; life: number; dec: number; c: string; g: number; r: number };
+    type Flash = { x: number; y: number; life: number; s: number };
     type Dot = { sx: number; sy: number; tx: number; ty: number; age: number; c: string };
     let bubbles: Bub[] = [], sparks: Spk[] = [], conf: Conf[] = [];
-    const rockets: Rocket[] = [], parts: Part[] = [], dots: Dot[] = [];
+    const rockets: Rocket[] = [], parts: Part[] = [], dots: Dot[] = [], flashes: Flash[] = [];
 
     const newConf = (init: boolean): Conf => ({
       x: R(0, W), y: init ? R(-20, H) : R(-30, -5), w: R(5, 9), h: R(3, 6), v: R(26, 58), ph: R(0, 6.28),
@@ -112,15 +113,26 @@ function FireworksCanvas({ year }: { year: number }) {
       let side = Math.random() < 0.5 ? 0 : 1;
       if (text) { textSide = 1 - textSide; side = textSide; }
       const x = text ? (side ? W - zone / 2 : zone / 2) : (side ? W - zone : 0) + R(zone * 0.15, zone * 0.85);
-      rockets.push({ x, y: H + 10, ty: text ? Math.max(H * 0.3, 120) : R(H * 0.1, H * 0.45), vy: text ? -520 : -R(330, 470), c: text ? "#ffd36b" : COLORS[(Math.random() * 5) | 0], text });
+      const ty = text ? Math.max(H * 0.3, 120) : R(H * 0.08, H * 0.62);
+      const y0 = H + 10;
+      rockets.push({ x, y: y0, y0, ty, age: 0, dur: Math.max(0.7, (y0 - ty) / R(520, 720)), c: text ? "#ffd36b" : COLORS[(Math.random() * 5) | 0], text });
     };
     const burst = (x: number, y: number, c: string) => {
       const vs = Math.max(0.5, Math.min(1, zone / 300));
-      const n = R(44, 66) | 0, two = Math.random() < 0.4;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.283 + R(-0.05, 0.05), sp = R(70, 170) * vs * (two && i % 2 ? 0.55 : 1);
-        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: R(0.45, 0.8), c: two && i % 2 ? "#fff" : c });
-      }
+      flashes.push({ x, y, life: 1, s: 70 * vs });
+      const kind = ["peony", "peony", "ring", "double", "willow", "multi", "ring"][(Math.random() * 7) | 0];
+      const add = (n: number, speed: number, jit: number, col: () => string, dec: [number, number], g: number, r: number) => {
+        const off = Math.random() * 6.283;
+        for (let i = 0; i < n; i++) {
+          const a = off + (i / n) * 6.283 + R(-0.03, 0.03), sp = speed * R(1 - jit, 1 + jit) * vs;
+          parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: R(dec[0], dec[1]), c: col(), g, r });
+        }
+      };
+      if (kind === "ring") add(R(34, 46) | 0, 150, 0.03, () => c, [0.5, 0.65], 80, 1.9);
+      else if (kind === "double") { add(R(34, 44) | 0, 175, 0.03, () => c, [0.5, 0.65], 80, 1.9); add(R(22, 30) | 0, 95, 0.03, () => "#ffffff", [0.5, 0.65], 80, 1.6); }
+      else if (kind === "willow") add(R(50, 70) | 0, 120, 0.5, () => (Math.random() < 0.7 ? "#ffd36b" : "#ffe9a8"), [0.2, 0.34], 150, 1.5);
+      else if (kind === "multi") add(R(56, 80) | 0, 130, 0.5, () => COLORS[(Math.random() * COLORS.length) | 0], [0.45, 0.8], 90, 1.7);
+      else { const two = Math.random() < 0.4; add(R(44, 66) | 0, 120, 0.55, () => (two && Math.random() < 0.5 ? "#ffffff" : c), [0.45, 0.8], 90, 1.7); }
     };
     // Metų skaičius iš kibirkščių (pvz. „2027“)
     const writeYear = (ox: number, oy: number) => {
@@ -171,14 +183,24 @@ function FireworksCanvas({ year }: { year: number }) {
       nextText -= dt;
       if (nextText <= 0) { launch(true); nextText = R(28, 45); }
       for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i]; r.y += r.vy * dt; r.vy *= 0.985;
-        ctx.fillStyle = "rgba(255,230,160,.8)"; ctx.fillRect(r.x - 1, r.y, 2, 8);
-        if (r.y <= r.ty || r.vy > -60) { if (r.text) writeYear(r.x, r.y); else burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+        const r = rockets[i]; r.age += dt;
+        const f = Math.min(1, r.age / r.dur);
+        r.y = r.y0 + (r.ty - r.y0) * (1 - Math.pow(1 - f, 2.2));
+        ctx.fillStyle = "rgba(255,230,160,.85)"; ctx.fillRect(r.x - 1, r.y, 2, 9);
+        ctx.fillStyle = "rgba(255,200,120,.35)"; ctx.fillRect(r.x - 0.5, r.y + 9, 1, 14);
+        if (f >= 1) { if (r.text) { flashes.push({ x: r.x, y: r.y, life: 1, s: 60 }); writeYear(r.x, r.y); } else burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const fl = flashes[i]; fl.life -= dt * 4;
+        if (fl.life <= 0) { flashes.splice(i, 1); continue; }
+        const g = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.s);
+        g.addColorStop(0, `rgba(255,240,200,${0.45 * fl.life})`); g.addColorStop(1, "rgba(255,200,120,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.s, 0, 6.283); ctx.fill();
       }
       for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i]; p.vy += 90 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
+        const p = parts[i]; p.vy += p.g * dt; const drag = Math.pow(0.4, dt); p.vx *= drag; p.vy *= drag; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
         if (p.life <= 0) { parts.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.max(0, p.life) * 0.9; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = Math.max(0, p.life) * 0.9; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
       }
       for (let i = dots.length - 1; i >= 0; i--) {
         const p = dots[i]; p.age += dt;
