@@ -67,8 +67,8 @@ export const VIP_KIND_KEYS = Object.keys(VIP_KINDS) as VipKindKey[];
 export const VIP_BADGE_CODES = VIP_KIND_KEYS.map((k) => VIP_KINDS[k].badge).filter(Boolean);
 
 // Kainos, rodomos „Tapkite VIP rėmėju“ lange (keisti čia)
-export const BOOST_PRICE_DAY_EUR = 3;
-export const BOOST_PRICE_WEEK_EUR = 12;
+export const BOOST_PRICE_DAY_EUR = 1;
+export const BOOST_PRICE_WEEK_EUR = 4;
 export const vipKind = (k?: string | null): VipKindDef => VIP_KINDS[(k as VipKindKey)] ?? VIP_KINDS.PAID;
 export const isBoostKind = (k?: string | null) => k === "BOOST";
 export const isVipKind = (k: unknown): k is VipKindKey => typeof k === "string" && k in VIP_KINDS;
