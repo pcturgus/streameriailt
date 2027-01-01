@@ -152,6 +152,7 @@ async function live(now: Date): Promise<string> {
     const creator = identity(s.login || s.displayName);
     if (!creator) continue;
     const kind = vipKind(s.kind);
+    if (kind.promo) continue; // reklama ženkliuko neduoda
     const cur = wanted.get(creator);
     if (cur && !cur.gift && kind.gift) continue; // mokamas jau yra
     if (cur && cur.gift === kind.gift && cur.endsAt >= s.endsAt) continue;

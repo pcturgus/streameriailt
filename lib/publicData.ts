@@ -126,11 +126,20 @@ function groupVip<T extends { id: string; login: string; displayName: string; ki
 export async function getActiveVip() {
   const now = Date.now();
   const active = (await getVipRows())
-    .filter((v) => new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
+    .filter((v) => v.kind !== "BOOST" && new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
     .sort((a, b) => Number(a.kind !== "PAID") - Number(b.kind !== "PAID")) // mokami visada pirmi (rūšiavimas stabilus)
     .slice(0, 20);
   const groups = groupVip(active);
   return active.map(({ startsAt: _s, endsAt: _e, createdAt: _c, creator: _k, ...v }, i) => ({ ...v, group: groups[i] }));
+}
+
+// Šiuo metu pakelti (apmokėti) kanalai: raktai „PLATFORMA:vardas“, transliacijų sąraše jie rodomi pirmi su žyma „Reklama“
+export async function getActiveBoosts() {
+  const now = Date.now();
+  const keys = (await getVipRows())
+    .filter((v) => v.kind === "BOOST" && new Date(v.startsAt).getTime() <= now && new Date(v.endsAt).getTime() > now)
+    .map((v) => `${v.platform}:${v.login.toLowerCase()}`);
+  return [...new Set(keys)];
 }
 
 // Viskas, ko reikia kanalo puslapiui (išskyrus „gyvai“ būseną – ji imama iš getLive)
@@ -145,7 +154,7 @@ export const getChannelPage = unstable_cache(
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
     const [vip, badgeInfos, stats, rank, rankTotal, clips, pool] = await Promise.all([
       prisma.vipSponsor.findFirst({
-        where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, startsAt: { lte: now }, endsAt: { gt: now } },
+        where: { platform: ch.platform, login: { equals: ch.login, mode: "insensitive" }, kind: { not: "BOOST" }, startsAt: { lte: now }, endsAt: { gt: now } },
         select: { kind: true, about: true, schedule: true, discordUrl: true, instagramUrl: true, tiktokUrl: true, websiteUrl: true, endsAt: true },
       }).catch(() => null),
       allBadges(creatorKey(ch)),
@@ -163,6 +172,6 @@ export const getChannelPage = unstable_cache(
     const others = pool.filter((c) => creatorId(c) === me).map((c) => ({ id: c.id, platform: c.platform, displayName: c.displayName }));
     return { ch, vip, badgeInfos, stats, rank, rankTotal, clips, others };
   },
-  ["public-channel-v3"],
+  ["public-channel-v4"],
   { tags: [TAG_CHANNELS], revalidate: CHANNEL_TTL }
 );

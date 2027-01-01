@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Crown, Radio, MessageSquare, Sparkles, Film, CalendarDays } from "lucide-react";
+import { Crown, Radio, MessageSquare, Sparkles, Film, CalendarDays, PanelRight, Megaphone } from "lucide-react";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
+import { BOOST_PRICE_DAY_EUR, BOOST_PRICE_WEEK_EUR } from "@/lib/vip";
 import { DAYS_SHORT } from "@/lib/vipSchedule";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
@@ -58,6 +59,13 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
               </div>
             </motion.li>
             <motion.li variants={{ hidden: { opacity: 0, x: -14 }, show: { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.2, 0.8, 0.2, 1] } } }} className="glass-card flex gap-3 rounded-xl p-2.5">
+              <PanelRight className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div>
+                <p className="text-sm font-semibold text-white">Rėmėjo blokas streamerio lange</p>
+                <p className="mt-0.5 text-xs text-slate-400">Kai žiūrovai atidaro jūsų transliaciją svetainėje, po grotuvu rodomas jūsų blokas su aprašymu ir nuorodomis į Discord, Instagram, TikTok ar svetainę.</p>
+              </div>
+            </motion.li>
+            <motion.li variants={{ hidden: { opacity: 0, x: -14 }, show: { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.2, 0.8, 0.2, 1] } } }} className="glass-card flex gap-3 rounded-xl p-2.5">
               <Film className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
               <div>
                 <p className="text-sm font-semibold text-white">Visi jūsų klipai</p>
@@ -77,11 +85,20 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
             <p className="max-w-[11rem] text-right text-[11px] leading-snug text-slate-400">Atsiskaitymo būdą aptarsime pokalbyje, kai susisieksite.</p>
           </div>
 
+          <div className="mt-3 rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-3.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-300"><Megaphone className="h-4 w-4" />Tik kanalo pakėlimas</div>
+            <p className="mt-1.5 text-xs leading-snug text-slate-400">Be VIP: kai transliuojate, jūsų kortelė rodoma transliacijų sąrašo pradžioje su žyma „Reklama“ pasirinktą laiką.</p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-white tabular-nums">
+              <span className="text-xl font-extrabold">{BOOST_PRICE_DAY_EUR} €<span className="ml-1 text-xs font-semibold text-slate-400">/ diena</span></span>
+              <span className="text-xl font-extrabold">{BOOST_PRICE_WEEK_EUR} €<span className="ml-1 text-xs font-semibold text-slate-400">/ savaitė</span></span>
+            </div>
+          </div>
+
           <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-amber-300">Kaip tai vyksta</h3>
           <ol className="mt-2 space-y-1.5 text-sm text-slate-300">
             <li><span className="mr-2 font-bold text-amber-300">1.</span>Parašote mums žinutę.</li>
             <li><span className="mr-2 font-bold text-amber-300">2.</span>Aptariame kainą, atsiskaitymą ir terminą.</li>
-            <li><span className="mr-2 font-bold text-amber-300">3.</span>Sutarus aktyvuojame jūsų VIP vietą.</li>
+            <li><span className="mr-2 font-bold text-amber-300">3.</span>Sutarus aktyvuojame jūsų VIP vietą ar pakėlimą.</li>
           </ol>
 
           <div className="mt-5 flex flex-col gap-2">

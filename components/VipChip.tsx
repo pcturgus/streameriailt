@@ -1,7 +1,7 @@
-import { Crown, Star, TrendingUp, Heart } from "lucide-react";
+import { Crown, Star, TrendingUp, Heart, Megaphone } from "lucide-react";
 import { vipKind } from "@/lib/vip";
 
-const ICON = { PAID: Crown, WEEK_PICK: Star, RISING: TrendingUp, COMMUNITY: Heart } as const;
+const ICON = { PAID: Crown, WEEK_PICK: Star, RISING: TrendingUp, COMMUNITY: Heart, BOOST: Megaphone } as const;
 
 // Maža žyma šalia kanalo vardo: „VIP“ (mokamas) arba dovanotos vietos tipas
 export function VipKindIcon({ kind, className = "" }: { kind?: string | null; className?: string }) {
