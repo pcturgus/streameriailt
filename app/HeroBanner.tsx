@@ -14,7 +14,7 @@ import { MiniArt, useGameArt } from "@/components/GameArt";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
-export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number };
+export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number; game?: string };
 export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number; thumbnailUrl?: string | null };
 
 const BRAND: Record<Plat, string> = {
@@ -264,7 +264,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const sponsor = grp?.primary ?? null;
   const liveMembers = grp ? grp.members.filter((m) => m.s) : [];
   const liveMatch = liveMembers.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0]?.s; // pagrindinė platforma: daugiausia žiūrovų
-  const artOf = useGameArt([sponsor?.game, liveMatch?.game]);
+  const artOf = useGameArt([sponsor?.game, liveMatch?.game, ...picked.map((x) => x.game)]);
   const vipLive = liveMembers.length > 0;
   const vipViewers = liveMembers.reduce((n, m) => n + (m.s?.viewers ?? 0), 0); // visų platformų žiūrovai kartu
   const vipColor = sponsor ? PCOLOR[sponsor.platform] : "#fbbf24";
@@ -394,9 +394,15 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={a.url} alt="" referrerPolicy="no-referrer" className="relative block h-full w-full max-w-none rounded-full object-cover ring-1 ring-white/20 transition-all duration-300 ease-out group-hover/av:scale-[1.45] group-hover/av:ring-2 group-hover/av:ring-white/60 group-focus-visible/av:scale-[1.45]" style={{ boxShadow: "0 0 0 0 transparent" }} />
                           <span aria-hidden="true" className="hb-ring pointer-events-none absolute inset-0 rounded-full border-2 opacity-0 group-hover/av:opacity-100" style={{ borderColor: PCOLOR[a.platform] }} />
-                          <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-[#0D101B] transition-transform duration-300 group-hover/av:translate-x-1.5 group-hover/av:translate-y-1.5 group-hover/av:scale-125" style={{ backgroundColor: PCOLOR[a.platform], color: a.platform === "KICK" ? "#000" : "#fff" }}>
+                          {a.game ? (
+                            <span className="absolute -right-1.5 -bottom-1.5 transition-transform duration-300 group-hover/av:translate-x-1.5 group-hover/av:translate-y-1.5 group-hover/av:scale-125" title={a.game}>
+                              <MiniArt name={a.game} src={artOf(a.game)} />
+                            </span>
+                          ) : (
+                            <span className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-[#0D101B] transition-transform duration-300 group-hover/av:translate-x-1.5 group-hover/av:translate-y-1.5 group-hover/av:scale-125" style={{ backgroundColor: PCOLOR[a.platform], color: a.platform === "KICK" ? "#000" : "#fff" }}>
                             <Brand p={a.platform} className="h-2.5 w-2.5" />
                           </span>
+                          )}
                           <span className="hb-dot absolute -left-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-[#0D101B]" />
                         </span>
                       </a>
