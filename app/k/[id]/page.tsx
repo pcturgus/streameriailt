@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getChannelPage, getLive } from "@/lib/publicData";
+import { gameArt } from "@/lib/gameArt";
+import { MiniArt } from "@/components/GameArt";
 import { BadgeGrid } from "@/components/BadgeSticker";
 import ScheduleView from "@/components/ScheduleView";
 import ViewersChart from "@/components/ViewersChart";
@@ -68,6 +70,7 @@ export default async function ChannelPage({ params }: Props) {
   const hours = stats.reduce((a, s) => a + s.hoursStreamed, 0);
   const peak = stats.reduce((a, s) => Math.max(a, s.peakViewers), 0);
   const live = (await getLive()).find((s) => s.channelId === id) ?? null;
+  const liveArt = live?.game ? (await gameArt([live.game]).catch(() => ({} as Record<string, string | null>)))[live.game] ?? null : null;
   const pl = PL[ch.platform];
 
   const card = "glass-card p-4 rounded-xl";
@@ -144,7 +147,7 @@ export default async function ChannelPage({ params }: Props) {
             <div className="min-w-0 flex-1">
               <div className="text-xs font-semibold text-red-300">GYVAI DABAR · {fmt(live.viewers)} žiūrovų</div>
               <div className="text-sm text-white truncate">{live.title}</div>
-              <div className="text-xs text-slate-400 truncate">{live.game}</div>
+              <div className="flex items-center gap-1.5 text-xs text-slate-400"><MiniArt name={live.game} src={liveArt} /><span className="truncate">{live.game}</span></div>
             </div>
             <a href={ch.url} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg px-3 py-2 shadow-[0_8px_20px_-8px_rgba(239,68,68,0.8)]">Žiūrėti</a>
           </Reveal>

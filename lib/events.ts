@@ -16,6 +16,7 @@ export type SiteEvent = {
   text: string; // tekstas po vardo
   at: string | null; // ISO laikas (reitingo įvykiams – null)
   badge?: string; // ženkliuko kodas iš lib/badges.ts – rodomas tikras ženkliukas
+  game?: string; // žaidimas (tik „live“ įvykiams) – juostelė rodo jo viršelį
   note?: string; // papildomas paaiškinimas po ženkliuku (dovanotas VIP: „dovana už aktyvumą“)
 };
 
@@ -85,7 +86,7 @@ export async function getEvents(): Promise<SiteEvent[]> {
     const k = creatorId(s.channel);
     if (seen.has(k)) continue;
     seen.add(k);
-    starts.push({ id: `l-${s.id}`, kind: "live", name: s.channel.displayName, avatar: s.channel.avatarUrl, href: s.channel.url, text: `pradėjo transliuoti${s.game ? ` · ${s.game}` : ""}`, at: new Date(t).toISOString() });
+    starts.push({ id: `l-${s.id}`, kind: "live", name: s.channel.displayName, avatar: s.channel.avatarUrl, href: s.channel.url, text: "pradėjo transliuoti", game: s.game || undefined, at: new Date(t).toISOString() });
   }
   const list = [...timed, ...starts].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 14);
 

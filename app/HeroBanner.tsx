@@ -10,6 +10,7 @@ import { identity } from "@/lib/identity";
 import { VipKindIcon } from "@/components/VipChip";
 import VipModal from "./VipModal";
 import EventTicker from "@/components/EventTicker";
+import { MiniArt, useGameArt } from "@/components/GameArt";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
@@ -263,6 +264,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const sponsor = grp?.primary ?? null;
   const liveMembers = grp ? grp.members.filter((m) => m.s) : [];
   const liveMatch = liveMembers.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0]?.s; // pagrindinė platforma: daugiausia žiūrovų
+  const artOf = useGameArt([sponsor?.game, liveMatch?.game]);
   const vipLive = liveMembers.length > 0;
   const vipViewers = liveMembers.reduce((n, m) => n + (m.s?.viewers ?? 0), 0); // visų platformų žiūrovai kartu
   const vipColor = sponsor ? PCOLOR[sponsor.platform] : "#fbbf24";
@@ -509,7 +511,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                           <p className="line-clamp-2 text-xs font-medium leading-snug text-slate-200">{vipLive ? liveMatch?.title : sponsor.title}</p>
                         )}
                         {(vipLive ? liveMatch?.game : sponsor.game) && (
-                          <p className="truncate text-[11px] text-slate-400">{vipLive ? liveMatch?.game : sponsor.game}</p>
+                          <p className="flex items-center gap-1.5 truncate text-[11px] text-slate-400"><MiniArt name={(vipLive ? liveMatch?.game : sponsor.game) ?? ""} src={artOf(vipLive ? liveMatch?.game : sponsor.game)} /><span className="truncate">{vipLive ? liveMatch?.game : sponsor.game}</span></p>
                         )}
                         {(sponsor.websiteUrl || sponsor.discordUrl || sponsor.instagramUrl || sponsor.tiktokUrl) && (
                           <div className="mt-0.5 flex flex-wrap gap-1.5 pr-8">

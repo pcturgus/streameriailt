@@ -5,6 +5,7 @@ import { Award, Crown, Radio, Sparkles, TrendingUp, UserPlus } from "lucide-reac
 import type { SiteEvent } from "@/lib/events";
 import { BadgeSticker } from "@/components/BadgeSticker";
 import { BADGES } from "@/lib/badges";
+import { MiniArt, useGameArt } from "@/components/GameArt";
 
 const KIND: Record<SiteEvent["kind"], { Icon: typeof Radio; color: string }> = {
   join: { Icon: UserPlus, color: "text-emerald-300" },
@@ -45,6 +46,7 @@ export default function EventTicker() {
     return () => clearInterval(t);
   }, [events.length, paused]);
 
+  const artOf = useGameArt(events.map((x) => x.game));
   const e = events.length ? events[i % events.length] : null;
   return (
     <div className="relative h-7 min-w-0 flex-1 overflow-hidden" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
@@ -66,6 +68,7 @@ export default function EventTicker() {
               ? <img src={e.avatar} alt="" referrerPolicy="no-referrer" className="h-4 w-4 shrink-0 rounded-full object-cover" />
               : null}
             <span className="truncate"><b className="font-semibold text-white">{e.name}</b> {e.text}</span>
+            {e.game && <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-slate-400">· <MiniArt name={e.game} src={artOf(e.game)} /><span className="truncate">{e.game}</span></span>}
             {e.badge && BADGES[e.badge] && <span className="shrink-0" title={BADGES[e.badge].name}><BadgeSticker code={e.badge} w={42} /></span>}
             {e.note && <span className="hidden shrink-0 text-slate-400 sm:inline">· {e.note}</span>}
             {e.at && <span className="shrink-0 text-[11px] text-slate-500">{ago(e.at)}</span>}

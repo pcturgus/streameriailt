@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, Eye, X,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
@@ -9,6 +9,7 @@ import { EXPIRE_DAYS } from "@/lib/config";
 import { vipKey, VIP_BADGE_CODES, type VipSponsor } from "@/lib/vip";
 import VipChip from "@/components/VipChip";
 import HeroBanner from "./HeroBanner";
+import { MiniArt, useGameArt } from "@/components/GameArt";
 import BadgeRow from "@/components/BadgeSticker";
 import AccountMenu, { type MeData } from "@/components/AccountMenu";
 import type { BadgeInfo } from "@/lib/badges";
@@ -220,10 +221,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     // žaidimai pagal bendrą žiūrovų skaičių
     return [...m.entries()].map(([name, viewers]) => ({ name, viewers })).sort((a, b) => b.viewers - a.viewers || a.name.localeCompare(b.name, "lt"));
   }, [streams, plat, q]);
-  // Žaidimų viršeliai kategorijų sąrašui (kešuojami serveryje savaitei, klausiama kas valandą)
-  const artNames = useMemo(() => gameCounts.slice(0, 24).map((g) => g.name).filter((n) => n !== "Kita").sort().join("|"), [gameCounts]);
-  const artApi = useApi<{ art: Record<string, string | null> }>(`/api/game-art?names=${encodeURIComponent(artNames)}`, 3_600_000);
-  const art = artApi.data?.art ?? {};
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
     return streams.filter(
@@ -274,6 +271,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     for (const c of clipsInScope) if (c.gameName) m.set(c.gameName, (m.get(c.gameName) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [clipsInScope]);
+  // Žaidimų viršeliai (gyvos kortelės, klipai, kategorijų sąrašai)
+  const artOf = useGameArt([...streams.map((x) => x.game), ...(clipsRaw ?? []).map((c) => c.gameName)]);
   const clipsAll = useMemo(() => {
     let a = clipsInScope.filter((c) => !cGame || c.gameName === cGame);
     if (cSort === "new") a = [...a].sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt));
@@ -402,10 +401,10 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <SelectTrigger aria-label="Kategorija" className="w-full sm:w-auto sm:min-w-[9rem] sm:max-w-[16rem]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}><span className="inline-flex items-center gap-2"><MiniArt name="" src={null} />Visos kategorijos</span></SelectItem>
-                  {game && !gameCounts.some((g) => g.name === game) && <SelectItem value={game}><span className="inline-flex items-center gap-2"><MiniArt name={game} src={art[game]} />{game}</span></SelectItem>}
+                  {game && !gameCounts.some((g) => g.name === game) && <SelectItem value={game}><span className="inline-flex items-center gap-2"><MiniArt name={game} src={artOf(game)} />{game}</span></SelectItem>}
                   {gameCounts.map((g) => (
                     <SelectItem key={g.name} value={g.name}>
-                      <span className="inline-flex min-w-0 items-center gap-2"><MiniArt name={g.name} src={art[g.name]} /><span className="truncate">{g.name}</span><span className="shrink-0 text-slate-500">({g.viewers.toLocaleString("lt-LT")} žiūr.)</span></span>
+                      <span className="inline-flex min-w-0 items-center gap-2"><MiniArt name={g.name} src={artOf(g.name)} /><span className="truncate">{g.name}</span><span className="shrink-0 text-slate-500">({g.viewers.toLocaleString("lt-LT")} žiūr.)</span></span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -473,7 +472,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                           {big && bdg}
                           <div className="who"><b>{s.channel.displayName}</b>{isVip && <VipChip kind={vkind} />}</div>
                           <div className="what">{s.title}</div>
-                          <div className="game">{s.game}</div>
+                          <div className="game"><span className="-my-1 inline-flex max-w-full items-center gap-1.5 align-middle"><MiniArt name={s.game} src={artOf(s.game)} /><span className="truncate">{s.game}</span></span></div>
                         </div>
                       </div>
                     </TiltA>
@@ -508,8 +507,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                 <SelectTrigger aria-label="Žaidimas" className="min-w-[8rem] max-w-[13rem]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL}>Visi žaidimai</SelectItem>
-                  {clipGamesScoped.map(([g, n]) => <SelectItem key={g} value={g}>{g} ({n})</SelectItem>)}
-                  {cGame && !clipGamesScoped.some(([g]) => g === cGame) && <SelectItem value={cGame}>{cGame} (0)</SelectItem>}
+                  {clipGamesScoped.map(([g, n]) => <SelectItem key={g} value={g}><span className="inline-flex min-w-0 items-center gap-2"><MiniArt name={g} src={artOf(g)} /><span className="truncate">{g}</span><span className="shrink-0 text-slate-500">({n})</span></span></SelectItem>)}
+                  {cGame && !clipGamesScoped.some(([g]) => g === cGame) && <SelectItem value={cGame}><span className="inline-flex items-center gap-2"><MiniArt name={cGame} src={artOf(cGame)} />{cGame} (0)</span></SelectItem>}
                 </SelectContent>
               </Select>
               <div className="relative flex-1 min-w-40 max-w-xs">
@@ -564,7 +563,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       </div>
                       <div className="p-2.5">
                         <h3 className="font-semibold text-white text-[11px] line-clamp-1 group-hover:text-indigo-400 transition-colors">{c.title}</h3>
-                        <p className="text-[10px] text-slate-500 mt-0.5 truncate">{c.gameName ?? "Kita"} · {agoLt(c.createdAt)}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 truncate flex items-center gap-1.5">{c.gameName && <MiniArt name={c.gameName} src={artOf(c.gameName)} />}<span className="truncate">{c.gameName ?? "Kita"} · {agoLt(c.createdAt)}</span></p>
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mt-2 pt-2 border-t border-white/[0.07]">
                           <span className="font-medium text-slate-300 truncate">@{c.channel.displayName}</span>
                           <span className="clip-views shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-1.5 pr-2 py-0.5 font-semibold tabular-nums"><Eye className="clip-eye w-3 h-3 text-indigo-300" />{short(c.views)}</span>
@@ -849,7 +848,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               </motion.div>
               <motion.div className="glass-panel mt-3 rounded-2xl p-4 flex items-center justify-between gap-3"
                 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.15 } }} exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}>
-                <div className="min-w-0"><h3 className="font-semibold text-white text-sm truncate">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-300">@{clip.channel.displayName}</strong>{clip.gameName ? <> · {clip.gameName}</> : null} · {agoLt(clip.createdAt)}</p></div>
+                <div className="min-w-0"><h3 className="font-semibold text-white text-sm truncate">{clip.title}</h3><p className="text-xs text-slate-400 mt-0.5">Kūrėjas: <strong className="text-indigo-300">@{clip.channel.displayName}</strong>{clip.gameName ? <> · <span className="inline-flex translate-y-[5px] items-center gap-1.5"><MiniArt name={clip.gameName} src={artOf(clip.gameName)} />{clip.gameName}</span></> : null} · {agoLt(clip.createdAt)}</p></div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="clip-views inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-200 pl-2 pr-2.5 py-1 text-xs font-semibold tabular-nums"><Eye className="clip-eye w-3.5 h-3.5 text-indigo-300" />{fmt(clip.views)}</span>
                   <button onClick={() => setClip(null)} aria-label="Uždaryti" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white"><X className="w-4 h-4" /></button>
@@ -950,133 +949,4 @@ function DiscordIcon({ className = "w-4 h-4" }: { className?: string }) {
 // Tas pats kūrėjas skirtingose platformose atpažįstamas pagal vienodą vartotojo vardą (be skyrybos ir didžiųjų raidžių)
 function identity(login: string): string {
   return login.toLowerCase().replace(/[^a-z0-9ąčęėįšųūž]/g, "");
-}
-
-/* Kategorijos piktograma pagal žaidimo pavadinimą */
-const CAT_EMOJI: [RegExp, string][] = [
-  [/just chatting|pokalb|chat/i, "💬"], [/counter|cs2|cs:?go/i, "🔫"], [/valorant/i, "🎯"], [/fortnite/i, "🪂"],
-  [/gta|grand theft/i, "🚗"], [/minecraft/i, "⛏️"], [/league of legends|lol\b/i, "🧙"], [/dota/i, "🛡️"],
-  [/rust/i, "🪓"], [/apex|pubg|warzone|call of duty|battlefield/i, "🎖️"], [/slots|casino|poker|gambl/i, "🎰"],
-  [/music|muzik|dj/i, "🎵"], [/irl|travel|kelion/i, "🌍"], [/sport|fifa|ea sports fc|nba|nhl|football|krepš/i, "⚽"],
-  [/racing|f1|assetto|forza|iracing|euro truck/i, "🏎️"], [/horror|phasmo|dead by/i, "👻"], [/art|piešim|creative/i, "🎨"],
-  [/talk|podcast/i, "🎙️"], [/world of warcraft|wow\b|rpg|elden|souls|diablo|path of exile/i, "⚔️"], [/kita|other/i, "🎮"],
-];
-function catEmoji(name: string) {
-  for (const [re, e] of CAT_EMOJI) if (re.test(name)) return e;
-  return "🎮";
-}
-
-/* Kategorijos viršelis: tikras žaidimo paveikslėlis arba spalvota plytelė su emoji */
-function CatArt({ name, src, mini = false }: { name: string; src: string | null | undefined; mini?: boolean }) {
-  const [bad, setBad] = useState(false);
-  if (!name) return <SpecialArt kind="all" />;
-  if (/^(žaidimai|zaidimai|gaming|games)$/i.test(name.trim())) return <SpecialArt kind="games" />;
-  if (src && !bad) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />;
-  }
-  let h = 0;
-  for (const ch of name || "visos") h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return (
-    <span className="absolute inset-0 grid place-items-center" style={{ background: name ? `linear-gradient(150deg, hsl(${h} 70% 38%), hsl(${(h + 50) % 360} 65% 18%))` : "linear-gradient(150deg, #f97316, #db2777 55%, #6d28d9)" }}>
-      <span className={`${mini ? "text-[10px]" : "text-[38px]"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-110`}>{name ? catEmoji(name) : "🔥"}</span>
-    </span>
-  );
-}
-
-/* Nuosavi viršeliai kategorijoms, kurių neturi Twitch/Kick („Visos“, „Žaidimai“) – mūsų spalvomis */
-function SpecialArt({ kind }: { kind: "all" | "games" }) {
-  const id = useId().replace(/:/g, "");
-  const g = (k: string) => `${k}-${id}`;
-  const games = kind === "games";
-  return (
-    <svg viewBox="0 0 88 116" className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-110" aria-hidden="true">
-      <defs>
-        <linearGradient id={g("bg")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={games ? "#1e1b4b" : "#2a1248"} />
-          <stop offset="1" stopColor="#0a0a1f" />
-        </linearGradient>
-        <radialGradient id={g("glowA")} cx="0.15" cy="0.1" r="0.75">
-          <stop offset="0" stopColor={games ? "#22d3ee" : "#f472b6"} stopOpacity="0.55" />
-          <stop offset="1" stopColor={games ? "#22d3ee" : "#f472b6"} stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={g("glowB")} cx="0.95" cy="0.95" r="0.8">
-          <stop offset="0" stopColor={games ? "#8b5cf6" : "#6366f1"} stopOpacity="0.7" />
-          <stop offset="1" stopColor={games ? "#8b5cf6" : "#6366f1"} stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={g("ink")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={games ? "#67e8f9" : "#fda4af"} />
-          <stop offset="0.5" stopColor={games ? "#a5b4fc" : "#c4b5fd"} />
-          <stop offset="1" stopColor={games ? "#c084fc" : "#818cf8"} />
-        </linearGradient>
-        <linearGradient id={g("glass")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.03" />
-        </linearGradient>
-        <filter id={g("blur")} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
-        <pattern id={g("grid")} width="11" height="11" patternUnits="userSpaceOnUse">
-          <path d="M11 0H0V11" fill="none" stroke="#ffffff" strokeOpacity="0.06" strokeWidth="0.6" />
-        </pattern>
-      </defs>
-      <rect width="88" height="116" fill={`url(#${g("bg")})`} />
-      <rect width="88" height="116" fill={`url(#${g("grid")})`} />
-      <rect width="88" height="116" fill={`url(#${g("glowA")})`} />
-      <rect width="88" height="116" fill={`url(#${g("glowB")})`} />
-
-      {games ? (
-        <g transform="translate(44 50)">
-          {/* švytėjimas po pultu */}
-          <path d="M-22 -10 C-30 -10 -34 -3 -35 6 C-36 16 -33 22 -27 22 C-22 22 -19 16 -15 12 L15 12 C19 16 22 22 27 22 C33 22 36 16 35 6 C34 -3 30 -10 22 -10 Z" fill={`url(#${g("ink")})`} opacity="0.55" filter={`url(#${g("blur")})`} />
-          {/* pultas */}
-          <path d="M-22 -10 C-30 -10 -34 -3 -35 6 C-36 16 -33 22 -27 22 C-22 22 -19 16 -15 12 L15 12 C19 16 22 22 27 22 C33 22 36 16 35 6 C34 -3 30 -10 22 -10 Z" fill={`url(#${g("glass")})`} stroke={`url(#${g("ink")})`} strokeWidth="2.2" strokeLinejoin="round" />
-          {/* kryžmė */}
-          <path d="M-21 -1 v8 M-25 3 h8" stroke="#e0e7ff" strokeWidth="2.6" strokeLinecap="round" />
-          {/* mygtukai */}
-          <circle cx="19" cy="-1" r="2.3" fill="#67e8f9" />
-          <circle cx="25" cy="4" r="2.3" fill="#f472b6" />
-          <circle cx="13" cy="4" r="2.3" fill="#a3e635" />
-          <circle cx="19" cy="9" r="2.3" fill="#fbbf24" />
-          {/* lazdelės */}
-          <circle cx="-8" cy="7" r="3.4" fill="none" stroke="#c7d2fe" strokeWidth="1.6" />
-          <circle cx="8" cy="7" r="3.4" fill="none" stroke="#c7d2fe" strokeWidth="1.6" />
-          <rect x="-4" y="-5" width="8" height="2.4" rx="1.2" fill="#ffffff" opacity="0.35" />
-        </g>
-      ) : (
-        <g transform="translate(44 48)">
-          <g filter={`url(#${g("blur")})`} opacity="0.55">
-            <rect x="-24" y="-24" width="48" height="48" rx="10" fill={`url(#${g("ink")})`} />
-          </g>
-          {/* 4 plytelės – „visos kategorijos“ */}
-          <rect x="-24" y="-24" width="21" height="21" rx="6" fill="#f472b6" fillOpacity="0.9" />
-          <rect x="3" y="-24" width="21" height="21" rx="6" fill={`url(#${g("glass")})`} stroke="#c4b5fd" strokeWidth="1.6" />
-          <rect x="-24" y="3" width="21" height="21" rx="6" fill={`url(#${g("glass")})`} stroke="#a5b4fc" strokeWidth="1.6" />
-          <rect x="3" y="3" width="21" height="21" rx="6" fill="#818cf8" fillOpacity="0.9" />
-          <rect x="-21" y="-21" width="15" height="4" rx="2" fill="#ffffff" opacity="0.35" />
-          <rect x="6" y="6" width="15" height="4" rx="2" fill="#ffffff" opacity="0.3" />
-          {/* LIVE taškas */}
-          <circle cx="13.5" cy="-13.5" r="4" fill="#ef4444" />
-          <circle cx="13.5" cy="-13.5" r="7" fill="none" stroke="#ef4444" strokeOpacity="0.45" strokeWidth="1.5" />
-        </g>
-      )}
-
-      {/* žvaigždutės */}
-      <g fill="#ffffff">
-        <path d="M14 18 l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2z" opacity="0.8" />
-        <path d="M74 26 l0.8 1.8 1.8 0.8 -1.8 0.8 -0.8 1.8 -0.8 -1.8 -1.8 -0.8 1.8 -0.8z" opacity="0.6" />
-        <circle cx="70" cy="80" r="1" opacity="0.5" />
-        <circle cx="18" cy="74" r="0.8" opacity="0.4" />
-      </g>
-      {/* viršutinis blizgesys */}
-      <path d="M0 0 H88 V34 C60 26 30 26 0 40 Z" fill="#ffffff" opacity="0.05" />
-    </svg>
-  );
-}
-
-/* Mažas kategorijos viršelis sąrašams (išskleidžiamas meniu ir pan.) */
-function MiniArt({ name, src }: { name: string; src: string | null | undefined }) {
-  return (
-    <span className="group relative inline-block h-[22px] w-[16px] shrink-0 overflow-hidden rounded-[4px] ring-1 ring-white/15">
-      <CatArt name={name} src={src} mini />
-    </span>
-  );
 }

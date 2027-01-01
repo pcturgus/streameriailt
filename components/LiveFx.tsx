@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { MiniArt, useGameArt } from "@/components/GameArt";
 
 /** Skaičius, kuris pasikeitus švelniai „persivynioja“: didėjant įslenka iš apačios, mažėjant – iš viršaus */
 export function RollingNumber({ value, format }: { value: number; format: (n: number) => string }) {
@@ -63,6 +64,7 @@ const PNAME = { TWITCH: "Twitch", KICK: "Kick", YOUTUBE: "YouTube" } as const;
 export function NewStreamToasts({ streams, ready }: { streams: ToastStream[]; ready: boolean }) {
   const known = useRef<Set<string> | null>(null);
   const [toasts, setToasts] = useState<ToastStream[]>([]);
+  const artOf = useGameArt(toasts.map((t) => t.game));
   const keys = streams.map((s) => s.key).join("|");
 
   useEffect(() => {
@@ -105,7 +107,7 @@ export function NewStreamToasts({ streams, ready }: { streams: ToastStream[]; re
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-300">Naujas streamas!</span>
               <span className="block truncate text-sm font-semibold text-white">{s.name}</span>
-              <span className="block truncate text-xs text-slate-400"><span style={{ color: PCOL[s.platform] }}>{PNAME[s.platform]}</span>{s.game ? ` · ${s.game}` : ""}</span>
+              <span className="block truncate text-xs text-slate-400"><span style={{ color: PCOL[s.platform] }}>{PNAME[s.platform]}</span>{s.game ? <> · <span className="inline-flex translate-y-[5px] items-center gap-1.5"><MiniArt name={s.game} src={artOf(s.game)} />{s.game}</span></> : null}</span>
             </span>
             <button
               type="button" aria-label="Uždaryti"
