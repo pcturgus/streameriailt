@@ -345,7 +345,6 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok" className="hidden h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-300 transition-colors hover:border-white/30 hover:text-white sm:flex"><TikTokIcon className="h-4 w-4" /></a>
             {me.data?.user ? (
               <AccountMenu me={me.data as MeData} />
             ) : (
