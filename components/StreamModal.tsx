@@ -119,6 +119,8 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
   const [audA, setAudA] = useState(true); // garsas pirmame grotuve (dviejų streamų rėžime)
   const [audB, setAudB] = useState(false); // antras paleidžiamas be garso
   const [chatView, setChatView] = useState<"both" | "a" | "b" | "none">("both");
+  const [layout, setLayout] = useState<"rows" | "below" | "focus">("rows"); // dviejų streamų išdėstymas
+  const [main, setMain] = useState<"a" | "b">("a"); // „didelis ir mažas“ rėžime: kuris didelis
   const [wide, setWide] = useState(false);
   const favs = useFavs();
   const panel = useRef<HTMLDivElement>(null);
@@ -174,7 +176,7 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
   }, [tkey, close]);
 
   useEffect(() => {
-    setOn(target?.platform ?? null); setCopied(false); setClipId(null); setPhoneChat(false); setSecond(null); setPick(false); setAudA(true); setAudB(false); setChatView("both");
+    setOn(target?.platform ?? null); setCopied(false); setClipId(null); setPhoneChat(false); setSecond(null); setPick(false); setAudA(true); setAudB(false); setChatView("both"); setLayout("rows"); setMain("a");
   }, [tkey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Platus ekranas: chatas šone ir du grotuvai greta; siauras: tik vienas grotuvas ir chatas po juo (iframe nekraunami be reikalo)
@@ -279,12 +281,12 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
   const btn = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.12] hover:text-white";
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`${name}${feed ? ", transliuoja" : ""}`}>
+    <div className={`fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center ${dual ? "" : "sm:p-4"}`} role="dialog" aria-modal="true" aria-label={`${name}${feed ? ", transliuoja" : ""}`}>
       <div className="absolute inset-0 bg-[#050312]/85 sm:backdrop-blur-sm" onClick={close} aria-hidden="true" />
       <div
         ref={panel}
         tabIndex={-1}
-        className={`relative flex h-dvh w-full flex-col overflow-hidden bg-[#0d0a1f] outline-none sm:h-auto ${dual ? "sm:max-h-[98dvh] sm:max-w-[min(98vw,2000px)]" : "sm:max-h-[94dvh] sm:max-w-[1320px]"} sm:rounded-2xl sm:border sm:border-white/10 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]`}
+        className={dual ? "relative flex h-dvh w-full flex-col overflow-hidden bg-[#0d0a1f] outline-none" : "relative flex h-dvh w-full flex-col overflow-hidden bg-[#0d0a1f] outline-none sm:h-auto sm:max-h-[94dvh] sm:max-w-[1320px] sm:rounded-2xl sm:border sm:border-white/10 sm:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)]"}
       >
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/4 h-48 w-2/3 rounded-full bg-indigo-600/15 blur-3xl" />
 
@@ -359,78 +361,151 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
         <div ref={body} className="relative min-h-0 flex-1 overflow-y-auto">
           {dual && embB && secondFeed ? (
             (() => {
-            /* Du streamai greta (tik dideliame ekrane): garsas ir chatai valdomi atskirai */
-            const cols = [
-              { k: "a" as const, n: name, pl: platform, player: playerSrc, chat: emb.chat, face: avatar, sound: audA, toggle: () => setAudA((v) => !v) },
-              { k: "b" as const, n: secondFeed.channel.displayName, pl: secondFeed.channel.platform, player: embB.player, chat: embB.chat, face: secondFeed.channel.avatarUrl, sound: audB, toggle: () => setAudB((v) => !v) },
-            ];
-            const both = chatView === "both";
-            const side = chatView === "a" ? cols[0] : chatView === "b" ? cols[1] : null;
-            const seg = (k: typeof chatView, label: string) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={chatView === k}
-                onClick={() => setChatView(k)}
-                className={`inline-flex h-8 max-w-[160px] items-center rounded-full border px-3 text-xs font-semibold transition-colors ${chatView === k ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
-              >
-                <span className="truncate">{label}</span>
-              </button>
-            );
-            return (
-              <>
-                <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#0d0a1f] px-3 py-2 sm:px-4">
-                  <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-xs text-slate-400">Chatai:</span>
-                  {seg("both", "Abu")}
-                  {seg("a", name)}
-                  {seg("b", secondFeed.channel.displayName)}
-                  {seg("none", "Nė vieno")}
-                  <button type="button" onClick={() => setSecond(null)} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10">
-                    <X className="h-3.5 w-3.5" />Palikti tik {name}
-                  </button>
+              /* Du streamai (tik dideliame ekrane): trys išdėstymai, atskiras garsas ir chatų pasirinkimas */
+              type Col = { k: "a" | "b"; n: string; pl: Plat; player: string | null; chat: string | null; face: string | null; sound: boolean; toggle: () => void };
+              const cols: Col[] = [
+                { k: "a", n: name, pl: platform, player: playerSrc, chat: emb.chat, face: avatar, sound: audA, toggle: () => setAudA((v) => !v) },
+                { k: "b", n: secondFeed.channel.displayName, pl: secondFeed.channel.platform, player: embB.player, chat: embB.chat, face: secondFeed.channel.avatarUrl, sound: audB, toggle: () => setAudB((v) => !v) },
+              ];
+              const focus = layout === "focus";
+              const view = focus && chatView === "both" ? "a" : chatView;
+              const showChat = (k: "a" | "b") => view === "both" || view === k;
+              const iframe = (src: string | null, title: string) => (
+                <iframe key={src ?? ""} src={src ?? ""} title={title} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+              );
+              const soundBtn = (c: Col) => (
+                <button
+                  type="button"
+                  onClick={c.toggle}
+                  aria-pressed={c.sound}
+                  title={c.sound ? "Nutildyti šį streamą (grotuvas persikraus)" : "Įjungti šio streamo garsą (grotuvas persikraus)"}
+                  className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${c.sound ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-300 hover:bg-emerald-400/25" : "border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white"}`}
+                >
+                  {c.sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  {c.sound ? "Garsas įjungtas" : "Be garso"}
+                </button>
+              );
+              const caption = (c: Col) => (
+                <div className="flex items-center gap-2 px-3 py-2 text-xs">
+                  <Face name={c.n} src={c.face} size={22} live />
+                  <span className="min-w-0 flex-1 truncate font-semibold text-white">{c.n}</span>
+                  {soundBtn(c)}
                 </div>
-                <div className={`grid ${side?.chat ? "grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
-                  <div className="grid grid-cols-2 gap-px bg-white/10">
+              );
+              const chatBox = (c: Col, cls: string) =>
+                c.chat ? (
+                  <div className={`relative bg-[#0e0e10] ${cls}`}>{iframe(c.chat, `${c.n} – chatas`)}</div>
+                ) : (
+                  <div className={`grid place-items-center bg-[#0e0e10] text-xs text-slate-500 ${cls}`}>Šios platformos chato čia parodyti nepavyksta</div>
+                );
+              const seg = (k: typeof chatView, label: string) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={view === k}
+                  onClick={() => setChatView(k)}
+                  className={`inline-flex h-8 max-w-[150px] items-center rounded-full border px-3 text-xs font-semibold transition-colors ${view === k ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
+                >
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+              const lay = (k: typeof layout, label: string) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={layout === k}
+                  onClick={() => setLayout(k)}
+                  className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${layout === k ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
+                >
+                  {label}
+                </button>
+              );
+
+              let stage: ReactNode;
+              if (layout === "below") {
+                const side = view === "a" ? cols[0] : view === "b" ? cols[1] : null;
+                stage = (
+                  <div className={`grid ${side?.chat ? "grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+                    <div className="grid grid-cols-2 gap-px bg-white/10">
+                      {cols.map((c) => (
+                        <div key={c.k} className="min-w-0 bg-[#0d0a1f]">
+                          <div className="relative aspect-video bg-black">{iframe(c.player, `${c.n} – ${LABEL[c.pl]} transliacija`)}</div>
+                          {caption(c)}
+                          {view === "both" && chatBox(c, "h-[clamp(260px,34dvh,440px)] border-t border-white/10")}
+                        </div>
+                      ))}
+                    </div>
+                    {side && chatBox(side, "min-h-[420px] border-l border-white/10")}
+                  </div>
+                );
+              } else if (layout === "rows") {
+                stage = (
+                  <div className="flex flex-col">
                     {cols.map((c) => (
-                      <div key={c.k} className="min-w-0 bg-[#0d0a1f]">
-                        <div className="relative aspect-video bg-black">
-                          <iframe key={c.player ?? ""} src={c.player ?? ""} title={`${c.n} – ${LABEL[c.pl]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                      <div key={c.k} className={`grid border-b border-white/10 ${showChat(c.k) ? "grid-cols-[minmax(0,1fr)_minmax(300px,24vw)]" : ""}`} style={{ height: "max(340px, calc((100dvh - 150px) / 2))" }}>
+                        <div className="flex min-h-0 min-w-0 flex-col bg-black">
+                          <div className="relative min-h-0 flex-1">{iframe(c.player, `${c.n} – ${LABEL[c.pl]} transliacija`)}</div>
+                          <div className="bg-[#0d0a1f]">{caption(c)}</div>
                         </div>
-                        <div className="flex items-center gap-2 px-3 py-2 text-xs">
-                          <Face name={c.n} src={c.face} size={22} live />
-                          <span className="min-w-0 flex-1 truncate font-semibold text-white">{c.n}</span>
-                          <button
-                            type="button"
-                            onClick={c.toggle}
-                            aria-pressed={c.sound}
-                            title={c.sound ? "Nutildyti šį streamą (grotuvas persikraus)" : "Įjungti šio streamo garsą (grotuvas persikraus)"}
-                            className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-medium transition-colors ${c.sound ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-300 hover:bg-emerald-400/25" : "border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white"}`}
-                          >
-                            {c.sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                            {c.sound ? "Garsas įjungtas" : "Be garso"}
-                          </button>
-                        </div>
-                        {both && (
-                          c.chat ? (
-                            <div className="relative h-[clamp(240px,34dvh,420px)] border-t border-white/10 bg-[#0e0e10]"><iframe key={c.chat} src={c.chat} title={`${c.n} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" /></div>
-                          ) : (
-                            <div className="grid h-24 place-items-center border-t border-white/10 bg-[#0e0e10] text-xs text-slate-500">Šios platformos chato čia parodyti nepavyksta</div>
-                          )
-                        )}
+                        {showChat(c.k) && chatBox(c, "min-h-0 border-l border-white/10")}
                       </div>
                     ))}
                   </div>
-                  {side?.chat && (
-                    <div className="relative min-h-[420px] border-l border-white/10 bg-[#0e0e10]">
-                      <iframe key={side.chat} src={side.chat} title={`${side.n} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                );
+              } else {
+                const big = main === "a" ? cols[0] : cols[1];
+                const small = main === "a" ? cols[1] : cols[0];
+                const chatC = view === "b" ? cols[1] : view === "none" ? null : cols[0];
+                const swap = () => { setMain((m) => (m === "a" ? "b" : "a")); setAudA(audB); setAudB(audA); };
+                stage = (
+                  <div className={`grid ${chatC ? "grid-cols-[minmax(0,1fr)_minmax(320px,24vw)]" : ""}`}>
+                    <div className="min-w-0 bg-[#0d0a1f]">
+                      <div className="relative w-full bg-black" style={{ aspectRatio: "16 / 9", maxHeight: "calc(100dvh - 215px)" }}>
+                        {iframe(big.player, `${big.n} – ${LABEL[big.pl]} transliacija`)}
+                        <div className="absolute bottom-3 right-3 z-10 w-[28%] min-w-[220px] max-w-[400px] overflow-hidden rounded-xl border border-white/30 bg-black shadow-2xl shadow-black/60">
+                          <div className="relative aspect-video">{iframe(small.player, `${small.n} – ${LABEL[small.pl]} transliacija`)}</div>
+                          <div className="flex items-center gap-1.5 bg-[#0d0a1f]/95 px-2 py-1.5 text-[11px]">
+                            <span className="min-w-0 flex-1 truncate font-semibold text-white">{small.n}</span>
+                            <button type="button" onClick={swap} title="Padaryti šį streamą dideliu" className="inline-flex h-6 items-center rounded-md border border-white/15 bg-white/10 px-2 font-semibold text-white hover:bg-white/20">Padidinti</button>
+                            <button type="button" onClick={small.toggle} aria-pressed={small.sound} title={small.sound ? "Nutildyti (grotuvas persikraus)" : "Įjungti garsą (grotuvas persikraus)"} className={`grid h-6 w-6 place-items-center rounded-md border ${small.sound ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-300" : "border-white/15 bg-white/10 text-slate-300 hover:bg-white/20"}`}>
+                              {small.sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      {caption(big)}
                     </div>
-                  )}
-                </div>
-                {side && !side.chat && <div className="grid h-16 place-items-center bg-[#0e0e10] text-xs text-slate-500">Šios platformos chato čia parodyti nepavyksta</div>}
-              </>
-            );
-          })()
+                    {chatC && chatBox(chatC, "min-h-[420px] border-l border-white/10")}
+                  </div>
+                );
+              }
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 bg-[#0d0a1f] px-3 py-2 sm:px-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="text-xs text-slate-400">Chatai:</span>
+                      {!focus && seg("both", "Abu")}
+                      {seg("a", name)}
+                      {seg("b", secondFeed.channel.displayName)}
+                      {seg("none", "Nė vieno")}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Columns2 className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="text-xs text-slate-400">Išdėstymas:</span>
+                      {lay("rows", "Grotuvas + chatas")}
+                      {lay("below", "Chatai apačioje")}
+                      {lay("focus", "Didelis ir mažas")}
+                    </div>
+                    <button type="button" onClick={() => setSecond(null)} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10">
+                      <X className="h-3.5 w-3.5" />Palikti tik {name}
+                    </button>
+                  </div>
+                  {stage}
+                </>
+              );
+            })()
           ) : (
             <div className={`grid ${deskChat ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
               {/* Grotuvas (telefone su atidarytu chatu lieka viršuje) */}
@@ -547,7 +622,7 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
                   <button
                     key={o.id}
                     type="button"
-                    onClick={() => { setSecond(ident(o.channel)); setPick(false); setClipId(null); setAudA(true); setAudB(false); setChatView("both"); body.current?.scrollTo({ top: 0 }); }}
+                    onClick={() => { setSecond(ident(o.channel)); setPick(false); setClipId(null); setAudA(true); setAudB(false); setChatView("both"); setLayout("rows"); setMain("a"); body.current?.scrollTo({ top: 0 }); }}
                     className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2 text-left transition-colors hover:border-white/25 hover:bg-white/10"
                   >
                     <Face name={o.channel.displayName} src={o.channel.avatarUrl} size={28} live />
