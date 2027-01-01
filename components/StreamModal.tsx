@@ -396,7 +396,7 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
           ) : (
             <div className={`grid ${deskChat ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
               {/* Grotuvas (telefone su atidarytu chatu lieka viršuje) */}
-              <div className="sticky top-0 z-10 aspect-video w-full bg-black lg:static">
+              <div className="sticky top-0 z-10 aspect-video w-full bg-black lg:relative">
                 {playerSrc ? (
                   <iframe
                     key={playerSrc}
