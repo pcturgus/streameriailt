@@ -1,5 +1,6 @@
 "use client";
 
+import { TikTokIcon } from "@/components/SocialIcons";
 import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, Eye, X,
@@ -341,6 +342,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-3">
+            <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok" className="hidden h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-300 transition-colors hover:border-white/30 hover:text-white sm:flex"><TikTokIcon className="h-4 w-4" /></a>
             {me.data?.user ? (
               <AccountMenu me={me.data as MeData} />
             ) : (
@@ -754,37 +756,29 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           </div>
         </section>
         <div aria-hidden="true" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><motion.div initial={{ scaleX: 0, opacity: 0 }} whileInView={{ scaleX: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }} className="h-px bg-gradient-to-r from-transparent via-fuchsia-400/60 to-transparent shadow-[0_0_12px_rgba(232,121,249,0.6)]" /></div>
-      <section id="discord" className="px-4 sm:px-6 lg:px-8 py-16">
-          <div className="max-w-7xl mx-auto relative overflow-hidden rounded-2xl border border-[#5865F2]/40 bg-gradient-to-br from-[#5865F2]/20 via-slate-900/70 to-slate-900/70 p-6 sm:p-8 lg:p-10">
-            {/* fono efektai: švelnus švytėjimas, lėtas šviesos praslinkimas, didelė blyški ikona */}
-            <div aria-hidden="true" className="dc-glow absolute -top-24 -left-20 w-80 h-80 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(88,101,242,0.4),transparent_65%)]" />
-            <div aria-hidden="true" className="dc-shine absolute inset-y-0 left-0 w-1/4 pointer-events-none bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-            <DiscordIcon className="absolute -right-8 -bottom-10 w-60 h-60 text-white/[0.04] rotate-12 pointer-events-none" />
-
-            <div className="relative grid grid-cols-1 md:grid-cols-[auto_1fr_auto] items-center gap-6 md:gap-8">
-              <div className="dc-float w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#5865F2] flex items-center justify-center shadow-xl shadow-[#5865F2]/40 ring-1 ring-white/20">
-                <DiscordIcon className="w-9 h-9 sm:w-11 sm:h-11 text-white" />
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Prisijunkite prie mūsų Discord bendruomenės</h3>
-                <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl">Naujienos, pagalba pridedant kanalą ir bendravimas su kitais Lietuvos kūrėjais bei žiūrovais.</p>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {["Naujienos", "Pagalba kūrėjams", "Pasiūlymai", "Bendravimas"].map((t) => (
-                    <li key={t} className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-slate-300">{t}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="relative inline-flex md:justify-self-end">
-                <span aria-hidden="true" className="dc-ping absolute inset-0 rounded-xl bg-[#5865F2]" />
-                <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="relative inline-flex items-center justify-center gap-2 w-full md:w-auto px-7 py-3.5 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm sm:text-base font-bold shadow-lg shadow-[#5865F2]/30 transition-all hover:-translate-y-0.5">
-                  <DiscordIcon className="w-5 h-5" />Prisijungti prie Discord<ArrowUpRight className="w-4 h-4" />
-                </a>
-              </div>
-            </div>
+      <section id="discord" className="px-4 sm:px-6 lg:px-8 py-12">
+        <div className="max-w-7xl mx-auto">
+          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">Bendruomenė</p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 transition-colors duration-200 hover:border-[#5865F2]/60 hover:bg-slate-900/80">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#5865F2]/20 text-[#9aa3ff]"><DiscordIcon className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-white">Discord</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">Naujienos, pagalba kūrėjams ir pasiūlymai</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-300 transition-colors group-hover:text-white">Prisijungti<ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
+            </a>
+            <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 transition-colors duration-200 hover:border-white/30 hover:bg-slate-900/80">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white"><TikTokIcon className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-white">TikTok</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">Geriausi savaitės klipai trumpais video</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-300 transition-colors group-hover:text-white">Sekti<ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
+            </a>
           </div>
-        </section>
+        </div>
+      </section>
       </main>
 
       {seo}
@@ -944,6 +938,7 @@ function Move({ rank, prev, isNew }: { rank: number; prev: number | null; isNew:
 }
 
 const DISCORD_URL = "https://discord.gg/As6BVEsfv";
+const TIKTOK_URL = "https://www.tiktok.com/@streameriai.lt";
 
 function DiscordIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
