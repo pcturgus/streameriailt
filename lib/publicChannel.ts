@@ -3,6 +3,7 @@ export const PUBLIC_CHANNEL = {
   id: true,
   platform: true,
   login: true,
+  platformId: true,
   displayName: true,
   avatarUrl: true,
   url: true,

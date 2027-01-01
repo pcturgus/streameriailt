@@ -9,13 +9,14 @@ import { vipKind, type VipKindDef, type VipSponsor } from "@/lib/vip";
 import { identity } from "@/lib/identity";
 import { VipKindIcon } from "@/components/VipChip";
 import VipModal from "./VipModal";
+import { streamerPath } from "@/lib/streamerUrl";
 import EventTicker from "@/components/EventTicker";
 import { MiniArt, useGameArt } from "@/components/GameArt";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
 
 type Plat = "TWITCH" | "KICK" | "YOUTUBE";
 export type LiveAvatar = { key: string; url: string; name: string; platform: Plat; href: string; viewers: number; game?: string };
-export type HeroStream = { login: string; platform: Plat; title: string; game: string; viewers: number; thumbnailUrl?: string | null };
+export type HeroStream = { login: string; platformId?: string | null; url?: string; platform: Plat; title: string; game: string; viewers: number; thumbnailUrl?: string | null };
 
 const BRAND: Record<Plat, string> = {
   TWITCH: "M11.571 4.714h1.715v5.143H11.571zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z",
@@ -154,7 +155,7 @@ function VipThumb({ href, src, avatar, name, color, kind, live, viewers }: {
   );
   const cls = "group relative block aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-[0_0_24px_rgba(251,191,36,0.12)] sm:w-[46%]";
   return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-label={name}>{inner}</a>
+    <a href={href} {...(href.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })} className={cls} aria-label={name}>{inner}</a>
   ) : (
     <div className={cls}>{inner}</div>
   );
@@ -266,6 +267,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
   const liveMatch = liveMembers.sort((a, b) => (b.s?.viewers ?? 0) - (a.s?.viewers ?? 0))[0]?.s; // pagrindinė platforma: daugiausia žiūrovų
   const artOf = useGameArt([sponsor?.game, liveMatch?.game, ...picked.map((x) => x.game)]);
   const vipLive = liveMembers.length > 0;
+  const vipWatch = vipLive && liveMatch ? streamerPath(liveMatch) : null; // gyvai – atidaromas langas svetainėje
   const vipViewers = liveMembers.reduce((n, m) => n + (m.s?.viewers ?? 0), 0); // visų platformų žiūrovai kartu
   const vipColor = sponsor ? PCOLOR[sponsor.platform] : "#fbbf24";
   const kind = vipKind(sponsor?.kind);
@@ -377,8 +379,6 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                       <a
                         key={a.key}
                         href={a.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         aria-label={`${a.name}, ${PLABEL[a.platform]}, žiūrovų: ${a.viewers}`}
                         className="hb-slot group/av"
                         style={{
@@ -472,7 +472,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                     <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-stretch">
                       {/* Miniatiūra (gyvai) arba avataras ant gradiento (offline) */}
                       <VipThumb
-                        href={sponsor.url}
+                        href={vipWatch ?? sponsor.url}
                         src={vipLive ? liveMatch?.thumbnailUrl ?? null : null}
                         avatar={sponsor.avatarUrl}
                         name={sponsor.displayName}
@@ -494,7 +494,7 @@ export default function HeroBanner({ liveCount, viewers, counts, streams, avatar
                           </div>
                           <div className="min-w-0">
                             {sponsor.url ? (
-                              <a href={sponsor.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm font-bold text-white hover:text-amber-200 sm:text-base">{sponsor.displayName}</a>
+                              <a href={vipWatch ?? sponsor.url} {...(vipWatch ? {} : { target: "_blank", rel: "noopener noreferrer" })} className="block truncate text-sm font-bold text-white hover:text-amber-200 sm:text-base">{sponsor.displayName}</a>
                             ) : (
                               <span className="block truncate text-sm font-bold text-white sm:text-base">{sponsor.displayName}</span>
                             )}

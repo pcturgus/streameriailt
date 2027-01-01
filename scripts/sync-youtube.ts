@@ -84,6 +84,7 @@ async function sync() {
       thumbnailUrl: v.snippet.thumbnails?.high?.url ?? v.snippet.thumbnails?.medium?.url ?? null,
       tags: (v.snippet.tags ?? []).slice(0, 3),
       startedAt: new Date(v.liveStreamingDetails.actualStartTime),
+      videoId: String(v.id),
     };
     const prevLive = await prisma.liveStream.findUnique({ where: { channelId: ch.id }, select: { isLive: true, updatedAt: true, startedAt: true } });
     const addHours = hoursSince(prevLive, Date.now(), data.startedAt);

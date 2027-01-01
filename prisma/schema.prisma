@@ -81,6 +81,7 @@ model LiveStream {
   thumbnailUrl String?
   tags         String[]
   startedAt    DateTime?
+  videoId      String? // YouTube: gyvos transliacijos vaizdo ID (chatui ir grotuvui)
   updatedAt    DateTime  @updatedAt
 
   @@index([isLive, viewers])

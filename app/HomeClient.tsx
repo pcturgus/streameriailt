@@ -1,6 +1,8 @@
 "use client";
 
 import { TikTokIcon } from "@/components/SocialIcons";
+import StreamWatchHost from "@/components/StreamModal";
+import { streamerPath } from "@/lib/streamerUrl";
 import { useEffect, useMemo, useState } from "react";
 import {
   Radio, Trophy, Film, Search, Play, Eye, X,
@@ -25,12 +27,13 @@ import { CardFlash, RollingNumber } from "@/components/LiveFx";
 
 type Platform = "TWITCH" | "KICK" | "YOUTUBE";
 type Channel = {
-  id?: string; login: string; mergeKey?: string | null; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
+  id?: string; login: string; platformId?: string | null; language?: string | null; mergeKey?: string | null; platformVerified: boolean; displayName: string; avatarUrl: string | null; url: string; platform: Platform;
   verified: boolean; followers: number; stats?: { avgViewers: number }[];
 };
 type Stream = {
   id: string; title: string; game: string; category: string; viewers: number;
   thumbnailUrl: string | null; tags: string[]; channel: Channel; badges?: BadgeInfo[];
+  startedAt?: string | null; videoId?: string | null;
 };
 type Rank = {
   id: string; rank: number; score: number; growthPct: number | null; avgViewers: number; hours: number;
@@ -205,7 +208,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     for (const x of streams) {
       const k = identity(x.channel.mergeKey || x.channel.login || x.channel.displayName);
       const cur = m.get(k);
-      if (!cur || x.viewers > cur.viewers) m.set(k, { href: x.channel.url, viewers: x.viewers });
+      if (!cur || x.viewers > cur.viewers) m.set(k, { href: streamerPath(x.channel), viewers: x.viewers });
     }
     return m;
   }, [streams]);
@@ -371,7 +374,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
           liveCount={live.data ? new Set(streams.map((x) => identity(x.channel.mergeKey || x.channel.login))).size : null}
           viewers={live.data ? live.data.totals.viewers : null}
           counts={{ TWITCH: counts[0].n, KICK: counts[1].n, YOUTUBE: counts[2].n }}
-          streams={streams.map((x) => ({ login: x.channel.login, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers, thumbnailUrl: x.thumbnailUrl }))}
+          streams={streams.map((x) => ({ login: x.channel.login, platformId: x.channel.platformId, url: x.channel.url, platform: x.channel.platform, title: x.title, game: x.game, viewers: x.viewers, thumbnailUrl: x.thumbnailUrl }))}
           avatars={(() => {
             const seen = new Set<string>();
             const out: { key: string; url: string; name: string; platform: Platform; href: string; viewers: number; game?: string }[] = [];
@@ -379,12 +382,19 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
               const k = identity(x.channel.mergeKey || x.channel.login);
               if (!x.channel.avatarUrl || seen.has(k)) continue;
               seen.add(k);
-              out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform, href: x.channel.url, viewers: x.viewers, game: x.game || undefined });
+              out.push({ key: k, url: x.channel.avatarUrl, name: x.channel.displayName, platform: x.channel.platform, href: streamerPath(x.channel), viewers: x.viewers, game: x.game || undefined });
             }
             return out;
           })()}
           vipSponsors={vip.data?.sponsors ?? []}
           vipUrl={DISCORD_URL}
+        />
+
+        <StreamWatchHost
+          streams={streams}
+          known={[...(board.data?.items ?? []).map((r) => r.channel), ...(clipsRaw ?? []).map((c) => c.channel)]}
+          onGame={(g) => { setGame(g); setPlat("all"); setQ(""); document.getElementById("transliacijos")?.scrollIntoView({ behavior: "smooth" }); }}
+          brand={(p, className) => <Brand p={p} className={className} />}
         />
 
         {/* LIVE */}
@@ -451,7 +461,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                   const bdg = cardBadges.length ? <div className="gs-badges"><BadgeRow items={cardBadges} w={big ? 54 : 42} max={big ? 3 : 2} /></div> : null;
                   return (
                     <TiltA tilt={3}
-                      key={g.key} href={s.channel.url} target="_blank" rel="noopener noreferrer" onPointerMove={spot}
+                      key={g.key} href={streamerPath(s.channel)} onPointerMove={spot}
                       layout
                       initial={{ opacity: 0, y: 70, scale: 0.85, filter: "blur(10px)" }}
                       whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { type: "spring", stiffness: 140, damping: 18, delay: (i % 5) * 0.07 + Math.floor(i / 5) * 0.05 } }}
@@ -651,7 +661,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         {t.channel.id && <a href={`/k/${t.channel.id}`} aria-label={`${t.channel.displayName} kanalas`} className="absolute inset-0 z-[1]" />}
                         <span aria-hidden="true" className="absolute left-2 sm:left-3.5 top-1 sm:top-2 text-3xl sm:text-5xl font-black leading-none tracking-tighter opacity-30" style={{ color: m }}>{i + 1}</span>
                         {lv && (
-                          <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-1.5 top-1.5 sm:right-3 sm:top-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
+                          <a href={lv.href} title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="absolute right-1.5 top-1.5 sm:right-3 sm:top-3 z-[2] inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 sm:px-2 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25">
                             <span className="relative flex h-1.5 w-1.5"><span className="absolute inset-0 rounded-full bg-red-500 motion-safe:animate-ping" /><span className="relative h-1.5 w-1.5 rounded-full bg-red-500" /></span><span className="hidden sm:inline">GYVAI</span>
                           </a>
                         )}
@@ -706,7 +716,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                             <span className="truncate font-semibold text-white text-sm">{t.channel.displayName}</span>
                             <span className={PLAT[p].text}><Brand p={p} className="w-3.5 h-3.5" /></span>
                             {alts.map((a) => <span key={a} className={PLAT[a].text}><Brand p={a} className="w-3.5 h-3.5" /></span>)}
-                            {lv && <a href={lv.href} target="_blank" rel="noopener noreferrer" title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="relative z-[2] shrink-0 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}
+                            {lv && <a href={lv.href} title={`Transliuoja dabar · ${fmt(lv.viewers)} žiūr.`} className="relative z-[2] shrink-0 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-1.5 py-px text-[9px] font-bold text-red-300"><span className="h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" />GYVAI</a>}
                           </div>
                           <small className="block truncate text-xs text-slate-500">{[p, ...alts].map((x) => PLAT[x].label).join(" + ")}</small>
                         </div>

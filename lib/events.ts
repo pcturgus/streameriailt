@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { BADGES } from "@/lib/badges";
 import { VIP_KINDS, VIP_KIND_KEYS } from "@/lib/vip";
 import { creatorId } from "@/lib/identity";
+import { streamerPath } from "@/lib/streamerUrl";
 import { getBoard, getLive } from "@/lib/publicData";
 
 // Įvykių juostelė pagrindiniame puslapyje: kas prisijungė, kas pradėjo transliuoti, kas gavo ženkliuką, kas pakilo reitinge.
@@ -86,7 +87,7 @@ export async function getEvents(): Promise<SiteEvent[]> {
     const k = creatorId(s.channel);
     if (seen.has(k)) continue;
     seen.add(k);
-    starts.push({ id: `l-${s.id}`, kind: "live", name: s.channel.displayName, avatar: s.channel.avatarUrl, href: s.channel.url, text: "pradėjo transliuoti", game: s.game || undefined, at: new Date(t).toISOString() });
+    starts.push({ id: `l-${s.id}`, kind: "live", name: s.channel.displayName, avatar: s.channel.avatarUrl, href: streamerPath(s.channel), text: "pradėjo transliuoti", game: s.game || undefined, at: new Date(t).toISOString() });
   }
   const list = [...timed, ...starts].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, 14);
 

@@ -28,7 +28,7 @@ export const getLive = unstable_cache(
     const badges = await activeBadges(streams.map((s) => creatorKey(s.channel)));
     return streams.map((s) => ({ ...s, badges: badges.get(creatorKey(s.channel)) ?? [] }));
   },
-  ["public-live-v1"],
+  ["public-live-v2"],
   { tags: [TAG_PUBLIC], revalidate: TTL }
 );
 
