@@ -442,7 +442,16 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
                 stage = (
                   <div className="flex flex-col">
                     {cols.map((c) => (
-                      <div key={c.k} className={`grid border-b border-white/10 ${showChat(c.k) ? "grid-cols-[minmax(0,1fr)_minmax(300px,24vw)]" : ""}`} style={{ height: "max(340px, calc((100dvh - 150px) / 2))" }}>
+                      <div
+                        key={c.k}
+                        className="grid border-b border-white/10"
+                        style={{
+                          height: "max(340px, calc((100dvh - 150px) / 2))",
+                          // grotuvo plotis pagal eilutės aukštį (be juodų juostų), likusi vieta – chatui
+                          gridTemplateColumns: showChat(c.k) ? "calc((max(340px, calc((100dvh - 150px) / 2)) - 44px) * 16 / 9) minmax(300px, 560px)" : "minmax(0, 1fr)",
+                          justifyContent: "center",
+                        }}
+                      >
                         <div className="flex min-h-0 min-w-0 flex-col bg-black">
                           <div className="relative min-h-0 flex-1">{iframe(c.player, `${c.n} – ${LABEL[c.pl]} transliacija`)}</div>
                           <div className="bg-[#0d0a1f]">{caption(c)}</div>
