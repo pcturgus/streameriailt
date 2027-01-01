@@ -116,7 +116,6 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
   const [phoneChat, setPhoneChat] = useState(false);
   const [second, setSecond] = useState<string | null>(null);
   const [pick, setPick] = useState(false);
-  const [chatTab, setChatTab] = useState<"a" | "b">("a");
   const [wide, setWide] = useState(false);
   const favs = useFavs();
   const panel = useRef<HTMLDivElement>(null);
@@ -172,7 +171,7 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
   }, [tkey, close]);
 
   useEffect(() => {
-    setOn(target?.platform ?? null); setCopied(false); setClipId(null); setPhoneChat(false); setSecond(null); setPick(false); setChatTab("a");
+    setOn(target?.platform ?? null); setCopied(false); setClipId(null); setPhoneChat(false); setSecond(null); setPick(false);
   }, [tkey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Platus ekranas: chatas šone ir du grotuvai greta; siauras: tik vienas grotuvas ir chatas po juo (iframe nekraunami be reikalo)
@@ -356,42 +355,34 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
         <div ref={body} className="relative min-h-0 flex-1 overflow-y-auto">
           {dual && embB && secondFeed ? (
             <>
-              {/* Du grotuvai greta (tik dideliame ekrane): antras be garso, garsą galima įjungti jo grotuve */}
+              {/* Du streamai greta (tik dideliame ekrane): kiekvienas su savo chatu; antras paleistas be garso */}
               <div className="grid grid-cols-2 gap-px bg-white/10">
-                <div className="relative aspect-video bg-black">
-                  <iframe key={playerSrc ?? ""} src={playerSrc ?? ""} title={`${name} – ${LABEL[platform]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
-                </div>
-                <div className="relative aspect-video bg-black">
-                  <iframe key={embB.player ?? ""} src={embB.player ?? ""} title={`${secondFeed.channel.displayName} – ${LABEL[secondFeed.channel.platform]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 border-y border-white/10 bg-[#0d0a1f] px-3 py-2 sm:px-4">
-                <span className="text-xs text-slate-400">Chatas:</span>
-                {([["a", name, emb.chat], ["b", secondFeed.channel.displayName, embB.chat]] as const).map(([k, label, src]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    disabled={!src}
-                    aria-pressed={chatTab === k}
-                    onClick={() => setChatTab(k)}
-                    className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${chatTab === k ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
-                  >
-                    {label}
-                  </button>
+                {([
+                  { n: name, pl: platform, player: playerSrc, chat: emb.chat, face: avatar },
+                  { n: secondFeed.channel.displayName, pl: secondFeed.channel.platform, player: embB.player, chat: embB.chat, face: secondFeed.channel.avatarUrl },
+                ] as const).map((c, i) => (
+                  <div key={i} className="min-w-0 bg-[#0d0a1f]">
+                    <div className="relative aspect-video bg-black">
+                      <iframe key={c.player ?? ""} src={c.player ?? ""} title={`${c.n} – ${LABEL[c.pl]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-2 text-xs">
+                      <Face name={c.n} src={c.face} size={22} live />
+                      <span className="min-w-0 flex-1 truncate font-semibold text-white">{c.n}</span>
+                      {i === 1 && <span className="hidden shrink-0 text-[11px] text-slate-500 xl:inline">be garso – įjunkite grotuve</span>}
+                      {i === 1 && (
+                        <button type="button" onClick={() => setSecond(null)} aria-label="Nebežiūrėti antro streamo" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/15 hover:text-white">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    {c.chat ? (
+                      <div className="relative h-[340px] border-t border-white/10 bg-[#0e0e10]"><iframe key={c.chat} src={c.chat} title={`${c.n} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" /></div>
+                    ) : (
+                      <div className="grid h-24 place-items-center border-t border-white/10 bg-[#0e0e10] text-xs text-slate-500">Šios platformos chato čia parodyti nepavyksta</div>
+                    )}
+                  </div>
                 ))}
-                <span className="ml-auto hidden text-[11px] text-slate-500 xl:inline">Antras grotuvas paleistas be garso</span>
-                <button type="button" onClick={() => { setSecond(null); setChatTab("a"); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10">
-                  <X className="h-3.5 w-3.5" />Vienas grotuvas
-                </button>
               </div>
-              {(() => {
-                const src = chatTab === "a" ? emb.chat : embB.chat;
-                return src ? (
-                  <div className="relative h-[440px] bg-[#0e0e10]"><iframe key={src} src={src} title="Chatas" referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" /></div>
-                ) : (
-                  <div className="grid h-24 place-items-center bg-[#0e0e10] text-xs text-slate-500">Šios platformos chato čia parodyti nepavyksta</div>
-                );
-              })()}
             </>
           ) : (
             <div className={`grid ${deskChat ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
@@ -488,7 +479,7 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
                 )}
                 {others.length > 0 && !dual && (
                   <button type="button" onClick={() => setPick((v) => !v)} aria-pressed={pick} className="hidden h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 lg:inline-flex">
-                    <Columns2 className="h-3.5 w-3.5" />Žiūrėti kartu
+                    <Columns2 className="h-3.5 w-3.5" />Pridėti antrą streamą
                   </button>
                 )}
               </span>
@@ -503,13 +494,13 @@ export default function StreamWatchHost({ streams, known, clips, ranks, sponsors
           {/* „Žiūrėti kartu“: pasirinkite antrą streamerį */}
           {pick && wide && !dual && (
             <div className="relative mx-3 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:mx-4">
-              <p className="mb-2 text-xs font-semibold text-slate-300">Ką žiūrėti kartu su {name}?</p>
+              <p className="mb-2 text-xs font-semibold text-slate-300">Pasirinkite antrą streamerį – rodysime jį greta su {name}, kiekvieną su savo chatu</p>
               <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
                 {others.map((o) => (
                   <button
                     key={o.id}
                     type="button"
-                    onClick={() => { setSecond(ident(o.channel)); setPick(false); setChatTab("a"); setClipId(null); body.current?.scrollTo({ top: 0 }); }}
+                    onClick={() => { setSecond(ident(o.channel)); setPick(false); setClipId(null); body.current?.scrollTo({ top: 0 }); }}
                     className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2 text-left transition-colors hover:border-white/25 hover:bg-white/10"
                   >
                     <Face name={o.channel.displayName} src={o.channel.avatarUrl} size={28} live />
