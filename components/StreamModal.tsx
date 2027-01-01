@@ -1,7 +1,13 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ExternalLink, MessageSquare, Share2, Users, X } from "lucide-react";
+import { Check, Columns2, Crown, ExternalLink, MessageSquare, Play, Share2, Star, Trophy, Users, X } from "lucide-react";
+import BadgeRow from "@/components/BadgeSticker";
+import { DiscordIcon, GlobeIcon, InstagramIcon, TikTokIcon } from "@/components/SocialIcons";
+import type { BadgeInfo } from "@/lib/badges";
+import { useFavs } from "@/lib/favs";
+import { VIP_BADGE_CODES, vipKey, vipKind, type VipSponsor } from "@/lib/vip";
 import { MiniArt, useGameArt } from "@/components/GameArt";
 import { identity } from "@/lib/identity";
 import { channelKey, isTarget, parseStreamerPath, type ChannelLike, type Plat, type WatchTarget } from "@/lib/streamerUrl";
@@ -16,13 +22,23 @@ export type WatchStream = {
   viewers: number;
   startedAt?: string | null;
   videoId?: string | null;
+  badges?: BadgeInfo[];
   channel: ChannelLike & { mergeKey?: string | null; displayName: string; avatarUrl: string | null; url: string };
 };
-export type KnownChannel = ChannelLike & { displayName: string; avatarUrl: string | null; url: string };
+export type KnownChannel = ChannelLike & { mergeKey?: string | null; displayName: string; avatarUrl: string | null; url: string };
+type Person = ChannelLike & { mergeKey?: string | null; displayName: string };
+export type WatchClip = {
+  id: string; title: string; views: number; durationSec: number; gameName: string | null;
+  thumbnailUrl: string | null; embedUrl: string | null; channel: Person;
+};
+export type WatchRank = { rank: number; channel: Person };
 
 type Props = {
   streams: WatchStream[];
   known: KnownChannel[];
+  clips: WatchClip[];
+  ranks: WatchRank[];
+  sponsors: VipSponsor[];
   onGame: (game: string) => void;
   brand: (p: Plat, className: string) => ReactNode;
 };
@@ -42,47 +58,40 @@ function since(iso: string | null | undefined, now: number): string | null {
   return h >= 1 ? `${h} val. ${m % 60} min.` : `${m} min.`;
 }
 
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+const httpOnly = (u?: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
+
 function defaultChannelUrl(t: WatchTarget): string {
   const k = encodeURIComponent(t.key);
   return t.platform === "TWITCH" ? `https://www.twitch.tv/${k}` : t.platform === "KICK" ? `https://kick.com/${k}` : /^UC[\w-]{20,}$/.test(t.key) ? `https://www.youtube.com/channel/${k}` : `https://www.youtube.com/@${k}`;
 }
 
 // Grotuvas ir chatas kiekvienai platformai. Kick chatas įterpiamas per jų „popout“ puslapį.
-function embeds(f: WatchStream, host: string): { player: string | null; chat: string | null; chatOut: string | null } {
+function embeds(f: WatchStream, host: string, muted = false): { player: string | null; chat: string | null; chatOut: string | null } {
   const c = f.channel;
   if (c.platform === "TWITCH") {
     const l = encodeURIComponent(c.login);
     return {
-      player: `https://player.twitch.tv/?channel=${l}&parent=${host}&autoplay=true`,
+      player: `https://player.twitch.tv/?channel=${l}&parent=${host}&autoplay=true${muted ? "&muted=true" : ""}`,
       chat: `https://www.twitch.tv/embed/${l}/chat?parent=${host}&darkpopout`,
       chatOut: `https://www.twitch.tv/popout/${l}/chat?popout=`,
     };
   }
   if (c.platform === "KICK") {
     const l = encodeURIComponent(c.login);
-    return { player: `https://player.kick.com/${l}?autoplay=true`, chat: `https://kick.com/popout/${l}/chat`, chatOut: `https://kick.com/popout/${l}/chat` };
+    return { player: `https://player.kick.com/${l}?autoplay=true${muted ? "&muted=true" : ""}`, chat: `https://kick.com/popout/${l}/chat`, chatOut: `https://kick.com/popout/${l}/chat` };
   }
   const vid = f.videoId && /^[\w-]{6,20}$/.test(f.videoId) ? f.videoId : null;
   if (vid) {
     return {
-      player: `https://www.youtube.com/embed/${vid}?autoplay=1`,
+      player: `https://www.youtube.com/embed/${vid}?autoplay=1${muted ? "&mute=1" : ""}`,
       chat: `https://www.youtube.com/live_chat?v=${vid}&embed_domain=${host}`,
       chatOut: `https://www.youtube.com/live_chat?is_popout=1&v=${vid}`,
     };
   }
   const id = channelKey(c);
-  if (/^UC[\w-]{20,}$/.test(id)) return { player: `https://www.youtube.com/embed/live_stream?channel=${id}&autoplay=1`, chat: null, chatOut: null };
+  if (/^UC[\w-]{20,}$/.test(id)) return { player: `https://www.youtube.com/embed/live_stream?channel=${id}&autoplay=1${muted ? "&mute=1" : ""}`, chat: null, chatOut: null };
   return { player: null, chat: null, chatOut: null };
-}
-
-function LtFlag() {
-  return (
-    <svg viewBox="0 0 15 9" className="h-3 w-[18px] shrink-0 rounded-[2px]" aria-hidden="true">
-      <rect width="15" height="3" fill="#fdb913" />
-      <rect y="3" width="15" height="3" fill="#006a44" />
-      <rect y="6" width="15" height="3" fill="#c1272d" />
-    </svg>
-  );
 }
 
 function Face({ name, src, size, live }: { name: string; src: string | null; size: number; live?: boolean }) {
@@ -97,13 +106,21 @@ function Face({ name, src, size, live }: { name: string; src: string | null; siz
   );
 }
 
-export default function StreamWatchHost({ streams, known, onGame, brand }: Props) {
+export default function StreamWatchHost({ streams, known, clips, ranks, sponsors, onGame, brand }: Props) {
   const [target, setTarget] = useState<WatchTarget | null>(null);
   const [on, setOn] = useState<Plat | null>(null);
   const [chatOn, setChatOn] = useState(true);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [clipId, setClipId] = useState<string | null>(null);
+  const [phoneChat, setPhoneChat] = useState(false);
+  const [second, setSecond] = useState<string | null>(null);
+  const [pick, setPick] = useState(false);
+  const [chatTab, setChatTab] = useState<"a" | "b">("a");
+  const [wide, setWide] = useState(false);
+  const favs = useFavs();
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const tkey = target ? `${target.platform}/${target.key}` : "";
 
   // Adresas ↔ langas: paspaudus kortelę (įprastas paspaudimas) atidaromas langas, o Ctrl / vidurinis mygtukas veikia kaip paprasta nuoroda
@@ -154,7 +171,18 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
     };
   }, [tkey, close]);
 
-  useEffect(() => { setOn(target?.platform ?? null); setCopied(false); }, [tkey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setOn(target?.platform ?? null); setCopied(false); setClipId(null); setPhoneChat(false); setSecond(null); setPick(false); setChatTab("a");
+  }, [tkey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Platus ekranas: chatas šone ir du grotuvai greta; siauras: tik vienas grotuvas ir chatas po juo (iframe nekraunami be reikalo)
+  useEffect(() => {
+    const m = matchMedia("(min-width: 1024px)");
+    const f = () => setWide(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
 
   const found = useMemo(() => (target ? streams.find((s) => isTarget(s.channel, target)) ?? null : null), [streams, target]);
   // Tas pats streameris keliose platformose vienu metu – galima perjungti grotuvą
@@ -168,6 +196,42 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
   const feed = feeds.find((f) => f.channel.platform === on) ?? feeds[0] ?? null;
   const kn = target ? known.find((k) => isTarget(k, target)) : undefined;
   const artOf = useGameArt([feed?.game]);
+
+  // „Tas pats žmogus“ per visas platformas: klipai, reitingas, rėmėjas, mėgstami
+  const pkey = found ? ident(found.channel) : kn ? ident(kn) : target ? identity(target.key) : "";
+  const myClips = useMemo(
+    () => clips.filter((c) => c.embedUrl && ident(c.channel) === pkey).sort((a, b) => b.views - a.views).slice(0, 10),
+    [clips, pkey]
+  );
+  const clip = clipId ? myClips.find((c) => c.id === clipId) ?? null : null;
+  const rank = useMemo(() => ranks.find((r) => ident(r.channel) === pkey)?.rank ?? null, [ranks, pkey]);
+  const badges = useMemo(() => {
+    const seen = new Set<string>();
+    return feeds.flatMap((f) => f.badges ?? []).filter((b) => !VIP_BADGE_CODES.includes(b.code) && !seen.has(b.code) && !!seen.add(b.code));
+  }, [feeds]);
+  const sponsor = useMemo(() => {
+    if (!target) return null;
+    const keys = new Set<string>([vipKey(target.platform, target.key), ...feeds.map((f) => vipKey(f.channel.platform, f.channel.login))]);
+    if (kn) keys.add(vipKey(kn.platform, kn.login));
+    const m = sponsors.filter((x) => keys.has(vipKey(x.platform, x.login)));
+    if (!m.length) return null;
+    const main = m.find((x) => x.kind === "PAID") ?? m[0];
+    const first = (k: "websiteUrl" | "discordUrl" | "instagramUrl" | "tiktokUrl") => httpOnly(m.map((x) => x[k]).find(Boolean));
+    return { def: vipKind(main.kind), web: first("websiteUrl"), discord: first("discordUrl"), insta: first("instagramUrl"), tiktok: first("tiktokUrl") };
+  }, [sponsors, feeds, kn, target]);
+  const others = useMemo(() => {
+    const seen = new Set<string>();
+    const out: WatchStream[] = [];
+    for (const x of [...streams].sort((a, b) => b.viewers - a.viewers)) {
+      const k = ident(x.channel);
+      if (k === pkey || seen.has(k)) continue;
+      seen.add(k);
+      out.push(x);
+      if (out.length >= 12) break;
+    }
+    return out;
+  }, [streams, pkey]);
+  const secondFeed = useMemo(() => (second ? streams.filter((x) => ident(x.channel) === second).sort((a, b) => b.viewers - a.viewers)[0] ?? null : null), [streams, second]);
 
   // Pavadinimas kortelėje: „{vardas} transliuoja | Streameriai.Lt“
   const name = feed?.channel.displayName ?? kn?.displayName ?? target?.key ?? "";
@@ -187,7 +251,13 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
   const channelUrl = feed
     ? feed.channel.platform === "YOUTUBE" && feed.videoId && /^[\w-]{6,20}$/.test(feed.videoId) ? `https://www.youtube.com/watch?v=${feed.videoId}` : feed.channel.url
     : kn?.url ?? defaultChannelUrl(target);
-  const showChat = chatOn && !!emb.chat && !!emb.player;
+  const playerSrc = clip?.embedUrl ? `${clip.embedUrl}${clip.embedUrl.includes("?") ? "&" : "?"}parent=${host}&autoplay=true` : emb.player;
+  const chatReady = !!emb.chat && !!emb.player;
+  const deskChat = wide && chatOn && chatReady;
+  const mobChat = !wide && phoneChat && chatReady;
+  const embB = secondFeed ? embeds(secondFeed, host, true) : null;
+  const dual = wide && !!embB?.player && !!emb.player;
+  const isFav = !!pkey && favs.has(pkey);
   const dur = since(feed?.startedAt, now);
 
   const share = async () => {
@@ -205,7 +275,7 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
 
   const btn = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.12] hover:text-white";
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`${name}${feed ? ", transliuoja" : ""}`}>
       <div className="absolute inset-0 bg-[#050312]/85 sm:backdrop-blur-sm" onClick={close} aria-hidden="true" />
       <div
@@ -232,10 +302,19 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
                 <span className="rounded-md border border-white/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Offline</span>
               )}
               {dur && <span>transliuoja {dur}</span>}
-              <span className="inline-flex items-center gap-1.5"><LtFlag />Lietuva</span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => pkey && favs.toggle(pkey)}
+              aria-pressed={isFav}
+              aria-label={isFav ? "Pašalinti iš mėgstamų" : "Pridėti prie mėgstamų"}
+              title={isFav ? "Pašalinti iš mėgstamų" : "Pridėti prie mėgstamų – rodysime jį sąrašo pradžioje"}
+              className={`grid h-9 w-9 place-items-center rounded-lg border transition-colors ${isFav ? "border-amber-400/40 bg-amber-400/15 text-amber-300 hover:bg-amber-400/25" : "border-white/10 bg-white/[0.06] text-slate-300 hover:border-white/25 hover:bg-white/[0.12] hover:text-white"}`}
+            >
+              <Star className={`h-4 w-4 ${isFav ? "fill-amber-300" : ""}`} />
+            </button>
             <button type="button" onClick={share} className={btn} aria-label="Dalintis">
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
               <span className="hidden sm:inline">{copied ? "Nuoroda nukopijuota" : "Dalintis"}</span>
@@ -262,7 +341,7 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
                   key={p}
                   type="button"
                   aria-pressed={act}
-                  onClick={() => setOn(p)}
+                  onClick={() => { setOn(p); setClipId(null); }}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${act ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
                 >
                   <span style={{ color: PCOL[p] }}>{brand(p, "h-3.5 w-3.5")}</span>
@@ -274,44 +353,103 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
           </div>
         )}
 
-        <div className="relative min-h-0 flex-1 overflow-y-auto">
-          <div className={`grid ${showChat ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
-            {/* Grotuvas */}
-            <div className="relative aspect-video w-full bg-black">
-              {emb.player ? (
-                <iframe
-                  key={emb.player}
-                  src={emb.player}
-                  title={`${name} – ${LABEL[platform]} transliacija`}
-                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="absolute inset-0 h-full w-full border-0"
-                />
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#17123a] to-[#0d0a1f] px-6 text-center">
-                  <Face name={name} src={avatar} size={72} />
-                  <p className="text-base font-bold text-white sm:text-lg">
-                    {feed ? "Šios transliacijos čia parodyti nepavyksta" : `${name} šiuo metu netransliuoja`}
-                  </p>
-                  <p className="max-w-sm text-xs text-slate-400 sm:text-sm">
-                    {feed ? "Žiūrėkite ją pačioje platformoje." : "Kai pradės transliuoti, pamatysite jį pagrindiniame puslapyje tarp gyvų transliacijų."}
-                  </p>
-                  <a href={channelUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition-colors hover:bg-indigo-500">
-                    <span style={{ color: "#fff" }}>{brand(platform, "h-4 w-4")}</span>
-                    Eiti į kanalą
-                  </a>
+        <div ref={body} className="relative min-h-0 flex-1 overflow-y-auto">
+          {dual && embB && secondFeed ? (
+            <>
+              {/* Du grotuvai greta (tik dideliame ekrane): antras be garso, garsą galima įjungti jo grotuve */}
+              <div className="grid grid-cols-2 gap-px bg-white/10">
+                <div className="relative aspect-video bg-black">
+                  <iframe key={playerSrc ?? ""} src={playerSrc ?? ""} title={`${name} – ${LABEL[platform]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                </div>
+                <div className="relative aspect-video bg-black">
+                  <iframe key={embB.player ?? ""} src={embB.player ?? ""} title={`${secondFeed.channel.displayName} – ${LABEL[secondFeed.channel.platform]} transliacija`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-y border-white/10 bg-[#0d0a1f] px-3 py-2 sm:px-4">
+                <span className="text-xs text-slate-400">Chatas:</span>
+                {([["a", name, emb.chat], ["b", secondFeed.channel.displayName, embB.chat]] as const).map(([k, label, src]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    disabled={!src}
+                    aria-pressed={chatTab === k}
+                    onClick={() => setChatTab(k)}
+                    className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-40 ${chatTab === k ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/10"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <span className="ml-auto hidden text-[11px] text-slate-500 xl:inline">Antras grotuvas paleistas be garso</span>
+                <button type="button" onClick={() => { setSecond(null); setChatTab("a"); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10">
+                  <X className="h-3.5 w-3.5" />Vienas grotuvas
+                </button>
+              </div>
+              {(() => {
+                const src = chatTab === "a" ? emb.chat : embB.chat;
+                return src ? (
+                  <div className="relative h-[440px] bg-[#0e0e10]"><iframe key={src} src={src} title="Chatas" referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" /></div>
+                ) : (
+                  <div className="grid h-24 place-items-center bg-[#0e0e10] text-xs text-slate-500">Šios platformos chato čia parodyti nepavyksta</div>
+                );
+              })()}
+            </>
+          ) : (
+            <div className={`grid ${deskChat ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+              {/* Grotuvas (telefone su atidarytu chatu lieka viršuje) */}
+              <div className="sticky top-0 z-10 aspect-video w-full bg-black lg:static">
+                {playerSrc ? (
+                  <iframe
+                    key={playerSrc}
+                    src={playerSrc}
+                    title={`${name} – ${LABEL[platform]} ${clip ? "klipas" : "transliacija"}`}
+                    allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="absolute inset-0 h-full w-full border-0"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#17123a] to-[#0d0a1f] px-6 text-center">
+                    <Face name={name} src={avatar} size={72} />
+                    <p className="text-base font-bold text-white sm:text-lg">
+                      {feed ? "Šios transliacijos čia parodyti nepavyksta" : `${name} šiuo metu netransliuoja`}
+                    </p>
+                    <p className="max-w-sm text-xs text-slate-400 sm:text-sm">
+                      {feed ? "Žiūrėkite ją pačioje platformoje." : myClips.length ? "Kol kas pažiūrėkite populiariausius jo klipus žemiau." : "Kai pradės transliuoti, pamatysite jį pagrindiniame puslapyje tarp gyvų transliacijų."}
+                    </p>
+                    <a href={channelUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition-colors hover:bg-indigo-500">
+                      <span style={{ color: "#fff" }}>{brand(platform, "h-4 w-4")}</span>
+                      Eiti į kanalą
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Chatas šone (kompiuteryje) */}
+              {deskChat && emb.chat && (
+                <div className="relative min-h-[420px] border-l border-white/10 bg-[#0e0e10]">
+                  <iframe key={emb.chat} src={emb.chat} title={`${name} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+                </div>
+              )}
+
+              {/* Chatas po grotuvu (telefone) */}
+              {mobChat && emb.chat && (
+                <div className="relative h-[62dvh] border-t border-white/10 bg-[#0e0e10]">
+                  <iframe key={emb.chat} src={emb.chat} title={`${name} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
                 </div>
               )}
             </div>
+          )}
 
-            {/* Chatas (tik kompiuteryje) */}
-            {showChat && emb.chat && (
-              <div className="relative hidden min-h-[420px] border-l border-white/10 bg-[#0e0e10] lg:block">
-                <iframe key={emb.chat} src={emb.chat} title={`${name} – chatas`} referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
-              </div>
-            )}
-          </div>
+          {/* Rodomas klipas: kelias atgal į tiesioginę */}
+          {clip && (
+            <div className="relative flex flex-wrap items-center gap-2 border-b border-white/10 bg-indigo-500/10 px-3 py-2 text-xs text-slate-200 sm:px-4">
+              <Play className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+              <span className="min-w-0 flex-1 truncate font-medium">Klipas: {clip.title}</span>
+              <button type="button" onClick={() => setClipId(null)} className="inline-flex h-7 items-center rounded-lg border border-white/15 bg-white/10 px-2.5 font-semibold text-white transition-colors hover:bg-white/20">
+                {feed ? "Atgal į tiesioginę" : "Uždaryti klipą"}
+              </button>
+            </div>
+          )}
 
           {/* Informacija po grotuvu */}
           {feed && (
@@ -331,11 +469,29 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-slate-200">
                 <Users className="h-3.5 w-3.5 text-emerald-400" />{fmt(feed.viewers)} žiūrovų
               </span>
-              {emb.chat && (
-                <button type="button" onClick={() => setChatOn((v) => !v)} className="ml-auto hidden h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 lg:inline-flex">
-                  <MessageSquare className="h-3.5 w-3.5" />{chatOn ? "Slėpti chatą" : "Rodyti chatą"}
-                </button>
+              {rank && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300" title="Vieta Streameriai.Lt reitinge">
+                  <Trophy className="h-3.5 w-3.5" />#{rank} reitinge
+                </span>
               )}
+              {badges.length > 0 && <span className="inline-flex items-center"><BadgeRow items={badges} w={44} max={3} /></span>}
+              <span className="ml-auto flex items-center gap-2">
+                {chatReady && (
+                  <button type="button" onClick={() => setPhoneChat((v) => !v)} aria-pressed={phoneChat} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 lg:hidden">
+                    <MessageSquare className="h-3.5 w-3.5" />{phoneChat ? "Slėpti chatą" : "Chatas"}
+                  </button>
+                )}
+                {emb.chat && !dual && (
+                  <button type="button" onClick={() => setChatOn((v) => !v)} className="hidden h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 lg:inline-flex">
+                    <MessageSquare className="h-3.5 w-3.5" />{chatOn ? "Slėpti chatą" : "Rodyti chatą"}
+                  </button>
+                )}
+                {others.length > 0 && !dual && (
+                  <button type="button" onClick={() => setPick((v) => !v)} aria-pressed={pick} className="hidden h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 lg:inline-flex">
+                    <Columns2 className="h-3.5 w-3.5" />Žiūrėti kartu
+                  </button>
+                )}
+              </span>
               {emb.chatOut && (
                 <a href={emb.chatOut} target="_blank" rel="noopener noreferrer" className="hidden items-center gap-1 text-xs text-slate-400 underline-offset-2 hover:text-white hover:underline lg:inline-flex">
                   Atidaryti chatą <ExternalLink className="h-3 w-3" />
@@ -343,8 +499,86 @@ export default function StreamWatchHost({ streams, known, onGame, brand }: Props
               )}
             </div>
           )}
+
+          {/* „Žiūrėti kartu“: pasirinkite antrą streamerį */}
+          {pick && wide && !dual && (
+            <div className="relative mx-3 mb-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:mx-4">
+              <p className="mb-2 text-xs font-semibold text-slate-300">Ką žiūrėti kartu su {name}?</p>
+              <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
+                {others.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => { setSecond(ident(o.channel)); setPick(false); setChatTab("a"); setClipId(null); body.current?.scrollTo({ top: 0 }); }}
+                    className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2 text-left transition-colors hover:border-white/25 hover:bg-white/10"
+                  >
+                    <Face name={o.channel.displayName} src={o.channel.avatarUrl} size={28} live />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-white">{o.channel.displayName}</span>
+                      <span className="block truncate text-[11px] text-slate-400">{o.game || LABEL[o.channel.platform]}</span>
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold tabular-nums text-emerald-400">{fmt(o.viewers)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* VIP rėmėjas */}
+          {sponsor && (
+            <div
+              className="relative mx-3 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-3 py-2.5 sm:mx-4"
+              style={{ borderColor: `${sponsor.def.accent}40`, background: `linear-gradient(90deg, ${sponsor.def.accent}1f, transparent 70%)` }}
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: sponsor.def.light }}>
+                <Crown className="h-3.5 w-3.5" style={{ color: sponsor.def.accent }} />{sponsor.def.label}
+              </span>
+              <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                {([["Svetainė", GlobeIcon, sponsor.web], ["Discord", DiscordIcon, sponsor.discord], ["Instagram", InstagramIcon, sponsor.insta], ["TikTok", TikTokIcon, sponsor.tiktok]] as const)
+                  .filter(([, , u]) => !!u)
+                  .map(([label, Icon, u]) => (
+                    <a key={label} href={u ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 transition-colors hover:text-white">
+                      <Icon className="h-3.5 w-3.5" />{label}
+                    </a>
+                  ))}
+              </span>
+            </div>
+          )}
+
+          {/* Populiariausi klipai (iš jau užkrautų klipų duomenų) */}
+          {myClips.length > 0 && (
+            <section className="relative px-3 pb-4 sm:px-4">
+              <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <Play className="h-3 w-3" />Populiariausi klipai
+              </h4>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {myClips.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => { setClipId(c.id); body.current?.scrollTo({ top: 0, behavior: "smooth" }); }}
+                    aria-pressed={clipId === c.id}
+                    className="group w-44 shrink-0 text-left sm:w-52"
+                  >
+                    <span className={`relative block aspect-video overflow-hidden rounded-lg bg-slate-900 ring-1 transition-all group-hover:ring-white/40 ${clipId === c.id ? "ring-2 ring-indigo-400" : "ring-white/10"}`}>
+                      {c.thumbnailUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.thumbnailUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      )}
+                      <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/30">
+                        <Play className="h-7 w-7 text-white opacity-0 drop-shadow transition-opacity group-hover:opacity-100" fill="currentColor" />
+                      </span>
+                      <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">{fmt(c.views)} perž.</span>
+                      {c.durationSec > 0 && <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">{clock(c.durationSec)}</span>}
+                    </span>
+                    <span className="mt-1.5 line-clamp-2 block text-xs font-medium leading-snug text-slate-200">{c.title}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }

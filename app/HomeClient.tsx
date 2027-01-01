@@ -1,11 +1,12 @@
 "use client";
 
 import { TikTokIcon } from "@/components/SocialIcons";
+import { useFavs } from "@/lib/favs";
 import StreamWatchHost from "@/components/StreamModal";
 import { streamerPath } from "@/lib/streamerUrl";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Radio, Trophy, Film, Search, Play, Eye, X,
+  Star, Radio, Trophy, Film, Search, Play, Eye, X,
   Activity, UserCheck, ArrowUpRight, TrendingUp, BadgeCheck, Sparkles, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { EXPIRE_DAYS } from "@/lib/config";
@@ -155,6 +156,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
     300_000
   );
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
+  const favs = useFavs();
   const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
   const vipKinds = useMemo(() => { const m = new Map<string, string>(); for (const s of vip.data?.sponsors ?? []) { const k = vipKey(s.platform, s.login); if (!m.has(k) || s.kind === "PAID") m.set(k, s.kind ?? "PAID"); } return m; }, [vip.data]);
@@ -255,8 +257,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         const sorted = [...all].sort((a, b) => b.viewers - a.viewers);
         return { key, primary: sorted[0], all: sorted, viewers: sorted.reduce((a, x) => a + x.viewers, 0) };
       })
-      .sort((a, b) => b.viewers - a.viewers);
-  }, [filtered]);
+      .sort((a, b) => (favs.set.has(b.key) ? 1 : 0) - (favs.set.has(a.key) ? 1 : 0) || b.viewers - a.viewers); // mėgstami – pirmi
+  }, [filtered, favs.set]);
   const liveTotalPages = Math.max(1, Math.ceil(groups.length / LIVE_PAGE));
   const lp = Math.min(livePage, liveTotalPages);
   const pagedGroups = groups.slice((lp - 1) * LIVE_PAGE, lp * LIVE_PAGE);
@@ -392,6 +394,9 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         <StreamWatchHost
           streams={streams}
           known={[...(board.data?.items ?? []).map((r) => r.channel), ...(clipsRaw ?? []).map((c) => c.channel)]}
+          clips={clipsRaw ?? []}
+          ranks={boardTab === "all" ? (board.data?.items ?? []).map((r) => ({ rank: r.rank, channel: r.channel })) : []}
+          sponsors={vip.data?.sponsors ?? []}
           onGame={(g) => { setGame(g); setPlat("all"); setQ(""); document.getElementById("transliacijos")?.scrollIntoView({ behavior: "smooth" }); }}
           brand={(p, className) => <Brand p={p} className={className} />}
         />
@@ -488,7 +493,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         )}
                         <div className="grow">
                           {big && bdg}
-                          <div className="who"><b>{s.channel.displayName}</b>{isVip && <VipChip kind={vkind} />}</div>
+                          <div className="who"><b>{s.channel.displayName}</b>{favs.has(g.key) && <Star className="ml-1 inline h-3 w-3 shrink-0 -translate-y-px fill-amber-300 text-amber-300" aria-label="Mėgstamas" />}{isVip && <VipChip kind={vkind} />}</div>
                           <div className="what">{s.title}</div>
                           <div className="game">{s.game}</div>
                         </div>
