@@ -1,13 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Crown, Radio, MessageSquare, Sparkles, Film, CalendarDays, PanelRight, Megaphone } from "lucide-react";
+import { Crown, Radio, MessageSquare, Sparkles, Film, CalendarDays, PanelRight } from "lucide-react";
 import { DiscordIcon, InstagramIcon, TikTokIcon, GlobeIcon } from "@/components/SocialIcons";
-import { BOOST_PRICE_DAY_EUR, BOOST_PRICE_WEEK_EUR } from "@/lib/vip";
 import { DAYS_SHORT } from "@/lib/vipSchedule";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-export const VIP_PRICE_EUR = 15; // mėnesio kaina; keisti čia
+export const VIP_PRICE_EUR = 20; // mėnesio kaina; keisti čia
 
 export default function VipModal({ open, onClose, discordUrl }: { open: boolean; onClose: () => void; discordUrl: string }) {
   // shadcn/ui dialogas (Radix): pats užrakina slinkimą, tvarko Escape ir fokusą
@@ -85,20 +84,11 @@ export default function VipModal({ open, onClose, discordUrl }: { open: boolean;
             <p className="max-w-[11rem] text-right text-[11px] leading-snug text-slate-400">Atsiskaitymo būdą aptarsime pokalbyje, kai susisieksite.</p>
           </div>
 
-          <div className="mt-3 rounded-xl border border-sky-400/25 bg-sky-500/[0.06] p-3.5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-300"><Megaphone className="h-4 w-4" />Tik kanalo pakėlimas</div>
-            <p className="mt-1.5 text-xs leading-snug text-slate-400">Be VIP: kai transliuojate, jūsų kortelė rodoma transliacijų sąrašo pradžioje su žyma „Reklama“ pasirinktą laiką.</p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-white tabular-nums">
-              <span className="text-xl font-extrabold">{BOOST_PRICE_DAY_EUR} €<span className="ml-1 text-xs font-semibold text-slate-400">/ diena</span></span>
-              <span className="text-xl font-extrabold">{BOOST_PRICE_WEEK_EUR} €<span className="ml-1 text-xs font-semibold text-slate-400">/ savaitė</span></span>
-            </div>
-          </div>
-
           <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-amber-300">Kaip tai vyksta</h3>
           <ol className="mt-2 space-y-1.5 text-sm text-slate-300">
             <li><span className="mr-2 font-bold text-amber-300">1.</span>Parašote mums žinutę.</li>
             <li><span className="mr-2 font-bold text-amber-300">2.</span>Aptariame kainą, atsiskaitymą ir terminą.</li>
-            <li><span className="mr-2 font-bold text-amber-300">3.</span>Sutarus aktyvuojame jūsų VIP vietą ar pakėlimą.</li>
+            <li><span className="mr-2 font-bold text-amber-300">3.</span>Sutarus aktyvuojame jūsų VIP vietą.</li>
           </ol>
 
           <div className="mt-5 flex flex-col gap-2">

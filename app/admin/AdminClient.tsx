@@ -693,7 +693,7 @@ function VipTab({ refreshKey, notify, bump }: Shared) {
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Tekstas, kai kanalas offline (nebūtina)" className={inp} />
           <input value={game} onChange={(e) => setGame(e.target.value)} maxLength={80} placeholder="Žaidimas / kategorija offline (nebūtina)" className={inp} />
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">{vipKind(kind).adminHint}. {vipKind(kind).promo ? "Rodoma tik transliacijų sąraše (pirma, su žyma „Reklama“), ne baneryje ir be ženkliuko." : vipKind(kind).gift ? "Rodoma kitaip nei mokamas VIP: kitas užrašas, spalva ir ženkliukas." : "Rodoma kaip VIP rėmėjas."}</p>
+        <p className="mt-2 text-[11px] text-slate-500">{vipKind(kind).adminHint}. {vipKind(kind).gift ? "Rodoma kitaip nei mokamas VIP: kitas užrašas, spalva ir ženkliukas." : "Rodoma kaip VIP rėmėjas."}</p>
         <button disabled={busy || !input.trim()} className="mt-3 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold">{busy ? "Pridedama..." : "Pridėti"}</button>
       </form>
 

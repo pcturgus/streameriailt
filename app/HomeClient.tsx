@@ -45,7 +45,7 @@ type Clip = {
   thumbnailUrl: string | null; embedUrl: string | null; channel: Channel;
 };
 
-type Group = { key: string; primary: Stream; all: Stream[]; viewers: number; boosted?: boolean };
+type Group = { key: string; primary: Stream; all: Stream[]; viewers: number };
 const LIVE_PAGE = 15; // kiek transliacijų viename puslapyje
 const CLIP_PAGE = 8; // kiek klipų viename puslapyje
 
@@ -157,9 +157,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
   );
   const clipsApi = useApi<{ clips: Clip[] }>("/api/clips", 300_000);
   const favs = useFavs();
-  const vip = useApi<{ sponsors: VipSponsor[]; boosts?: string[] }>("/api/vip", 300_000);
+  const vip = useApi<{ sponsors: VipSponsor[] }>("/api/vip", 300_000);
   const vipKeys = useMemo(() => new Set((vip.data?.sponsors ?? []).map((s) => vipKey(s.platform, s.login))), [vip.data]);
-  const boostKeys = useMemo(() => new Set((vip.data?.boosts ?? []).map((k) => k.toLowerCase())), [vip.data]);
   const vipKinds = useMemo(() => { const m = new Map<string, string>(); for (const s of vip.data?.sponsors ?? []) { const k = vipKey(s.platform, s.login); if (!m.has(k) || s.kind === "PAID") m.set(k, s.kind ?? "PAID"); } return m; }, [vip.data]);
   const me = useApi<Omit<MeData, "user"> & { user: MeData["user"] | null }>("/api/auth/me", 300_000);
 
@@ -258,9 +257,8 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
         const sorted = [...all].sort((a, b) => b.viewers - a.viewers);
         return { key, primary: sorted[0], all: sorted, viewers: sorted.reduce((a, x) => a + x.viewers, 0) };
       })
-      .map((g) => ({ ...g, boosted: g.all.some((x) => boostKeys.has(vipKey(x.channel.platform, x.channel.login))) }))
-      .sort((a, b) => (b.boosted ? 1 : 0) - (a.boosted ? 1 : 0) || (favs.set.has(b.key) ? 1 : 0) - (favs.set.has(a.key) ? 1 : 0) || b.viewers - a.viewers); // pakelti (reklama) pirmi, tada mėgstami
-  }, [filtered, favs.set, boostKeys]);
+      .sort((a, b) => (favs.set.has(b.key) ? 1 : 0) - (favs.set.has(a.key) ? 1 : 0) || b.viewers - a.viewers); // mėgstami – pirmi
+  }, [filtered, favs.set]);
   const liveTotalPages = Math.max(1, Math.ceil(groups.length / LIVE_PAGE));
   const lp = Math.min(livePage, liveTotalPages);
   const pagedGroups = groups.slice((lp - 1) * LIVE_PAGE, lp * LIVE_PAGE);
@@ -495,7 +493,7 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                         )}
                         <div className="grow">
                           {big && bdg}
-                          <div className="who"><b>{s.channel.displayName}</b>{favs.has(g.key) && <Star className="ml-1 inline h-3 w-3 shrink-0 -translate-y-px fill-amber-300 text-amber-300" aria-label="Mėgstamas" />}{isVip && <VipChip kind={vkind} />}{g.boosted && <span className="ml-1 inline-flex shrink-0 items-center rounded border border-sky-400/40 bg-sky-400/10 px-1 py-px text-[9px] font-bold uppercase tracking-wider text-sky-200" title="Apmokėta reklama">Reklama</span>}</div>
+                          <div className="who"><b>{s.channel.displayName}</b>{favs.has(g.key) && <Star className="ml-1 inline h-3 w-3 shrink-0 -translate-y-px fill-amber-300 text-amber-300" aria-label="Mėgstamas" />}{isVip && <VipChip kind={vkind} />}</div>
                           <div className="what">{s.title}</div>
                           <div className="game">{s.game}</div>
                         </div>
