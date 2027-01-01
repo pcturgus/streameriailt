@@ -3,29 +3,49 @@ import { useEffect, useId, useState } from "react";
 
 // Bendras (visos svetainės) žaidimų viršelių kešas naršyklėje; serveris kešuoja savaitei
 const artCache = new Map<string, string | null>();
+// Keli komponentai paleidžiant puslapį prašo viršelių vienu metu – sujungiame į vieną (ar kelias po 24) užklausą
+const queued = new Set<string>();
+const inflight = new Set<string>();
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+async function flush() {
+  timer = null;
+  const need = [...queued];
+  queued.clear();
+  for (let i = 0; i < need.length; i += 24) {
+    const chunk = need.slice(i, i + 24);
+    for (const n of chunk) inflight.add(n);
+    try {
+      const r = await fetch(`/api/game-art?names=${encodeURIComponent(chunk.join("|"))}`);
+      if (r.ok) {
+        const j = (await r.json()) as { art?: Record<string, string | null> };
+        for (const n of chunk) if (j.art && n in j.art) artCache.set(n, j.art[n]);
+      }
+    } catch { /* laikina klaida – bandysime vėl kitą kartą */ }
+    for (const n of chunk) inflight.delete(n);
+    listeners.forEach((l) => l());
+  }
+}
+
+function request(names: string[]) {
+  let added = false;
+  for (const n of names) {
+    if (n && !artCache.has(n) && !inflight.has(n) && !queued.has(n)) { queued.add(n); added = true; }
+  }
+  if (added && !timer) timer = setTimeout(flush, 40);
+}
 
 /** Grąžina funkciją pavadinimas -> viršelio URL (null, kol neįkelta arba nerasta). Klausia /api/game-art po ≤24 pavadinimus. */
 export function useGameArt(names: (string | null | undefined)[]): (name: string | null | undefined) => string | null {
   const key = [...new Set(names.map((n) => (n ?? "").trim()).filter((n) => n && n !== "Kita"))].sort().join("|");
   const [, bump] = useState(0);
   useEffect(() => {
-    const need = key.split("|").filter((n) => n && !artCache.has(n));
-    if (!need.length) return;
-    let alive = true;
-    (async () => {
-      for (let i = 0; i < need.length; i += 24) {
-        const chunk = need.slice(i, i + 24);
-        try {
-          const r = await fetch(`/api/game-art?names=${encodeURIComponent(chunk.join("|"))}`);
-          if (!r.ok) continue;
-          const j = (await r.json()) as { art?: Record<string, string | null> };
-          for (const n of chunk) if (j.art && n in j.art) artCache.set(n, j.art[n]);
-        } catch { /* laikina klaida – bandysime vėl kitą kartą */ }
-      }
-      if (alive) bump((x) => x + 1);
-    })();
-    return () => { alive = false; };
-  }, [key]);
+    const l = () => bump((x) => x + 1);
+    listeners.add(l);
+    return () => { listeners.delete(l); };
+  }, []);
+  useEffect(() => { request(key ? key.split("|") : []); }, [key]);
   return (n) => (n ? artCache.get(n.trim()) ?? null : null);
 }
 
