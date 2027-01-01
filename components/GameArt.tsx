@@ -150,11 +150,11 @@ function SpecialArt({ kind }: { kind: "all" | "games" }) {
 }
 
 /* Mažas kategorijos viršelis sąrašams (išskleidžiamas meniu ir pan.) */
-export function MiniArt({ name, src, size = "sm" }: { name: string; src: string | null | undefined; size?: "sm" | "md" | "lg" }) {
-  const box = size === "lg" ? "h-[60px] w-[44px] rounded-[7px]" : size === "md" ? "h-[44px] w-[32px] rounded-[6px]" : "h-[22px] w-[16px] rounded-[4px]";
+export function MiniArt({ name, src, size = "sm" }: { name: string; src: string | null | undefined; size?: "sm" | "md" | "lg" | "xl" | "xxl" }) {
+  const box = size === "xxl" ? "h-[82px] w-[60px] rounded-[9px]" : size === "xl" ? "h-[66px] w-[48px] rounded-[8px]" : size === "lg" ? "h-[60px] w-[44px] rounded-[7px]" : size === "md" ? "h-[44px] w-[32px] rounded-[6px]" : "h-[22px] w-[16px] rounded-[4px]";
   return (
     <span className={`group relative inline-block shrink-0 overflow-hidden ring-1 ring-white/15 ${box}`}>
-      <CatArt name={name} src={src} mini={size === "sm" ? true : "md"} />
+      <CatArt name={name} src={src} mini={size === "sm" ? true : size === "md" ? "md" : "md"} />
     </span>
   );
 }

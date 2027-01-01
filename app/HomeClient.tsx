@@ -467,7 +467,14 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       <span className="chip chip-v" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}><i className="dot" /><RollingNumber value={g.viewers} format={short} /></span>
                       <CardFlash value={g.viewers} />
                       <div className="info">
-                        <div className="flex shrink-0 flex-col items-center gap-2"><span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>{s.game && <MiniArt size={big ? "lg" : "md"} name={s.game} src={artOf(s.game)} />}</div>
+                        {s.game ? (
+                          <div className="relative mr-2 shrink-0 self-start">
+                            <MiniArt size={big ? "xxl" : "xl"} name={s.game} src={artOf(s.game)} />
+                            <span className="avatar" style={{ position: "absolute", right: big ? -12 : -9, bottom: big ? -8 : -6, width: big ? 34 : 26, height: big ? 34 : 26, boxShadow: "0 0 0 2px #120b26" }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[10px]" /></span>
+                          </div>
+                        ) : (
+                          <span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
+                        )}
                         <div className="grow">
                           {big && bdg}
                           <div className="who"><b>{s.channel.displayName}</b>{isVip && <VipChip kind={vkind} />}</div>
