@@ -44,7 +44,7 @@ function catEmoji(name: string) {
 }
 
 /* Kategorijos viršelis: tikras žaidimo paveikslėlis arba spalvota plytelė su emoji */
-export function CatArt({ name, src, mini = false }: { name: string; src: string | null | undefined; mini?: boolean }) {
+export function CatArt({ name, src, mini = false }: { name: string; src: string | null | undefined; mini?: boolean | "md" }) {
   const [bad, setBad] = useState(false);
   if (!name) return <SpecialArt kind="all" />;
   if (/^(žaidimai|zaidimai|gaming|games)$/i.test(name.trim())) return <SpecialArt kind="games" />;
@@ -56,7 +56,7 @@ export function CatArt({ name, src, mini = false }: { name: string; src: string 
   for (const ch of name || "visos") h = (h * 31 + ch.charCodeAt(0)) % 360;
   return (
     <span className="absolute inset-0 grid place-items-center" style={{ background: name ? `linear-gradient(150deg, hsl(${h} 70% 38%), hsl(${(h + 50) % 360} 65% 18%))` : "linear-gradient(150deg, #f97316, #db2777 55%, #6d28d9)" }}>
-      <span className={`${mini ? "text-[10px]" : "text-[38px]"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-110`}>{name ? catEmoji(name) : "🔥"}</span>
+      <span className={`${mini === "md" ? "text-[20px]" : mini ? "text-[10px]" : "text-[38px]"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)] transition-transform duration-300 group-hover:scale-110`}>{name ? catEmoji(name) : "🔥"}</span>
     </span>
   );
 }
@@ -150,10 +150,11 @@ function SpecialArt({ kind }: { kind: "all" | "games" }) {
 }
 
 /* Mažas kategorijos viršelis sąrašams (išskleidžiamas meniu ir pan.) */
-export function MiniArt({ name, src }: { name: string; src: string | null | undefined }) {
+export function MiniArt({ name, src, size = "sm" }: { name: string; src: string | null | undefined; size?: "sm" | "md" | "lg" }) {
+  const box = size === "lg" ? "h-[60px] w-[44px] rounded-[7px]" : size === "md" ? "h-[44px] w-[32px] rounded-[6px]" : "h-[22px] w-[16px] rounded-[4px]";
   return (
-    <span className="group relative inline-block h-[22px] w-[16px] shrink-0 overflow-hidden rounded-[4px] ring-1 ring-white/15">
-      <CatArt name={name} src={src} mini />
+    <span className={`group relative inline-block shrink-0 overflow-hidden ring-1 ring-white/15 ${box}`}>
+      <CatArt name={name} src={src} mini={size === "sm" ? true : "md"} />
     </span>
   );
 }

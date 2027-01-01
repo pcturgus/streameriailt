@@ -467,12 +467,12 @@ export default function HomeClient({ seo }: { seo?: React.ReactNode }) {
                       <span className="chip chip-v" title={g.all.length > 1 ? "Bendras žiūrovų skaičius visose platformose" : undefined}><i className="dot" /><RollingNumber value={g.viewers} format={short} /></span>
                       <CardFlash value={g.viewers} />
                       <div className="info">
-                        <span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>
+                        <div className="flex shrink-0 flex-col items-center gap-2"><span className="avatar" style={{ width: big ? 44 : 32, height: big ? 44 : 32 }}><Avatar name={s.channel.displayName} src={s.channel.avatarUrl} className="w-full h-full rounded-full text-[11px]" /></span>{s.game && <MiniArt size={big ? "lg" : "md"} name={s.game} src={artOf(s.game)} />}</div>
                         <div className="grow">
                           {big && bdg}
                           <div className="who"><b>{s.channel.displayName}</b>{isVip && <VipChip kind={vkind} />}</div>
                           <div className="what">{s.title}</div>
-                          <div className="game"><span className="-my-1 inline-flex max-w-full items-center gap-1.5 align-middle"><MiniArt name={s.game} src={artOf(s.game)} /><span className="truncate">{s.game}</span></span></div>
+                          <div className="game">{s.game}</div>
                         </div>
                       </div>
                     </TiltA>
